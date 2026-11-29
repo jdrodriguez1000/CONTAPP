@@ -1,6 +1,6 @@
 # Decisiones del proyecto
-**Última actualización:** 2026-11-27
-**Último ID usado:** D-026
+**Última actualización:** 2026-11-29
+**Último ID usado:** D-028
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -36,6 +36,8 @@
 - D-024 — Pruebas de "cabe": la letra de cada máquina prueba que nada se corte (CA-21); las medidas del diseño se prueban con letra fijada (Arial/Liberation, peso 700) y guarda de la letra
 - D-025 — Pantallas de 360 a ≈ 369 px y la letra real a 320 px quedan como bordes que esperan de VS-002 (slice "Ver bien en otros tamaños")
 - D-026 — La app se soporta desde iOS 16.4 (objetivo por defecto de Vite 8); un Safari anterior no es defecto
+- D-027 — Diseño de VS-003: color en el propio campo; espacios sin color, otros en morado, emojis (también 1️⃣) con sus colores; solo color, sin marca (excepción del principio 4 solo en el campo); cursor en `--color-text`
+- D-028 — Plan de VS-003 aprobado (8 pasos, 4 lotes): "capa de colores" encima del `<textarea>`, sin dependencias; ajuste solo del iPhone aprobado de antemano; los conteos esperan a la letra a medio componer
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -220,3 +222,17 @@
 - **Alternativas descartadas:** fijar `build.cssTarget: "safari15"` (más configuración y revisión para un celular de 2016); dejarlo como borde que espera sin decidir.
 - **Estado:** Vigente
 - **Relacionada con:** BRK-C-1 (`_project/slices/VS-002/reports/breaker-code.md`), L-055, D-011, D-009
+
+### D-027 — 2026-11-29 — Cómo se ven las letras pintadas (VS-003, F-004)
+- **Decisión:** cada carácter que se cuenta se pinta **en el propio campo** donde se escribe, con el token de su grupo. Espacios, tabulaciones y saltos de línea, sin color ni marca. Otros (signos, ², ½, tildes sueltas, ©®™ sin selector) en `--color-other`. Lo que el iPhone dibuja como emoji (también 1️⃣ y ©️®️™️ con selector) conserva sus colores y suma 1 en Otros; ❤ y ☺ sin selector quedan como borde que espera (las pruebas automáticas cubren solo los casos claros). **Solo color, sin marca extra:** el principio 4 de `design-system.md` §1 ("nunca se distingue un grupo solo por el color") se exceptúa solo para las letras del campo; las fichas siguen con nombre e imagen. Cursor en `--color-text`; se deja el resaltado de selección del iPhone (3,9–4,4:1 en 5 casos, por encima de 3:1 para letra grande). La letra a medio componer va sin color de grupo hasta que entra. Copiar a otra app lleva solo el texto. Sin Andika en VS-003. El usuario validó la sección 0 de la maqueta (cada letra de ejemplo en su grupo).
+- **Razón:** el niño mira un solo lugar y une cada letra con la ficha de su color; el cursor azul se confundía con el azul de Consonantes; un emoji no toma el color de la letra.
+- **Alternativas descartadas:** vista aparte con el texto repetido (no cabe con el teclado abierto y duplica el texto); marca por grupo (subrayado); emoji con pista morada; color de selección propio (`--color-selection`).
+- **Estado:** Vigente
+- **Relacionada con:** F-004 §5, `_project/design/F-004/mockup.html`, `design-system.md` §1, §2, §5, §9; C-017; D-022
+
+### D-028 — 2026-11-29 — Plan de VS-003 aprobado
+- **Decisión:** 8 pasos en 4 lotes (lote 1: P-1 DT-010 y P-2 grupo de cada carácter; lote 2: P-3 letras pintadas; lote 3: P-4 y P-5 editar, componer, desplazar y límites; lote 4: P-6 a P-8 cambio de modo, publicada e iPhone). Técnica: una **capa de colores** (`colored-text`, `aria-hidden`, `pointer-events: none`, armada con `textContent`) encima del `<textarea>`, que no cambia de elemento ni de atributos; su texto va con `-webkit-text-fill-color: transparent`. Cero dependencias. Si las 3 fotos del lote 2 muestran la capa corrida, se aprueba de antemano un ajuste solo del iPhone (`@supports (-webkit-touch-callout: none)`); si no basta, se consulta antes del lote 3. Mientras el teclado compone una letra, los conteos muestran los del texto ya aceptado (CA-33; hoy suman la letra a medio componer). `isEmoji` = trae U+FE0F, U+20E3, `Emoji_Presentation` o `Regional_Indicator`. DT-010 entra; DT-019 no.
+- **Razón:** es la única opción que conserva teclado, cursor, pegar, deshacer, tildes y corrector apagado de F-001 sin librerías.
+- **Alternativas descartadas:** `contenteditable` (cambia el campo y pierde el deshacer nativo); CSS Custom Highlight API (no llega al texto de un `<textarea>`); la librería highlight-within-textarea (trae jQuery, riesgo Alto 6).
+- **Estado:** Vigente
+- **Relacionada con:** `_project/slices/VS-003/plan.md`, D-027, DT-003, DT-010, TC-044

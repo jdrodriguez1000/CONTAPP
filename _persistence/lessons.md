@@ -1,6 +1,6 @@
 # Lecciones aprendidas
-**Última actualización:** 2026-11-27
-**Último ID usado:** L-060
+**Última actualización:** 2026-11-29
+**Último ID usado:** L-064
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -26,6 +26,8 @@
 - L-013 — En las maquetas toda medida va con token o con una medida fija aprobada (D-014), nunca un número suelto
 - L-040 — El espacio con el teclado se mide en la foto convertida a píxeles de la página y se calibra con lo ya construido (SF Pro suma ≈ 10 px)
 - L-020 — Para probar un tope de alto en una captura, medir el alto en el límite y pasado el límite, y comprobar que hay texto escondido → VEGU
+- L-061 — Antes de pintar texto con colores de grupo, revisar los colores que el sistema pone encima (cursor, selección, emojis a color): el cursor azul del iPhone se leía como una consonante
+- L-063 — Una capa que copia la geometría de un campo se prueba comparando píxeles, con una tolerancia calibrada por un corrimiento inyectado que debe hacer fallar la prueba → VEGU
 - L-059 — Antes de poner una política de seguridad de contenido (CSP), inventariar las fuentes de imagen, también las `data:` dentro del CSS: una CSP estricta borra los dibujos sin error
 
 ### Herramienta
@@ -52,11 +54,13 @@
 - L-046 — La guarda de Bash de los agentes no deja escribir la línea `Co-Authored-By` (bloquea `<`, `>` y saltos de línea): sus commits quedan sin atribución → VEGU
 - L-054 — Apagar la barra de Vercel solo vale para lo que se publique después: la preview ya publicada se vuelve a publicar (`vercel redeploy`) y se confirma que no carga `feedback.js`
 - L-055 — El CSS publicado no es el que se revisa: Vite 8 (Lightning CSS) reescribe `@media` y prefijos según `build.target`; la versión mínima del navegador se decide y se escribe (D-026) → VEGU
+- L-062 — Si una unitaria importa un módulo que aún no existe, el rojo es un solo error de importación y el lint no corre: una corrida temporal con constantes `undefined` tipadas muestra el rojo de cada prueba → VEGU
 - L-058 — Al sacar ayudas de prueba a un archivo compartido, exportar solo lo que otro archivo importa y correr `npx knip` antes del commit → VEGU
 
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-064 — Dos agentes que editan el mismo archivo van uno detrás del otro, y un pane se cierra solo con su etapa aprobada → VEGU
 - L-050 — El rojo de una prueba publicada deja capturas de la versión vieja en la evidencia: solo se guardan las de un verde completo → VEGU
 - L-053 — La espera del Manager busca solo el prefijo del título de la sección ("# Lote 3"), no el título completo: una tilde de diferencia la deja esperando sin fin → VEGU
 - L-045 — El tester prueba sus pruebas antes del coder: inyecta y retira el CSS del plan (deben pasar) y lo daña a propósito (deben fallar por su razón) → VEGU
@@ -684,3 +688,43 @@
 - **Cómo aplicarla:** agregarlo como idea de ataque en `edge-cases` (uso de la app) y como caso en la slice "Ver bien en otros tamaños".
 - **Estado:** Vigente
 - **Relacionada con:** `VS-002/reports/breaker-user.md` → VEGU
+
+### L-061 — 2026-11-29 — Los colores del sistema sobre el texto pintado
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** al diseñar F-004, el designer vio que el cursor azul del iPhone, junto a una "l" o una "t" del azul de Consonantes, parecía otra letra; y que 1️⃣ se dibuja como emoji a color y no toma el morado. Nadie lo había listado.
+- **Lección:** antes de pintar texto con colores con significado, inventariar lo que el sistema dibuja encima o en su lugar: cursor, resaltado de selección, agarraderas y caracteres que el sistema dibuja como emoji.
+- **Por qué importa:** un color del sistema parecido a un color de grupo le dice al niño algo falso.
+- **Cómo aplicarla:** punto del checklist visual del designer cuando una pantalla usa color como significado.
+- **Estado:** Vigente
+- **Relacionada con:** D-027, `VS-003/reports/designer.md`
+
+### L-062 — 2026-11-29 — Ver el rojo de cada prueba cuando falta el módulo
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 1 de VS-003 el archivo nuevo del tester importaba `src/coloredText`, que no existía: el rojo era un solo error de importación (0 pruebas) y `npm run check` cortaba antes del lint.
+- **Lección:** cambiar por un momento los imports que faltan por constantes `undefined` con el mismo tipo deja correr cada prueba y el lint; después se restauran los imports.
+- **Por qué importa:** PI-5 pide ver que cada prueba falla por la razón correcta, no que el archivo no carga.
+- **Cómo aplicarla:** en el trabajo A del tester, cuando las pruebas apuntan a un módulo nuevo. Complementa L-035 y L-045.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-003/reports/tester.md` (lote 1) → VEGU
+
+### L-063 — 2026-11-29 — Probar la alineación de una capa encima de un campo
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** el planner eligió pintar las letras con una capa encima del `<textarea>`; el único riesgo nuevo es que la capa quede corrida respecto del texto real.
+- **Lección:** la alineación se prueba comparando píxeles, y la tolerancia se calibra inyectando a propósito un corrimiento que debe hacer fallar la prueba.
+- **Por qué importa:** una prueba de alineación que nunca falla no vigila nada (L-045).
+- **Cómo aplicarla:** plan de VS-003, P-3; foto temprana en el iPhone al cerrar el lote 2.
+- **Estado:** Vigente
+- **Relacionada con:** D-028, L-045 → VEGU
+
+### L-064 — 2026-11-29 — Un archivo, un agente a la vez; el pane se cierra con la etapa aprobada
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** las respuestas del usuario tocaban F-004 en secciones del designer (§5) y del architect (§2, §4, TC). El Manager los lanzó uno detrás del otro y no hubo choques (acierto). En cambio, cerró el pane del designer antes de la aprobación del diseño, cuando el playbook §3 pide cerrarlo solo con la etapa aceptada; no hizo falta volver a él.
+- **Lección:** dos agentes que editan el mismo archivo nunca van en paralelo; y un pane se cierra solo cuando su etapa está aprobada.
+- **Por qué importa:** en paralelo uno pisa lo del otro; un pane cerrado antes de tiempo obliga a relanzar al agente sin su contexto.
+- **Cómo aplicarla:** antes de lanzar dos agentes, revisar qué archivos escribe cada uno; cerrar panes después de la aprobación del usuario.
+- **Estado:** Vigente
+- **Relacionada con:** playbook §2 y §3 → VEGU
