@@ -18,6 +18,12 @@ function classify(character: string): CharacterGroup {
   return "other";
 }
 
+export type ClassifiedCharacter = { text: string; group: CharacterGroup | null };
+
+export function classifyCharacters(_text: string): ClassifiedCharacter[] {
+  return [];
+}
+
 export function countCharacters(text: string): CharacterCounts {
   const counts: CharacterCounts = { vowel: 0, consonant: 0, digit: 0, other: 0 };
   // NFC joins a two-piece letter (letter + mark) into one piece (C-014).
