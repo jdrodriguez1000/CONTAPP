@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta F-004 — Cada letra en el color de su grupo — Contapp (VS-003)</title>
+<style>
+/* =========================================================
+   1) PÁGINA DE LA MAQUETA (encabezado, marcos, barras de Safari). NO es parte de la app.
+   ========================================================= */
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 64px;background:#E6E6EC;color:#1C1C22;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sheet{max-width:1160px;margin:0 auto 40px;background:#fff;border-radius:16px;padding:24px 32px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sheet .tag{display:inline-block;font-size:13px;font-weight:600;color:#4A4A55;background:#F0F0F5;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.sheet h1{margin:0 0 4px;font-size:30px}
+.sheet h2{margin:20px 0 6px;font-size:20px}
+.sheet p{margin:6px 0}
+.sheet ul{margin:4px 0;padding-left:20px}
+.sheet code{font-size:13px;background:#F3F3F7;border-radius:4px;padding:0 4px}
+.sheet table{border-collapse:collapse;font-size:14px;margin:8px 0}
+.sheet th,.sheet td{border:1px solid #D8D8E0;padding:4px 8px;text-align:left;vertical-align:top}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid #888}
+.warn{background:#FFF6DB;border-left:4px solid #C99A00;padding:8px 12px;border-radius:6px;margin:10px 0}
+.state{max-width:1160px;margin:0 auto 48px}
+.state>h2{font-size:22px;margin:0 0 4px}
+.state>p{margin:0 0 16px;color:#3A3A44;max-width:1000px}
+.pair{display:flex;flex-wrap:wrap;gap:32px 28px;justify-content:center;align-items:flex-start}
+figure{margin:0}
+figcaption{text-align:center;font-weight:600;margin-top:10px;max-width:410px;font-size:15px}
+figcaption small{display:block;font-weight:400;color:#55555F}
+.mock-btn{font:600 15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:2px solid #333;background:#fff;cursor:pointer;margin:0 auto 12px;display:block}
+/* Marco de iPhone: el área interior mide exactamente 390 × 844 (o 320 × 568) */
+.phone{box-sizing:content-box;width:390px;height:844px;border:10px solid #121214;border-radius:58px;overflow:hidden;position:relative}
+.phone.is-narrow{width:320px;height:568px;border-radius:36px}
+/* Barras de Safari + teclado, medidas en la foto del iPhone (lote 3 de VS-001): 22 + 46 + 302 = 370 px */
+.safari{position:absolute;left:0;right:0;bottom:0;height:370px;display:flex;flex-direction:column;font:500 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif}
+.safari .url{height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;border-top:1px solid}
+.safari .acc{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:17px}
+.safari .acc b{color:#0A7AFF;text-decoration:underline}
+.safari .kb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 24px;position:relative}
+.theme-light .safari .url{background:#FFFFFF;color:#333;border-color:#D0D0D5}
+.theme-light .safari .acc{background:#F4F4F6;color:#888}
+.theme-light .safari .kb{background:#D1D4DB;color:#2A2A30}
+.theme-dark .safari .url{background:#1C1C1E;color:#DDD;border-color:#38383A}
+.theme-dark .safari .acc{background:#2C2C2E;color:#AAA}
+.theme-dark .safari .kb{background:#3A3A3C;color:#E5E5EA}
+.safari small{font-size:12px;opacity:.85}
+/* Burbuja de "mantener la tecla" del teclado del iPhone (solo maqueta) */
+.kb .pop{display:flex;gap:4px;padding:6px 8px;border-radius:10px;font:500 24px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.kb .pop span{width:34px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:6px}
+.theme-light .kb .pop{background:#fff;color:#111}
+.theme-dark .kb .pop{background:#6B6B70;color:#fff}
+.kb .pop .on{background:#0A7AFF;color:#fff}
+.screen{position:relative;height:100%;overflow:hidden;background:var(--color-bg);color:var(--color-text);font-family:var(--font-family-base)}
+.status{height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-weight:600;font-size:16px}
+.is-narrow .status{height:20px;padding:0 12px;font-size:12px}
+.home{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--color-text);opacity:.85}
+/* Solo maqueta: color del resaltado de la selección del iPhone, ESTIMADO (no es un token de la app) */
+.theme-light{--mock-selection:rgba(0,122,255,.2)}
+.theme-dark{--mock-selection:rgba(10,132,255,.3)}
+.sel{background:var(--mock-selection)}
+/* Solo maqueta: cursor dibujado (en la app lo dibuja el navegador con caret-color) */
+.caret{display:inline-block;width:0;height:1.15em;vertical-align:-0.2em;border-left:2px solid var(--caret,var(--color-text));margin-right:-2px;animation:blink 1.06s steps(1) infinite}
+.caret.is-ios-blue{--caret:#0A7AFF}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret{animation:none}}
+
+/* =========================================================
+   2) TOKENS — copia de _project/design-system.md (§2 a §4). Sin tokens nuevos en VS-003.
+   En la app el modo se elige con @media (prefers-color-scheme: dark);
+   aquí se fuerza con .theme-light / .theme-dark para verlos lado a lado.
+   ========================================================= */
+:root{
+  --font-family-base:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-size-title:28px;   --font-weight-title:800;
+  --font-size-label:18px;   --font-weight-label:600;
+  --font-size-input:24px;   --font-weight-input:600;
+  --font-size-group:20px;   --font-weight-group:700;
+  --font-size-count:48px;   --font-weight-count:800;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px;
+  --radius-card:20px; --radius-input:14px; --radius-badge:12px;
+  --border-width-input:2px;
+  --size-group-image:44px;
+  --img-vowel:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill-rule='evenodd' d='M5 31a14 12 0 1 0 28 0a14 12 0 1 0-28 0zM10.5 32a8.5 6.5 0 1 0 17 0a8.5 6.5 0 1 0-17 0zM14 35a5 2.8 0 1 0 10 0a5 2.8 0 1 0-10 0z'/><ellipse cx='37' cy='18' rx='4.6' ry='3.6' transform='rotate(-20 37 18)'/><path d='M39.6 17V4h2v13zM41.6 4l6 2.5v5l-6-2.5z'/></svg>");
+  --img-consonant:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path stroke='black' stroke-width='2' stroke-linejoin='round' d='M8 13h9a5 5 0 0 1 10 0h9v9a5 5 0 0 1 0 10v9H8z'/></svg>");
+  --img-digit:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect x='10' y='24' width='28' height='19' rx='8'/><path fill='none' stroke='black' stroke-width='5.5' stroke-linecap='round' d='M15 27V11M23.5 27V7M32 27V10M36.5 26v-5M11 33l-4-5'/></svg>");
+  --img-other:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill-rule='evenodd' d='M6 24a18 18 0 1 0 36 0a18 18 0 1 0-36 0zM14.5 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM27.5 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM15 27h18a9 9 0 0 1-18 0z'/></svg>");
+}
+/* Pantallas de menos de 360 px (en la app: @media (max-width: 359px)) */
+.is-narrow{ --font-size-group:18px; --font-size-count:44px; --size-group-image:32px; }
+.theme-light{
+  color-scheme:light;
+  --color-bg:#FFFFFF; --color-surface:#EEF5EE; --color-text:#112211; --color-text-muted:#445544;
+  --color-primary:#1F6B33; --color-on-primary:#FFFFFF; --color-border:#BBCCBB;
+  --color-input-bg:#FFFFFF; --color-input-border:#556655; --color-focus:#1F6B33;
+  --color-vowel:#C62828; --color-consonant:#1565C0; --color-digit:#A84B00; --color-other:#7B1FA2;
+}
+.theme-dark{
+  color-scheme:dark;
+  --color-bg:#142017; --color-surface:#1C2E20; --color-text:#F5F5EE; --color-text-muted:#AABBAA;
+  --color-primary:#FFDD55; --color-on-primary:#142017; --color-border:#3B5540;
+  --color-input-bg:#1C2E20; --color-input-border:#88AA88; --color-focus:#FFDD55;
+  --color-vowel:#FF7B72; --color-consonant:#82B1FF; --color-digit:#FFB74D; --color-other:#CE93D8;
+}
+
+/* =========================================================
+   3) PANTALLA (usa solo tokens)
+   Componentes: AppTitle · TextField (con letras pintadas, NUEVO VS-003) · CountGrid · CountCard (con GroupImage)
+   ========================================================= */
+.app{max-width:480px;margin:0 auto;padding:var(--space-2) var(--space-4) 0}
+.app-title{margin:0 0 var(--space-2);font-size:var(--font-size-title);line-height:1.2;font-weight:var(--font-weight-title);color:var(--color-primary)}
+.field-label{display:block;margin:0 0 var(--space-2);font-size:var(--font-size-label);font-weight:var(--font-weight-label);line-height:1.3;color:var(--color-text-muted)}
+/* TextField: mismas medidas que VS-002. En la maqueta es un <div> para poder pintar letras;
+   CÓMO se pinta dentro del campo real lo decide el planner. Lo que se ve debe ser idéntico. */
+.field{display:block;width:100%;margin:0;font-family:inherit;font-size:var(--font-size-input);font-weight:var(--font-weight-input);line-height:1.3;
+  padding:var(--space-2) var(--space-3);
+  min-height:calc(2 * 1.3em + 2 * var(--space-2) + 2 * var(--border-width-input));     /* 2 líneas ≈ 82 px */
+  max-height:calc(5 * 1.3em + 2 * var(--space-2) + 2 * var(--border-width-input));     /* 5 líneas ≈ 176 px */
+  overflow-y:auto;white-space:pre-wrap;overflow-wrap:break-word;
+  color:var(--color-text);                 /* lo que no se pinta: letra a medio componer */
+  caret-color:var(--color-text);           /* NUEVO VS-003 (aprobado por el usuario, 2026-11-29): cursor neutro, no azul */
+  background:var(--color-input-bg);border:var(--border-width-input) solid var(--color-input-border);border-radius:var(--radius-input)}
+.field.is-focus{border-color:var(--color-focus);outline:3px solid var(--color-focus);outline-offset:2px}
+/* NUEVO VS-003 — letras pintadas: SOLO cambia el color. Nada de peso, fondo, subrayado, espacio ni tamaño. */
+.char--vowel{color:var(--color-vowel)}
+.char--consonant{color:var(--color-consonant)}
+.char--digit{color:var(--color-digit)}
+.char--other{color:var(--color-other)}
+/* Emojis: sin clase de color (conservan los suyos). Espacios, tabulaciones y saltos de línea: sin clase. */
+/* Letra a medio componer: color del campo (--color-text) y la marca que ponga el sistema (aquí, subrayado simulado) */
+.composing{color:var(--color-text);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+
+.counts{margin:var(--space-3) 0 0;display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+.count--vowel{--group-color:var(--color-vowel);--group-image:var(--img-vowel)}
+.count--consonant{--group-color:var(--color-consonant);--group-image:var(--img-consonant)}
+.count--digit{--group-color:var(--color-digit);--group-image:var(--img-digit)}
+.count--other{--group-color:var(--color-other);--group-image:var(--img-other)}
+.count{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;min-height:104px;padding:var(--space-2);background:var(--color-surface);border:var(--border-width-input) dashed var(--group-color);border-radius:var(--radius-card)}
+.is-narrow .count{padding:var(--space-2) var(--space-1)}
+.count dt{font-size:var(--font-size-group);font-weight:var(--font-weight-group);line-height:1.3;margin-top:2px}
+.count dd{margin:0;display:flex;align-items:center;justify-content:center;gap:var(--space-2);font-size:var(--font-size-count);font-weight:var(--font-weight-count);line-height:1.1;color:var(--group-color);font-variant-numeric:tabular-nums}
+.is-narrow .count dd{gap:var(--space-1)}
+.count dd::before{content:"";flex:none;width:var(--size-group-image);height:var(--size-group-image);background-color:currentColor;-webkit-mask:var(--group-image) center/contain no-repeat;mask:var(--group-image) center/contain no-repeat}
+
+/* Muestrario y vistas de cerca (solo maqueta) */
+.board{padding:16px;border-radius:16px;background:var(--color-bg);color:var(--color-text);font-family:var(--font-family-base);margin:8px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.board .row-title{grid-column:1/-1;font-weight:600;font-size:14px;color:var(--color-text-muted)}
+.board .field{min-height:0}
+.board .note{font-size:13px;color:var(--color-text-muted);margin-top:4px}
+.zoom{display:flex;flex-wrap:wrap;gap:24px;padding:20px;border-radius:16px;background:var(--color-bg);font-family:var(--font-family-base)}
+.zoom>div{width:300px;transform:scale(1.6);transform-origin:top left;margin:0 180px 120px 0}
+.zoom p{margin:4px 0 0;font:13px/1.3 system-ui,sans-serif;color:var(--color-text-muted)}
+</style>
+</head>
+<body>
+
+<header class="sheet">
+  <span class="tag">VS-003 · F-004 · Diseño: Pendiente de aprobación</span>
+  <h1>Cada letra en el color de su grupo, en el mismo campo</h1>
+  <p>Lo que el adulto escribe se ve <strong>en el propio campo</strong> con cada carácter del color de su ficha. No cambia nada más de la pantalla: ni el título, ni la etiqueta, ni el tamaño del campo, ni las fichas.</p>
+  <table>
+    <tr><th>Qué se escribe</th><th>Cómo se ve en el campo</th><th>Ejemplo</th></tr>
+    <tr><td>Vocal (también á é í ó ú ü y mayúsculas)</td><td><span class="sw" style="background:#C62828"></span>rojo <code>--color-vowel</code></td><td>p<b style="color:#C62828">i</b>ng<b style="color:#C62828">üi</b>n<b style="color:#C62828">o</b></td></tr>
+    <tr><td>Consonante (también ñ, y, ch/ll/rr letra por letra)</td><td><span class="sw" style="background:#1565C0"></span>azul <code>--color-consonant</code></td><td><b style="color:#1565C0">Ñ</b>a<b style="color:#1565C0">nd</b>ú</td></tr>
+    <tr><td>Número (cada dígito)</td><td><span class="sw" style="background:#A84B00"></span>naranja <code>--color-digit</code></td><td><b style="color:#A84B00">2026</b></td></tr>
+    <tr><td>Signos y símbolos (¡ ? , . @ # ² ½ ª º ´)</td><td><span class="sw" style="background:#7B1FA2"></span>morado <code>--color-other</code></td><td><b style="color:#7B1FA2">¡</b>…<b style="color:#7B1FA2">!</b></td></tr>
+    <tr><td>Emoji: todo lo que el iPhone dibuja como emoji, también 1️⃣ y ©®™ con selector (aprobado, 2026-11-29)</td><td>sus propios colores, sin marca (cuenta como 1 en Otros)</td><td>😀 👨‍👩‍👧 🇨🇴 1️⃣</td></tr>
+    <tr><td>Espacio, tabulación, salto de línea</td><td>nada: sin color ni marca (no se cuentan)</td><td>—</td></tr>
+  </table>
+  <h2>Lo nuevo de este diseño (lo demás ya estaba aprobado)</h2>
+  <ul>
+    <li><strong>Pintar solo cambia el color de la letra.</strong> No cambia el grosor, el tamaño, los espacios entre letras, el fondo ni el alto del campo (CA-30). Por eso la disposición de F-003 se queda igual.</li>
+    <li><strong>Cursor</strong> (la rayita que parpadea): hoy el iPhone lo pinta de <strong>azul</strong>, casi igual al azul de Consonantes. Va en el color del texto normal (<code>--color-text</code>: casi negro en claro, casi blanco en oscuro), para que nunca parezca una consonante (<strong>aprobado por el usuario, 2026-11-29</strong>). Mira la sección 9.</li>
+    <li><strong>Anillo de foco</strong> (el borde verde o amarillo cuando el campo está activo): sin cambios. Queda fuera del texto, a 2 px del borde, y no toca ninguna letra.</li>
+    <li><strong>Selección</strong> (el resaltado azul claro al seleccionar texto): la del iPhone, sin cambios (<strong>aprobado por el usuario, 2026-11-29</strong>). Las letras conservan su color encima. Ver la nota de contraste abajo.</li>
+    <li><strong>Letra a medio componer:</strong> va en el color normal del texto, sin color de grupo, hasta que entra.</li>
+  </ul>
+  <h2>Contraste de cada color como letra sobre el fondo del campo (recalculado, fórmula WCAG 2.x)</h2>
+  <p>Contraste = cuánto se diferencia la letra del fondo; 4,5:1 es el mínimo para leer cómodo (la regla del proyecto, D-022).</p>
+  <table>
+    <tr><th>Token</th><th>Claro: letra / fondo <code>#FFFFFF</code></th><th>Oscuro: letra / fondo <code>#1C2E20</code></th><th>Sobre la selección del iPhone (estimado) claro / oscuro</th></tr>
+    <tr><td><code>--color-vowel</code></td><td>#C62828 → <strong>5,62:1 ✓</strong></td><td>#FF7B72 → <strong>5,70:1 ✓</strong></td><td>≈ 4,3 / ≈ 3,9</td></tr>
+    <tr><td><code>--color-consonant</code></td><td>#1565C0 → <strong>5,75:1 ✓</strong></td><td>#82B1FF → <strong>6,63:1 ✓</strong></td><td>≈ 4,4 / ≈ 4,5</td></tr>
+    <tr><td><code>--color-digit</code></td><td>#A84B00 → <strong>5,72:1 ✓</strong></td><td>#FFB74D → <strong>8,30:1 ✓</strong></td><td>≈ 4,4 / ≈ 5,7</td></tr>
+    <tr><td><code>--color-other</code></td><td>#7B1FA2 → <strong>8,20:1 ✓</strong></td><td>#CE93D8 → <strong>6,02:1 ✓</strong></td><td>≈ 6,3 / ≈ 4,1</td></tr>
+    <tr><td><code>--color-text</code> (cursor y letra a medio componer)</td><td>#112211 → 16,7:1 ✓</td><td>#F5F5EE → 13,1:1 ✓</td><td>≈ 12,8 / ≈ 8,9</td></tr>
+  </table>
+  <div class="warn"><strong>Selección (decidido por el usuario, 2026-11-29):</strong> con un texto <em>seleccionado</em>, el resaltado azul claro del iPhone baja el contraste de algunos colores a ≈ 3,9–4,4:1, por debajo de 4,5. Sigue por encima de 3:1, que es el mínimo de WCAG para letra grande (la del campo, 24 px gruesa, cuenta como grande). <strong>Se deja el resaltado del iPhone</strong> y se confirma con una foto. Si la foto muestra que se lee mal, pasa al borde que espera "Texto seleccionado". Los valores son estimados, porque el color exacto del resaltado lo pone el iPhone.</div>
+  <p><strong>Ojo al ver esta maqueta en el computador:</strong> la letra del computador no es la del iPhone, así que las líneas pueden partirse en otro lugar. Las letras de la maqueta se pintan con una versión simplificada de las reglas, solo para dibujar. En la app manda la misma regla del conteo.</p>
+</header>
+
+<section class="state">
+  <h2>0. Muestrario: las palabras de clase, pintadas (letra del campo, 24 px, peso 600)</h2>
+  <p>Así se ven los casos de las reglas (C-001 a C-008, C-014, C-015) sobre el fondo del campo. Sirve para que confirmes, como experto, que cada letra queda en su grupo.</p>
+  <div class="board theme-light" id="board-light"><div class="row-title">Modo claro</div></div>
+  <div class="board theme-dark" id="board-dark"><div class="row-title">Modo oscuro</div></div>
+</section>
+
+<section class="state"><h2>1. Vacío — al abrir, recargar o volver atrás (CA-27, C-012, D-017)</h2>
+  <p>Igual que en VS-002: campo vacío, ningún carácter pintado, las 4 fichas en 0. Con solo espacios se ve igual (los espacios no se pintan).</p>
+  <div class="pair" id="s1"></div></section>
+
+<section class="state"><h2>2. Escribiendo, teclado abierto — "pingüino" y la frase de 50 en 2 líneas (CA-22, CA-30)</h2>
+  <p>Campo activo con su anillo de foco y el cursor neutro al final. Cada letra aparece ya pintada en el momento en que entra, junto con su ficha. Los 4 grupos siguen a la vista: el color no suma alto (≈ 395 px de página, como en F-003 §5.2). A 320 px no se dibuja el teclado, porque CA-20 se exige solo en el iPhone de referencia.</p>
+  <div class="pair" id="s2"></div></section>
+
+<section class="state"><h2>3. Con texto, teclado cerrado — "¡Hola, 2026! 😀" (2 / 2 / 4 / 4)</h2>
+  <p>Los 4 colores a la vez. El emoji conserva sus colores y suma 1 en Otros. Los espacios no llevan nada.</p>
+  <div class="pair" id="s3"></div></section>
+
+<section class="state"><h2>4. Letra a medio componer — "ping" + mantener la "u" para elegir la "ü" (CA-33)</h2>
+  <p><strong>En el iPhone</strong> (las 2 primeras figuras): mientras se mantiene la tecla, la burbuja del teclado muestra ü ú ù û ū y en el campo <strong>todavía no hay nada nuevo</strong>. Se ve "ping" pintado y Vocales sigue en 1. <strong>Si el sistema deja la letra en espera dentro del campo</strong> (p. ej. con un teclado físico, al escribir "¨" antes de la "u"), esa letra va en el color normal del texto (<code>--color-text</code>) con la marca que ponga el sistema, normalmente un subrayado, sin color de grupo y sin cambiar el conteo. <strong>Al entrar</strong>, la "ü" toma el rojo de Vocales en el mismo momento en que Vocales sube a 2.</p>
+  <div class="pair" id="s4"></div></section>
+
+<section class="state"><h2>5. Más de 5 líneas, desplazado por dentro (CA-34, TC-084)</h2>
+  <p>Texto de 8 líneas (44 caracteres). El campo se queda en 5 líneas (≈ 176 px) y se desplaza por dentro. La línea cortada arriba o abajo conserva su color. <strong>En esta maqueta puedes desplazar el campo</strong> con la rueda del ratón o el dedo y ver que ningún color se corre. La figura con teclado muestra que la línea donde se escribe (la última) se ve pintada; con 3 o más líneas, alguna ficha puede quedar tapada (borde que espera de VS-002, no se exige).</p>
+  <div class="pair" id="s5"></div></section>
+
+<section class="state"><h2>6. En el límite de 100 (35 / 40 / 3 / 3) — sin aviso ni marca (D-007)</h2>
+  <p>Los 100 caracteres con su color. A 390 px ocupan 4 líneas; a 320 px pasan de 5 y el campo se desplaza por dentro.</p>
+  <div class="pair" id="s6"></div></section>
+
+<section class="state"><h2>7. Rechazo silencioso — intentar "ç" con "casa", o el carácter 101 (CA-26, D-005, D-007)</h2>
+  <p><strong>Nada cambia:</strong> ni el texto, ni el cursor, ni los colores de "casa", ni las fichas, y no aparece ningún aviso. "Antes" y "después" son idénticos a propósito.</p>
+  <div class="pair" id="s7"></div></section>
+
+<section class="state"><h2>8. Cambio de modo con la app abierta (CA-28, TC-078)</h2>
+  <p>Con el Centro de control del iPhone se pasa de claro a oscuro sin recargar: las letras, los números, los bordes y las imágenes toman los colores del otro modo al mismo tiempo, y el texto, el cursor y los conteos quedan iguales. <strong>Prueba el botón</strong>: hace lo mismo que el celular.</p>
+  <button class="mock-btn" type="button" id="toggle">Cambiar modo (como el Centro de control)</button>
+  <div class="pair" id="s8"></div></section>
+
+<section class="state"><h2>9. De cerca: cursor, anillo de foco y selección sobre letras de color</h2>
+  <p>Ampliado 1,6 veces para ver el detalle. A la izquierda, el cursor <strong>azul del iPhone</strong> (hoy) junto a una "l" azul de consonante: se confunden. En el centro, el cursor aprobado en <code>--color-text</code>. A la derecha, "casa" seleccionada con el resaltado estimado del iPhone: las letras conservan su color.</p>
+  <div class="zoom theme-light" id="z-light"></div>
+  <div class="zoom theme-dark" id="z-dark" style="margin-top:16px"></div>
+</section>
+
+<script>
+/* ---------- SOLO MAQUETA: reglas simplificadas para dibujar. En la app manda src/counting.ts ---------- */
+const seg = (window.Intl && Intl.Segmenter) ? new Intl.Segmenter('es', {granularity:'grapheme'}) : null;
+const graphemes = s => seg ? Array.from(seg.segment(s), x => x.segment) : Array.from(s);
+function groupOf(g){
+  const n = g.normalize('NFC');
+  if (/^\s+$/u.test(n)) return null;                                                     // espacios: nada
+  if (/\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣|️/u.test(n)) return 'emoji';
+  if (/^[aeiouáéíóúü]$/iu.test(n)) return 'vowel';
+  if (/^[bcdfghjklmnñpqrstvwxyz]$/iu.test(n)) return 'consonant';
+  if (/^[0-9]$/.test(n)) return 'digit';
+  return 'other';
+}
+function counts(text){
+  const c = {vowel:0, consonant:0, digit:0, other:0};
+  for (const g of graphemes(text)) { const k = groupOf(g); if (k === 'emoji') c.other++; else if (k) c[k]++; }
+  return c;
+}
+/* Pinta un texto dentro de un elemento: cada carácter que se cuenta en un <span class="char--grupo"> */
+function paint(el, text, o = {}){
+  const gs = graphemes(text); const caretAt = o.caret === undefined ? gs.length : o.caret;
+  const [s0, s1] = o.sel || [-1, -1];
+  el.textContent = '';
+  let host = el, selSpan = null;
+  const addCaret = () => { if (o.caret !== false && o.focus) { const c = document.createElement('span'); c.className = 'caret' + (o.blueCaret ? ' is-ios-blue' : ''); c.setAttribute('aria-hidden','true'); host.appendChild(c); } };
+  gs.forEach((g, i) => {
+    if (i === s0) { selSpan = document.createElement('span'); selSpan.className = 'sel'; el.appendChild(selSpan); host = selSpan; }
+    if (i === caretAt && !o.sel) { if (o.composing) { const m = document.createElement('span'); m.className = 'composing'; m.textContent = o.composing; host.appendChild(m); } addCaret(); }
+    const k = groupOf(g);
+    if (k && k !== 'emoji') { const s = document.createElement('span'); s.className = 'char--' + k; s.textContent = g; host.appendChild(s); }
+    else host.appendChild(document.createTextNode(g));
+    if (i === s1 - 1) host = el;
+  });
+  if (caretAt >= gs.length && !o.sel) { if (o.composing) { const m = document.createElement('span'); m.className = 'composing'; m.textContent = o.composing; host.appendChild(m); } addCaret(); }
+}
+const LABEL = 'Escribe una palabra o frase';
+function phone(o){
+  const fig = document.createElement('figure');
+  const narrow = !!o.narrow, kb = narrow ? null : o.kb;
+  const c = counts(o.text || '');
+  fig.innerHTML = `<div class="phone ${narrow ? 'is-narrow ' : ''}theme-${o.theme}"><div class="screen">
+    <div class="status" aria-hidden="true"><span>9:41</span><span>${narrow ? '100 %' : '●●● 100 %'}</span></div>
+    <main class="app"><h1 class="app-title">Contapp</h1>
+      <span class="field-label">${LABEL}</span>
+      <div class="field${o.focus ? ' is-focus' : ''}"></div>
+      <dl class="counts"><div class="count count--vowel"><dt>Vocales</dt><dd>${c.vowel}</dd></div><div class="count count--consonant"><dt>Consonantes</dt><dd>${c.consonant}</dd></div><div class="count count--digit"><dt>Números</dt><dd>${c.digit}</dd></div><div class="count count--other"><dt>Otros</dt><dd>${c.other}</dd></div></dl>
+    </main>
+    ${kb ? `<div class="safari" aria-hidden="true"><div class="url">contapp-tawny.vercel.app</div><div class="acc"><span>⌃ ⌄</span><b>Listo</b></div><div class="kb">${kb === 'hold' ? '<div class="pop"><span class="on">ü</span><span>ú</span><span>ù</span><span>û</span><span>ū</span></div><small>manteniendo la "u"</small>' : (kb === '123' ? 'Teclado "123" del iPhone (mismo alto)' : 'Teclado de letras del iPhone (302 px)<small>sin corrector, sugerencias ni mayúscula automática</small>')}</div></div>` : '<div class="home" aria-hidden="true"></div>'}
+  </div></div><figcaption>${o.caption || ''}</figcaption>`;
+  const field = fig.querySelector('.field');
+  paint(field, o.text || '', o);
+  fig._after = () => { if (o.scroll === 'end') field.scrollTop = field.scrollHeight; else if (o.scroll) field.scrollTop = o.scroll; };
+  return fig;
+}
+function row(id, base, variants){
+  const host = document.getElementById(id);
+  for (const v of variants) { const f = phone(Object.assign({}, base, v)); host.appendChild(f); f._after(); }
+}
+const STD = [
+  {theme:'light', caption:'390 · modo claro'},
+  {theme:'dark',  caption:'390 · modo oscuro'},
+  {theme:'light', narrow:true, caption:'320 · modo claro'},
+  {theme:'dark',  narrow:true, caption:'320 · modo oscuro'}
+];
+const HOLA = '¡Hola, 2026! 😀';
+const FIFTY = 'el sol sale y la luna se va a dormir en su camita.';
+const HUNDRED = 'El niño Mateo tiene 7 años y lee cuentos largos con su abuela. ¡Hoy contó 25 ovejas antes de dormir!';
+const EIGHT = 'mamá\npapá\n1, 2, 3\nsol\nluna\n¡hola!\nniño\n😀 fin';
+
+/* 0. Muestrario */
+const SAMPLES = [
+  ['pingüino', 'ü en vocal (C-001)'], ['canción  ÁRBOL  árbol', 'ó, Á, á en vocal'], ['ANA  ana', 'mismos colores (C-005)'],
+  ['Ñandú  niño', 'ñ consonante (C-002)'], ['y  rey  Yo', 'y consonante (C-003)'], ['chorro  llave', 'ch, ll, rr letra por letra (C-004)'],
+  ['2026  a1b2', 'cada dígito (C-006)'], ['¿?¡!,.@#', 'signos en Otros (C-007)'], ['👨‍👩‍👧  🇨🇴  😀', 'emojis con sus colores, 1 cada uno'],
+  ['² ½ ª º ´', 'símbolos raros en Otros (C-015)'], ['1️⃣', 'el iPhone lo dibuja como emoji: sus colores, 1 en Otros (aprobado)'], ['  la  casa  ', 'espacios: nada (C-008)']
+];
+for (const t of ['light','dark']) {
+  const b = document.getElementById('board-' + t);
+  for (const [s, n] of SAMPLES) {
+    const d = document.createElement('div');
+    d.innerHTML = '<div class="field"></div><div class="note"></div>';
+    paint(d.firstChild, s); d.lastChild.textContent = n; b.appendChild(d);
+  }
+}
+
+row('s1', {text:''}, STD);
+row('s2', {focus:true}, [
+  {theme:'light', text:'pingüino', kb:'letters', caption:'390 · claro · "pingüino" (4 / 4 / 0 / 0)'},
+  {theme:'dark',  text:'pingüino', kb:'letters', caption:'390 · oscuro · "pingüino"'},
+  {theme:'light', text:FIFTY, kb:'letters', caption:'390 · claro · frase de 50 en 2 líneas (17 / 20 / 0 / 1)'},
+  {theme:'dark',  text:FIFTY, kb:'123', caption:'390 · oscuro · frase de 50, teclado "123"'},
+  {theme:'light', narrow:true, text:'pingüino', caption:'320 · claro · activo<small>teclado sin dibujar: no se exige a 320</small>'},
+  {theme:'dark',  narrow:true, text:'pingüino', caption:'320 · oscuro · activo'}
+]);
+row('s3', {text:HOLA}, STD);
+row('s4', {focus:true}, [
+  {theme:'light', text:'ping', kb:'hold', caption:'390 · claro · manteniendo la "u"<small>en el campo no hay nada nuevo; Vocales = 1</small>'},
+  {theme:'dark',  text:'ping', kb:'hold', caption:'390 · oscuro · manteniendo la "u"'},
+  {theme:'light', text:'ping', composing:'¨', caption:'390 · claro · letra en espera "¨"<small>color normal del texto, subrayada por el sistema; no cuenta</small>'},
+  {theme:'dark',  text:'ping', composing:'¨', caption:'390 · oscuro · letra en espera'},
+  {theme:'light', text:'pingü', caption:'390 · claro · al entrar la "ü"<small>roja y Vocales sube a 2 a la vez</small>'},
+  {theme:'dark',  text:'pingü', caption:'390 · oscuro · al entrar la "ü"'},
+  {theme:'light', narrow:true, text:'ping', composing:'¨', caption:'320 · claro · letra en espera'},
+  {theme:'dark',  narrow:true, text:'pingü', caption:'320 · oscuro · al entrar la "ü"'}
+]);
+row('s5', {text:EIGHT}, [
+  {theme:'light', scroll:70, caption:'390 · claro · desplazado a la mitad<small>líneas 3 a 7, cortadas arriba y abajo</small>'},
+  {theme:'dark',  scroll:70, caption:'390 · oscuro · desplazado a la mitad'},
+  {theme:'light', focus:true, kb:'letters', scroll:'end', caption:'390 · claro · escribiendo al final<small>la última línea, pintada y a la vista</small>'},
+  {theme:'dark',  focus:true, kb:'letters', scroll:'end', caption:'390 · oscuro · escribiendo al final'},
+  {theme:'light', narrow:true, scroll:'end', caption:'320 · claro · desplazado al final'},
+  {theme:'dark',  narrow:true, scroll:70, caption:'320 · oscuro · desplazado a la mitad'}
+]);
+row('s6', {text:HUNDRED}, [
+  {theme:'light', caption:'390 · claro · 100 caracteres'},
+  {theme:'dark',  caption:'390 · oscuro · 100 caracteres'},
+  {theme:'light', narrow:true, scroll:'end', caption:'320 · claro · desplazado al final'},
+  {theme:'dark',  narrow:true, caption:'320 · oscuro · arriba del todo'}
+]);
+row('s7', {text:'casa', focus:true}, [
+  {theme:'light', kb:'letters', caption:'390 · claro · ANTES de intentar "ç"'},
+  {theme:'light', kb:'letters', caption:'390 · claro · DESPUÉS: idéntico, sin aviso'},
+  {theme:'dark',  kb:'letters', caption:'390 · oscuro · DESPUÉS: idéntico'},
+  {theme:'light', text:HUNDRED, focus:false, caption:'390 · claro · 100 + intento del 101: idéntico al estado 6'},
+  {theme:'light', narrow:true, caption:'320 · claro · DESPUÉS: idéntico'},
+  {theme:'dark',  narrow:true, caption:'320 · oscuro · DESPUÉS: idéntico'}
+]);
+row('s8', {text:HOLA, focus:true}, [
+  {theme:'light', caption:'390 · se puede cambiar con el botón'},
+  {theme:'light', narrow:true, caption:'320 · se puede cambiar con el botón'}
+]);
+document.getElementById('toggle').addEventListener('click', () => {
+  document.querySelectorAll('#s8 .phone').forEach(p => { const d = p.classList.toggle('theme-dark'); p.classList.toggle('theme-light', !d); });
+});
+
+/* 9. De cerca */
+for (const t of ['light','dark']) {
+  const z = document.getElementById('z-' + t);
+  const cells = [
+    ['la casa', {focus:true, caret:2, blueCaret:true}, 'HOY: cursor azul del iPhone después de "la"'],
+    ['la casa', {focus:true, caret:2}, 'APROBADO: cursor en --color-text'],
+    ['la casa', {focus:true, sel:[3,7]}, 'Selección del iPhone sobre "casa" (estimada)']
+  ];
+  for (const [s, o, n] of cells) {
+    const d = document.createElement('div');
+    d.innerHTML = '<div class="field is-focus"></div><p></p>';
+    paint(d.firstChild, s, o); d.lastChild.textContent = n; z.appendChild(d);
+  }
+}
+</script>
+</body>
+</html>

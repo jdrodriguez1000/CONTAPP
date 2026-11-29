@@ -181,3 +181,41 @@ El esbozo baja de 10 a **8 pasos**, numerados sin huecos. F-004 queda lista para
 - Siguen en pie las propuestas de la primera sección: los términos del glosario `character` y `coloredText`, la regla de coherencia para `constraints.md`, la columna de color en `edge-cases` §5 y la revisión de A-001.
 
 STATUS: DONE
+
+# VS-003 — Ajuste del emoji
+**Fecha:** 2026-11-29
+
+## Resumen
+Apliqué la respuesta del usuario a la pregunta 1 del designer: lo que el iPhone dibuja como emoji, también 1️⃣ y ©, ®, ™ con selector de emoji, conserva sus propios colores y suma 1 en Otros. Sin selector, ©, ® y ™ se ven como letra y van en `--color-other`. Sumé a TC-082 las fotos que pidió el designer. No toqué F-004 §5 ni cambié IDs.
+
+## Archivos modificados
+- `_project/features/F-004.md`:
+  - §2: 1️⃣ sale de la lista de `--color-other`; la línea de emojis incluye 1️⃣ y ©, ®, ™ con selector; ©, ®, ™ sin selector van en `--color-other`.
+  - §4: filas C-007 (© con y sin selector) y C-015 (1️⃣ como emoji, suma 1 en Otros).
+  - §6: CA-22 dice qué cuenta como emoji. CA-23 ya decía "más los emojis en Otros" y no cambia.
+  - §7:
+    - TC-069 suma "©®™" sin selector (morado) y "©️®️™️" con selector (sus colores, 1 en Otros cada uno);
+    - TC-071: la prueba de 1️⃣ deja de mirar el morado; mira que suma 1 en Otros y que no se le pone `--color-other`;
+    - TC-082 suma una palabra pintada seleccionada (claro y oscuro), "1️⃣" escrito y la comprobación del cursor en `--color-text`.
+- `_project/slices/VS-003.md`:
+  - §1: la regla del emoji;
+  - §6: el borde "Texto seleccionado" se confirma con la foto de TC-082 (antes decía "revisión visual del designer");
+  - §8, paso 8: la lista de fotos suma 1️⃣, la selección y el cursor. El esbozo sigue en 8 pasos y no cambia su aprobación.
+
+## Trazabilidad de restricciones duras
+Sin cambios: C-007 sigue en TC-065 y TC-069; C-015 sigue en TC-071.
+
+## Preguntas para el usuario
+- **Caracteres que el iPhone puede dibujar como emoji aunque no lleven selector** (p. ej. ❤ o ☺ sin selector, o "1" + tecla sin selector, que hoy entra según `tests/unit/round1.test.ts:114`). La regla dice "lo que el iPhone dibuja como emoji", pero la página no puede saber de antemano cómo los dibuja el iPhone.
+  - **Recomiendo:** que las pruebas automáticas solo cubran los casos claros (1️⃣, ©️ con selector y © sin selector) y que estos casos dudosos sean un borde que espera, con la foto de TC-082 como primera evidencia. En cualquier caso suman 1 en Otros; solo cambia el color que se ve.
+  - **Contra:** si el iPhone dibuja ❤ como emoji y la app le pone morado, no se nota (el emoji no toma color). Si lo dibuja como letra y la app no lo pinta, se vería sin morado. El riesgo es bajo y solo afecta el color.
+  - No lo decido: el planner define cómo se reconoce un emoji y el usuario elige la slice del borde.
+
+## Supuestos, decisiones o lecciones propuestas
+- **Decisión** (aprobada por el usuario, 2026-11-29; la registra el Manager): "lo que el iPhone dibuja como emoji, también 1️⃣ y ©, ®, ™ con selector de emoji, conserva sus colores y suma 1 en Otros; sin selector van en `--color-other`". Se puede unir a la decisión de VS-003 sobre emojis ya pendiente.
+- **Supuesto** (del designer): en Safari del iPhone, 1️⃣ con su selector siempre se dibuja como emoji. Se confirma con la foto de TC-082.
+
+## Sugerencias fuera de alcance
+- Ninguna nueva.
+
+STATUS: DONE
