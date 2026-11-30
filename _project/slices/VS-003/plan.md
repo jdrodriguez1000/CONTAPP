@@ -427,7 +427,7 @@ Total de la slice: ~150 líneas de app. Ningún lote pasa de ~200.
 
   **No hubo que partir ningún paso.** La pieza parecida más grande hasta hoy fue el filtro de VS-001 (`src/inputFilter.ts`, ~100 líneas en 2 lotes), y aquí el código nuevo es más simple.
 - **Revisión visual del designer (trabajo C):** después de los lotes 2, 3 y 4, con su carpeta de capturas.
-- **Comprobación temprana en el iPhone:** al cerrar el lote 2 (§2.5). El lote 3 no arranca hasta tener las 3 fotos y, si hizo falta, el ajuste de P-3.
+- **Comprobación temprana en el iPhone:** al cerrar el lote 2 (§2.5). El lote 3 no arranca hasta tener las 3 fotos y, si hizo falta, el ajuste de P-3. **Cambio del usuario (2026-11-30):** el lote 3 arranca antes de las fotos; si muestran un problema, el ajuste de P-3 se hace como paso pequeño dentro del lote 3 o en un mini-lote, aunque haya que rehacer parte de lo construido.
 - **CI:** existe desde VS-001. El Manager sube la rama al cerrar cada lote, y el siguiente no arranca con la CI en rojo. L-044: la prueba de alineación se mira en la CI (Linux, otra letra) antes de dar el verde por bueno.
 
 ---
