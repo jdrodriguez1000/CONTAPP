@@ -141,3 +141,61 @@ Revisé las 28 capturas del lote 2 (P-3, letras pintadas) contra F-004 §5, `_pr
 - **Lección propuesta (pruebas visuales):** Playwright oculta el cursor en las capturas, así que el color del cursor no se puede revisar en ellas. Cuando el diseño fija algo del cursor, se respalda con una prueba del estilo calculado (`caret-color`) y con una foto del dispositivo, no con capturas. Por qué: evita que el designer dé por revisado algo que la captura no muestra.
 
 STATUS: DONE
+
+# Lote 3 — Revisión visual — VS-003
+**Fecha:** 2026-11-30 · **Trabajo:** Revisión visual · **Commit revisado:** b30c380 (CI 46448587807 en verde: 461 unitarias, 295 E2E)
+
+## Resumen
+Revisé lo que cambió desde el lote 2: los estados nuevos 4a, 4b y 4c (letra a medio componer), 5 (8 líneas: arriba, en medio y abajo) y 7b (pegar "façade"). Son 28 capturas a 390 × 844 y a 320 × 568, en claro y en oscuro. Comparé contra F-004 §5, `_project/design/F-004/mockup.html` y `_project/design-system.md`. También confirmé que las 28 capturas de antes no cambiaron. **Bloqueantes: 0 · Menores: 0 · Para después: 2.** Los hallazgos 2 y 3 del lote 2 quedan cerrados con las fotos del iPhone. El hallazgo 1 queda reducido a una precisión de redacción.
+
+## Archivos creados o modificados
+- `_project/slices/VS-003/reports/designer.md`: esta sección, agregada al final.
+
+## Cómo revisar
+- Carpeta `_project/slices/VS-003/evidence/capturas/lote-3/`.
+- **Letra a medio componer:** pon en fila `estado-4a-manteniendo-la-u-390x844-claro.png`, `estado-4b-letra-en-espera-…` y `estado-4c-entra-la-u-…`. Se ve "ping" con Vocales 1, luego "ping¨" con la "¨" en el color normal del texto y Vocales 1, y al final "pingü" con la "ü" en rojo y Vocales 2.
+- **Más de 5 líneas:** compara `estado-5-ocho-lineas-arriba-…`, `-medio-…` y `-abajo-…`. El campo no crece y el texto se mueve por dentro. Las letras cortadas arriba y abajo conservan su color.
+
+## Qué revisé (fila por fila, design-system §9)
+| # | Qué se compara | Resultado | Capturas |
+|---|---|---|---|
+| 1 | Estructura y orden | ✓ Título → etiqueta → campo → cuadrícula de 2 × 2, igual que en el lote 2. En el estado 5 el campo se queda en 5 líneas (≈ 175 px) y las fichas no se mueven | Las 28 nuevas |
+| 2 | Textos exactos | ✓ Solo los textos aprobados (CA-19). La letra en espera, el desplazamiento y el rechazo de la "ç" no muestran ningún aviso ni texto nuevo | Las 28 nuevas |
+| 3 | Estados del lote | ✓ Están el 4 (sus tres momentos), el 5 (arriba, en medio y abajo escribiendo) y el 7 con "façade". El estado 8 (cambio de modo) es del lote 4 | 4a, 4b, 4c, 5, 7b |
+| 4 | Color de cada carácter y conteos | ✓ Revisé letra por letra:<br>• **4a:** "ping": p n g azules, i roja → 1 / 3 / 0 / 0. No aparece nada nuevo, como en el iPhone (F-004 §5.4).<br>• **4b:** "ping¨": la "¨" en espera va en `--color-text` (casi negra en claro, casi blanca en oscuro), sin color de grupo y sin sumar en Otros → 1 / 3 / 0 / 0 (CA-33).<br>• **4c:** "pingü": la "ü" en rojo y Vocales en 2 en la misma captura → 2 / 3 / 0 / 0.<br>• **5:** "mamá / papá / 1, 2, 3 / sol / luna / ¡hola! / niño / 😀 fin": á, ñ, ¡ ! y las comas, cada una en su grupo; el emoji con sus colores → 12 / 14 / 3 / 5 (lo conté a mano y coincide).<br>• **7b:** "faade": f d azules, a a e rojas → 3 / 2 / 0 / 0 (C-016).<br>Los espacios y saltos de línea quedan sin color | 4a, 4b, 4c, 5, 7b |
+| 5 | Tokens | ✓ Los 4 colores de grupo y `--color-text` coinciden a simple vista con los de cada modo. El anillo de foco aparece donde el campo está activo (4a a 4c, 5 abajo y 7b) y no aparece donde el campo está sin foco (5 arriba y en medio) | Las 28 nuevas |
+| 6 | Accesibilidad | ✓ Foco visible. La "¨" en espera se distingue de las letras pintadas porque no tiene color de grupo, que es lo que pide el diseño. El "solo color" es la excepción aprobada (D-027). El cursor no sale en las capturas (lección del lote 2), pero la foto 4 del iPhone lo muestra en `--color-text` (blanco en oscuro), no en el azul del iPhone | 4b; foto `4-modo-oscuro.jpeg` |
+| 7 | Anchos, sin desbordes | ✓ Sin desplazamiento horizontal a 390 ni a 320 px. En el estado 5, el campo mide lo mismo en los dos anchos. En "abajo", la última línea ("😀 fin") se ve completa y pintada, con su margen de abajo (CA-34) | 5 abajo |
+| 8 | Detalles finos | Ver los hallazgos | — |
+
+**Alineación de las letras al desplazar (CA-34, riesgo R-3):** en "en medio", la línea de arriba ("papá") y la de abajo ("niño") quedan cortadas por el borde. Lo que se ve de cada letra conserva su color y ningún color se sale de su letra. Lo mismo pasa en claro, en oscuro y en los dos anchos. No hay letras dobles ni sombras. Antes, en las capturas rojas del tester, la capa se quedaba atrás hasta 116 px. Ya no se ve nada de eso.
+
+**Sin cambios frente al lote 2:** comparé lado a lado las capturas de los estados 2b con teclado (390 × 427) y 6 a 320 px de los dos lotes, y son iguales. En las capturas de los estados 1, 2, 3, 6 y 7, el texto, los colores, los conteos, la altura del campo y la posición de las fichas son los mismos del lote 2. Con el teclado, las 4 fichas siguen terminando a ≈ 395 px (CA-30). Las capturas se tomaron antes del commit b30c380, pero ese commit solo cambió pruebas, así que no afecta lo que se ve.
+
+## Hallazgos del lote 2, cerrados
+| # (lote 2) | Hallazgo | Cómo se cierra |
+|---|---|---|
+| 2 | Letras más delgadas en oscuro | Cerrado. En la foto `4-modo-oscuro.jpeg` del iPhone, las letras se ven tan gruesas como en claro. Era cosa de cómo dibuja Windows |
+| 3 | Emoji: falta confirmar en el iPhone | Cerrado. En la foto `1-hola-2026-emoji.jpeg`, el emoji sale una sola vez, con sus colores, sin morado y en su lugar, con 2 / 2 / 4 / 4 |
+| 1 | 100 caracteres a 320 px | Lo que importa está resuelto: el estado 5 muestra que, cuando el texto pasa de 5 líneas a 320 px, el campo se desplaza y los colores lo siguen. Si los 100 llegan a 6 líneas depende del ancho de la letra, no de la app. Queda solo una precisión de redacción (hallazgo 1 de abajo) |
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| 1 | Estado 6, 320 px (`estado-6-limite-100-320x568-claro.png`) | F-004 §5.7 (fila 6) y la maqueta dicen que a 320 px el texto de 100 "pasa de 5 líneas y se desplaza". Eso depende de la letra del celular: aquí cabe justo en 5. Si cabe o no, la app se comporta bien, como muestra el estado 5. **Propongo** cambiar la frase a "puede pasar de 5 líneas; si pasa, se desplaza como en el estado 5". Así nadie lo toma como un error. Como el diseño está aprobado, el cambio necesita el visto bueno del usuario; no lo hice | Para después |
+| 2 | Estados 4a y 4b (las 8 capturas) | La composición es simulada: no salen la burbuja del teclado (ü ú ù û ū) ni el subrayado que el sistema pone a la letra en espera. No es un error de la app: según el diseño, esas marcas son del sistema y la app no las dibuja ni las quita (F-004 §5.4). Lo que de verdad dice cómo se ve es la foto de TC-082 "pingüino" (con la ü que sale al mantener la "u"), en el iPhone. Al tomarla, mirar que mientras se mantiene la tecla no aparezca ninguna letra nueva de color y que Vocales no suba hasta soltar | Para después |
+
+**Bloqueantes: 0 · Menores: 0 · Para después: 2.**
+
+## Lo que no revisé (y quién lo cubre)
+- **Estado 5 con el teclado abierto** (maqueta, figura "escribiendo al final"): no hay captura de 390 × 427 con 8 líneas. El diseño no exige las fichas a la vista con 3 o más líneas (borde que espera). Que la última línea se vea pintada sí está en la captura "abajo" sin teclado. En el iPhone lo cubre la foto de TC-082 "texto de más de 5 líneas".
+- **Las fotos 2 y 3 del iPhone** (cursor en medio y palabra seleccionada): no las miré para este lote. El Manager indica que salieron bien.
+- **Estado 8** (cambio de modo con la app abierta): es del lote 4.
+
+## Preguntas para el usuario
+- **¿Ajusto la frase del estado 6 a 320 px?** (hallazgo 1). **Recomiendo sí**: cambiar "pasa de 5 líneas" por "puede pasar de 5 líneas" en F-004 §5.7 y en la maqueta. **Contra:** toca un diseño ya aprobado, aunque solo sea la redacción. Se puede hacer al cerrar la slice, sin prisa.
+
+## Decisiones o lecciones propuestas
+- **Lección propuesta (diseño):** cuando el resultado depende del ancho de la letra (cuántas líneas ocupa un texto), el diseño debe decir "puede" y describir el comportamiento en los dos casos, en vez de afirmar un número de líneas. **Por qué:** con otra letra el resultado cambia, y lo que se escribió en el diseño parece un error de la construcción sin serlo (hallazgo 1 del lote 2, L-010).
+
+STATUS: DONE
