@@ -1,0 +1,97 @@
+// Breaker-code, VS-003, round 1. Reproductions with the public interfaces of plan §5.
+// main.ts needs a page, so its refreshScreen (src/main.ts:35-38) is copied here line by line:
+//   const pending = findPending(acceptedText, textField.value);
+//   showCounts(pending ? acceptedText : textField.value);
+//   showColoredText(coloredText, paintPieces(textField.value, pending));
+import { describe, expect, test } from "vitest";
+import { findPending, paintPieces } from "../../src/coloredText";
+import { countCharacters, type CharacterCounts } from "../../src/counting";
+import { applyInput } from "../../src/inputFilter";
+
+const DIAERESIS_ALONE = "\u{00A8}"; // the accent that waits for its letter (dead key)
+
+// What the cards show (src/main.ts:35-37).
+function cards(accepted: string, field: string): CharacterCounts {
+  const pending = findPending(accepted, field);
+  return countCharacters(pending ? accepted : field);
+}
+
+// How many letters of each color the layer shows (src/main.ts:38); an emoji counts in "other".
+function colored(accepted: string, field: string): CharacterCounts {
+  const counts: CharacterCounts = { vowel: 0, consonant: 0, digit: 0, other: 0 };
+  for (const { paint } of paintPieces(field, findPending(accepted, field))) {
+    if (paint === null) continue;
+    counts[paint === "char--emoji" ? "other" : (paint.slice(6) as keyof CharacterCounts)] += 1;
+  }
+  return counts;
+}
+
+const c = (vowel: number, consonant: number, digit = 0, other = 0) => ({ vowel, consonant, digit, other });
+
+describe("BRK-C-1 — composing a letter over a selection: the cards keep counting the deleted letters", () => {
+  // "casa" accepted; "asa" selected; a keyboard that composes (dead key "¨", then "u")
+  // replaces the selection with the letter in wait. The field shows "c¨": "asa" is gone.
+  const accepted = "casa";
+  const field = `c${DIAERESIS_ALONE}`;
+
+  test("BRK-C-1 — the cards equal the colored letters on screen (CA-23)", () => {
+    expect(colored(accepted, field)).toEqual(c(0, 1)); // only the blue "c" is colored
+    expect(cards(accepted, field)).toEqual(colored(accepted, field)); // gets 2/2: "asa" still counted
+  });
+
+  test("BRK-C-1 — the cards do not change while the letter is being composed (CA-33)", () => {
+    // Step 1, the selection is deleted by the composition (field "c"): nothing pending yet.
+    const afterDelete = cards(accepted, "c");
+    // Step 2, the letter in wait appears (field "c¨"), still composing.
+    const whileWaiting = cards(accepted, field);
+
+    expect(afterDelete).toEqual(c(0, 1));
+    expect(whileWaiting).toEqual(afterDelete); // gets 2/2: the cards go back up while composing
+  });
+
+  test("BRK-C-1 — control: when the letter enters, both agree", () => {
+    const entered = applyInput("c", "cü", 2).text;
+
+    expect(entered).toBe("cü");
+    expect(cards(entered, entered)).toEqual(c(1, 1));
+    expect(colored(entered, entered)).toEqual(c(1, 1));
+  });
+});
+
+// Resisted (kept green on purpose): after the filter, the colors and the cards never disagree.
+const POOL = [
+  "a", "á", "á", "ñ", "ü", "Ü", "b", "ñ", "y", "K", "1", "²", "½", "ª", " ", "\n",
+  "\t", "\r\n", " ", " ", "​", "‍", "️", "︎", "⃣", "1️⃣",
+  "#⃣", "😀", "😀︎", "👨‍👩‍👧", "🇨", "🇴", "🇨🇴", "©", "©️", "❤", "👍🏽", "🏽",
+  "́", "´", "¨", "؀", "ç", "α", "٣", "!", "<b>", "`", ";", "Ω", "ﬁ", "ß", "ſ",
+];
+
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  };
+}
+
+test("BRK-C resisted — 3000 random edits through applyInput: colors = cards and the text stays NFC", () => {
+  const random = rng(7);
+  const bad: string[] = [];
+  for (let run = 0; run < 3000; run += 1) {
+    let text = "";
+    for (let step = 0; step < 12; step += 1) {
+      const piece = POOL[Math.floor(random() * POOL.length)]!;
+      const at = Math.floor(random() * (text.length + 1));
+      text = applyInput(text, text.slice(0, at) + piece + text.slice(at), at + piece.length).text;
+      const joined = paintPieces(text).map((p) => p.text).join("");
+      if (
+        JSON.stringify(countCharacters(text)) !== JSON.stringify(colored(text, text)) ||
+        text !== text.normalize("NFC") ||
+        joined !== text
+      ) {
+        bad.push(JSON.stringify(text));
+      }
+    }
+  }
+  expect(bad).toEqual([]);
+});
