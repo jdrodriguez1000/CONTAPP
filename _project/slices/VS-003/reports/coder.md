@@ -133,3 +133,76 @@ Ninguno. El del servidor viejo quedó explicado arriba.
 - Antes de una E2E o de capturas en local, compilar (`npm run build`) o confirmar que el puerto 4173 está libre. Con un servidor ya abierto, Playwright prueba la compilación anterior: puede dar un rojo falso, como aquí, o un verde falso sobre código que ya cambió.
 
 STATUS: DONE
+
+# Lote 3 — VS-003
+**Fecha:** 2026-11-30 · **Rama:** feature/VS-003-letras-en-su-grupo (sin push)
+
+## Pasos construidos
+| Paso | Commits (test → feat → refactor) | Casos de prueba cubiertos | Razón del rojo |
+|---|---|---|---|
+| P-4 | `aea7a7d` `test(acceptance)` (tester) → `4313f67` `test(P-4)` → `3705401` `feat(P-4)` → sin refactor | TC-083 (rojo); TC-072, TC-075 y TC-076 (controles) | E2E: las 12 de TC-083 fallaban; en las que leí, la letra en composición se pintaba y se contaba (`CVCCV` y `2/3/0/0` en vez de `CVCC_` y `1/3/0/0`). Unitarias mías: 7 en rojo. Primero fallaron por `findPending is not a function`, que no vale como rojo. Con un esqueleto neutro fallaron por la aserción; la salida mostraba esa razón en los grupos que revisé (`{0,0}` en vez de lo esperado, y la parte pendiente partida y pintada) |
+| P-5 | `aea7a7d` `test(acceptance)` (tester) → `57bb923` `feat(P-5)` → sin refactor | TC-084 (rojo); TC-070, TC-073 y TC-077 (controles) | 12 de TC-084 en rojo y 5 controles en verde, como dijo el tester. En los mensajes que leí, la capa no seguía el desplazamiento (p. ej. −47, −94 y −116 px) y faltaba el `<br>` final. La terminal recorta la salida: no leí las 12 una por una |
+
+- **P-5 no tiene commit `test(P-5)`:** solo cambia pantalla (desplazamiento y `<br>`), que necesita una página. Su rojo es el `test(acceptance)` del tester; una E2E mía lo repetiría.
+- `findPending` con solo borrado (`("casa", "cas")` → `undefined`, aprobado el 2026-11-30): la unitaria del tester no lo exige. Lo fijan 3 casos míos en `src/coloredText.test.ts` (final, en medio y una tilde suelta borrada).
+- No modifiqué ninguna prueba de `tests/` (`git diff aea7a7d -- tests` no muestra nada).
+
+## Explicación para el usuario
+### P-4 — Los colores siguen al editar
+Borrar, pegar en medio y deshacer ya funcionaban, porque la app repinta la capa con cada cambio. Lo nuevo es la letra "a medio armar", como la "u" mientras elige la "ü". La función `findPending` compara el texto ya aceptado con lo que hay en el campo y encuentra la parte nueva, sin partir nunca una letra ni un emoji. Esa parte se ve en el color normal del texto, y las fichas siguen contando el texto de antes. Cuando la letra entra, se pinta y su ficha sube al mismo tiempo. Si mientras el teclado compone solo se borran letras, no hay nada que esperar y se pinta y cuenta lo que quedó (`src/coloredText.ts` y `refreshScreen` en `src/main.ts`).
+
+### P-5 — Texto largo, desplazamiento, vacío y volver atrás
+Cuando el texto pasa de 5 líneas, el campo se mueve por dentro. Ahora la capa de colores copia esa posición cada vez que el campo se desplaza y después de cada repintado (`followScroll` en `src/main.ts`). Además, si el texto termina con "intro", el campo muestra una línea vacía al final. La capa necesita un salto extra (`<br>`) para tener esa misma línea; sin él quedaría más corta y los colores se correrían al llegar abajo (`showColoredText` en `src/coloredText.ts`). Vaciar, recargar y volver atrás ya dejaban todo limpio; las pruebas ahora lo vigilan.
+
+## Estado de las pruebas
+Cierre del lote con el código de `57bb923`:
+- Revisión estática: **ok** (`npm run check`).
+- Unitarias: **461/461** (`npm run test:unit`), en 7 archivos. No hay integración.
+- E2E completa: **295/295** (`npm run test:e2e -- --reporter=dot`). Incluye las 24 que estaban en rojo.
+- Capturas: **56/56** (`npx playwright test --project=captures --output=_project/slices/VS-003/evidence/capturas/lote-3 --reporter=dot`).
+- Antes del commit de P-4: `colored-text.spec.ts` sin TC-084, junto con `round1.spec.ts`, **141/141**.
+- `git diff` de `src/main.ts`: **ninguna** asignación nueva a `textField.value` ni a `setSelectionRange` (DT-003). La única asignación nueva es `coloredText.scrollTop`, sobre la capa.
+
+### Compilación y puerto 4173
+- Corrí `npm run build` aparte antes del cierre E2E y antes de las capturas. En el rojo de P-5 no lo corrí aparte; esa corrida compiló sola, como se explica abajo.
+- Mi guarda no permite `netstat` ni `curl`. Para comprobar el puerto, puse **temporalmente** `reuseExistingServer: false` en `playwright.config.ts` durante todas mis corridas E2E y de capturas. Así Playwright compila y levanta su propio servidor, y se detiene con error si el puerto está ocupado. Ninguna corrida dio ese error.
+- Restauré la línea. El cambio no está en ningún commit y `playwright.config.ts` quedó igual que antes (no aparece en `git status`).
+- Antes intenté una configuración temporal en el scratchpad; la guarda de escritura la bloqueó y no se creó.
+
+## Capturas (56)
+- Carpeta: `_project/slices/VS-003/evidence/capturas/lote-3/` (estados 1 a 7, con 4a, 4b, 4c, 5 arriba, medio y abajo, y 7b).
+- Miré 3 de las 56: estado 5 abajo a 320 en oscuro, estado 5 en medio a 390 en claro y estado 4b a 390 en claro. En las dos del estado 5 los colores se ven en su letra, también en las líneas cortadas, y no noté letras dobles. En 4b la "¨" sale sin color de grupo y Vocales sigue en 1. La revisión visual completa es del designer.
+- **Pendiente para el Manager:** no pude borrar `evidence/capturas/lote-3/.last-run.json`, porque mi guarda no permite borrar archivos. Está sin seguimiento: hay que borrarlo antes de cualquier `git add`.
+- Las capturas y este reporte quedan **sin commit**.
+
+## Líneas de `src/` (sin pruebas)
+`git diff --numstat aea7a7d -- src index.html`
+| Archivo | Agregadas | Quitadas |
+|---|---|---|
+| `src/coloredText.ts` | 46 | 3 |
+| `src/main.ts` | 15 | 5 |
+| **Total `src/`** | **61** | **8** |
+
+El plan estimaba ~35; la diferencia incluye comentarios, las dos funciones auxiliares de `findPending` (el lint limita la complejidad a 10) y mover `acceptedText` más arriba. Está dentro del límite de ~200. `index.html` y `src/styles.css` no cambian. Pruebas mías: `src/coloredText.test.ts`, +25 / −1.
+
+## Sin verificar
+- **CI:** no hice push. Las medidas con el campo desplazado no se han corrido en Linux (L-044).
+- **iPhone:** la composición de las pruebas es simulada. El teclado real, el desplazamiento con el dedo y el caso de solo borrar mientras se compone se confirman en P-8. Las 4 fotos del lote 2 salieron bien, según el Manager (no las abrí), así que no agregué el ajuste solo para el iPhone.
+- **Letras iguales seguidas:** si se compone una letra pegada a otra igual (p. ej. otra "l" en "llama"), comparando textos no se sabe cuál es la nueva. Puede quedar sin color la vecina igual; los conteos no cambian. La prueba del tester lo admite.
+
+## Variables de entorno nuevas
+- Ninguna. Tampoco hay dependencias nuevas.
+
+## Desviaciones del plan
+- Ninguna en el producto. La regla de solo borrado ya está en el plan §5.2.
+- El cambio temporal de `playwright.config.ts` fue solo para comprobar el puerto (ver arriba).
+- Los commits van sin la línea `Co-Authored-By`: la guarda bloquea `<`, `>` y saltos de línea (L-046).
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Para comprobar el puerto sin `netstat`, `playwright.config.ts` podría permitir apagar la reutilización del servidor con una variable que quepa en un comando permitido por la guarda (p. ej. un script de `package.json`). Hoy el coder tiene que editar la configuración y restaurarla.
+- Si el paquete pide borrar un archivo (como `.last-run.json`), el Manager lo hace o se ignora ese archivo en `.gitignore`: la guarda del coder no permite borrar. Complementa L-038.
+
+STATUS: DONE
