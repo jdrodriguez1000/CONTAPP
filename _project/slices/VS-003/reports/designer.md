@@ -199,3 +199,50 @@ Revisé lo que cambió desde el lote 2: los estados nuevos 4a, 4b y 4c (letra a 
 - **Lección propuesta (diseño):** cuando el resultado depende del ancho de la letra (cuántas líneas ocupa un texto), el diseño debe decir "puede" y describir el comportamiento en los dos casos, en vez de afirmar un número de líneas. **Por qué:** con otra letra el resultado cambia, y lo que se escribió en el diseño parece un error de la construcción sin serlo (hallazgo 1 del lote 2, L-010).
 
 STATUS: DONE
+
+# Lote 4 — Revisión visual — VS-003
+**Fecha:** 2026-11-30 · **Trabajo:** Revisión visual · **Commit revisado:** 281adbd (capturas del lote 4)
+
+## Resumen
+Revisé lo nuevo del lote 4: el **estado 8** (cambio de modo con la app abierta), antes y después, de claro a oscuro y de oscuro a claro, a 390 × 844 y a 320 × 568. Son 8 capturas. Las comparé con F-004 §5 (tablas 5.3, 5.5 y 5.7, fila 8) y con `_project/design-system.md`. También comparé una muestra de los estados 1 a 7 con el lote 3, y no cambió nada. **Bloqueantes: 0 · Menores: 0 · Para después: 1.** Con esto, los 8 estados de F-004 §5.7 están construidos y revisados.
+
+## Archivos creados o modificados
+- `_project/slices/VS-003/reports/designer.md`: esta sección, agregada al final.
+
+## Cómo revisar
+- Carpeta `_project/slices/VS-003/evidence/capturas/lote-4/`, subcarpetas `captures-TC-078-…`. Cada una tiene el par `estado-8a-antes-del-cambio-…` y `estado-8b-despues-del-cambio-…`.
+- Ponlas en fila: `8a …claro-a-oscuro` → `8b …claro-a-oscuro` y `8a …oscuro-a-claro` → `8b …oscuro-a-claro`. Entre la "antes" y la "después" solo cambian los colores. El texto, su posición, el alto del campo, el anillo de foco y los números de las fichas quedan iguales.
+- Truco: la `8b` de claro→oscuro se ve **igual** a la `8a` de oscuro→claro, y al revés. Eso quiere decir que cambiar el modo con la app abierta deja la pantalla tal como se ve si la app se hubiera abierto en ese modo.
+
+## Qué revisé (fila por fila, design-system §9)
+| # | Qué se compara | Resultado | Capturas |
+|---|---|---|---|
+| 1 | Estructura y orden | ✓ Título → etiqueta → campo → cuadrícula de 2 × 2. El campo sigue en 2 líneas (≈ 82 px) y las fichas no se mueven entre "antes" y "después" | Las 8 |
+| 2 | Textos exactos | ✓ Solo `Contapp`, `Escribe una palabra o frase`, `Vocales`, `Consonantes`, `Números`, `Otros` y los números. El cambio de modo no muestra ningún aviso (CA-19) | Las 8 |
+| 3 | Estados | ✓ Está el estado 8 en las dos direcciones y en los dos anchos. Los estados 1 a 7 siguen en la carpeta | 8a, 8b |
+| 4 | Color de cada carácter y conteos | ✓ "¡Hola, 2026! 😀": ¡ , ! en morado · H l en azul · o a en rojo · 2 0 2 6 en naranja · 😀 con sus colores · espacios sin nada → 2 / 2 / 4 / 4, **antes y después**. En el modo nuevo, cada letra toma el color de su grupo y no queda ninguna con el color del modo anterior. El color de cada letra coincide con el número y el borde de su ficha (CA-23, CA-28) | Las 8 |
+| 5 | Tokens | ✓ En claro: rojo `#C62828`, azul `#1565C0`, naranja `#A84B00` y morado `#7B1FA2` sobre fondo blanco; anillo de foco verde. En oscuro: `#FF7B72`, `#82B1FF`, `#FFB74D` y `#CE93D8` sobre `#1C2E20`; anillo de foco amarillo. También cambian el título, la etiqueta, el fondo de la página, el fondo de las fichas, los nombres de los grupos y las imágenes. No queda ninguna pieza con un color del modo anterior (comparado a ojo) | Las 8 |
+| 6 | Accesibilidad | ✓ El anillo de foco se ve en los dos modos. Los contrastes son los de la tabla 5.5, que ya pasan 4,5:1. El cursor no sale en las capturas (L-069). Su color (`--color-text` en cada modo) lo comprueba TC-078, y el tester confirmó que pasa | Las 8 |
+| 7 | Anchos, sin desbordes | ✓ A 320 px el texto cabe en una línea, igual que a 390. Sin desplazamiento horizontal. Las fichas a 320 px quedan iguales a las del lote 3 | 320 × 568 |
+| 8 | Detalles finos | Ver el hallazgo | — |
+
+**Sin cambios en los estados 1 a 7:** comparé lado a lado las capturas de los lotes 3 y 4 de `estado-3-con-texto-390x844-claro`, `estado-5-ocho-lineas-medio-320x568-oscuro` y `estado-7b-pegar-facade-390x844-oscuro`. Son iguales: el texto, los colores, los conteos (2/2/4/4 · 12/14/3/5 · 3/2/0/0), el alto del campo, el corte de las líneas al desplazar y la posición de las fichas. Era lo esperado, porque el lote 4 no tocó la app (el tester lo confirmó en `reports/tester.md`, "# Lote 4 — Trabajo A").
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| 1 | Estado 8, las 8 capturas (`estado-8a-…` / `estado-8b-…`) | Las fotos fijas muestran el "antes" y el "después", pero no el momento del cambio. Por eso no prueban que el cambio sea **"sin parpadeo de otro color"** (F-004 §5.7, fila 8). Tampoco pueden mostrar el cursor (L-069). En Playwright, el cambio de modo es simulado. **Propongo** que, cuando se tomen las fotos del iPhone (TC-082 o la aceptación), se cambie el modo con la app abierta (Centro de control → modo oscuro) y se mire que las letras pasen de una vez, sin quedar un momento en el color del otro modo, y que el cursor quede en el color del texto. No es un error de la app: es algo que esta evidencia no puede mostrar | Para después |
+
+**Bloqueantes: 0 · Menores: 0 · Para después: 1.**
+
+## Lo que no revisé (y quién lo cubre)
+- **El momento del cambio** (parpadeo) y **el cursor**: ver el hallazgo 1. El cursor lo cubre TC-078 y, en el iPhone, una foto.
+- **Las 56 capturas de los estados 1 a 7 una por una:** revisé una muestra de 3 (una por modo y por ancho, de estados distintos), como pidió el Manager. Ya las había revisado completas en los lotes 2 y 3.
+
+## Preguntas para el usuario
+- Ninguna nueva. Sigue abierta la del lote 3 sobre la frase del estado 6 a 320 px.
+
+## Decisiones o lecciones propuestas
+- **Lección propuesta (pruebas visuales):** cuando un estado del diseño habla de una **transición** ("sin parpadeo", "de una vez"), las capturas de antes y después no bastan. Desde el diseño se debe decir qué lo comprueba: una prueba que lea el estilo justo después del cambio, o una foto o video en el dispositivo. **Por qué:** en el estado 8 de VS-003 las capturas cumplen con todo, pero lo de "sin parpadeo" quedó sin evidencia.
+
+STATUS: DONE
