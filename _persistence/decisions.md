@@ -1,6 +1,6 @@
 # Decisiones del proyecto
-**Última actualización:** 2026-11-29
-**Último ID usado:** D-028
+**Última actualización:** 2026-11-30
+**Último ID usado:** D-029
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -38,6 +38,7 @@
 - D-026 — La app se soporta desde iOS 16.4 (objetivo por defecto de Vite 8); un Safari anterior no es defecto
 - D-027 — Diseño de VS-003: color en el propio campo; espacios sin color, otros en morado, emojis (también 1️⃣) con sus colores; solo color, sin marca (excepción del principio 4 solo en el campo); cursor en `--color-text`
 - D-028 — Plan de VS-003 aprobado (8 pasos, 4 lotes): "capa de colores" encima del `<textarea>`, sin dependencias; ajuste solo del iPhone aprobado de antemano; los conteos esperan a la letra a medio componer
+- D-029 — Ajustes al plan de VS-003 en la construcción: `font-kerning: none` en campo y capa; TC-070 E2E en el lote 3; el lote 3 arrancó antes de las fotos; `findPending` da `undefined` si solo se borró
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -236,3 +237,10 @@
 - **Alternativas descartadas:** `contenteditable` (cambia el campo y pierde el deshacer nativo); CSS Custom Highlight API (no llega al texto de un `<textarea>`); la librería highlight-within-textarea (trae jQuery, riesgo Alto 6).
 - **Estado:** Vigente
 - **Relacionada con:** `_project/slices/VS-003/plan.md`, D-027, DT-003, DT-010, TC-044
+
+### D-029 — 2026-11-30 — Ajustes al plan de VS-003 durante la construcción
+- **Decisión:** (1) el selector compartido `.field, .colored-text` lleva `font-kerning: none` (plan §2.3 y §5.1); (2) la prueba E2E de TC-070 va en el lote 3 con P-5, no en el lote 2; (3) el lote 3 arrancó antes de las 3 fotos del iPhone, por decisión del usuario (las fotos llegaron después y salieron bien, sin ajuste); (4) `findPending` devuelve `undefined` también cuando el campo solo perdió caracteres (p. ej. `("casa", "cas")`), y se confirma con el teclado real en P-8.
+- **Razón:** (1) con una letra por `span` la capa pierde el kerning y la frase de 50 a 320 px se desalineaba 4,8 % (límite 3 %); (2) el detalle del plan ya la ponía en P-5, que construye el desplazamiento; (3) el usuario prefirió avanzar mientras tomaba las fotos, aceptando rehacer parte si mostraban un problema; (4) sin rango que esperar, lo coherente es pintar y contar el texto del campo (CA-23).
+- **Alternativas descartadas:** (1) aflojar la tolerancia de alineación; (3) esperar las fotos con el lote 3 detenido; (4) mostrar los conteos de antes con los colores del texto nuevo (no cuadran).
+- **Estado:** Vigente
+- **Relacionada con:** D-028, `_project/slices/VS-003/plan.md`, reportes del tester (lotes 2 y 3)

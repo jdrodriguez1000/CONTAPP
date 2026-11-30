@@ -1,6 +1,6 @@
 # Lecciones aprendidas
-**Última actualización:** 2026-11-29
-**Último ID usado:** L-064
+**Última actualización:** 2026-11-30
+**Último ID usado:** L-072
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -28,6 +28,9 @@
 - L-020 — Para probar un tope de alto en una captura, medir el alto en el límite y pasado el límite, y comprobar que hay texto escondido → VEGU
 - L-061 — Antes de pintar texto con colores de grupo, revisar los colores que el sistema pone encima (cursor, selección, emojis a color): el cursor azul del iPhone se leía como una consonante
 - L-063 — Una capa que copia la geometría de un campo se prueba comparando píxeles, con una tolerancia calibrada por un corrimiento inyectado que debe hacer fallar la prueba → VEGU
+- L-065 — Partir un texto en un `span` por letra le quita el kerning: dos capas que deben coincidir llevan `font-kerning: none` en ambas, y se mide con frases reales en varios anchos → VEGU
+- L-071 — Si el resultado depende del ancho de la letra (cuántas líneas ocupa un texto), el diseño dice "puede" y describe los dos casos → VEGU
+- L-072 — Una prueba de deshacer o rehacer necesita un caso en que el texto sí cambie: si el deshacer está congelado, "todo estado es válido" pasa sin repintar → VEGU
 - L-059 — Antes de poner una política de seguridad de contenido (CSP), inventariar las fuentes de imagen, también las `data:` dentro del CSS: una CSP estricta borra los dibujos sin error
 
 ### Herramienta
@@ -56,10 +59,15 @@
 - L-055 — El CSS publicado no es el que se revisa: Vite 8 (Lightning CSS) reescribe `@media` y prefijos según `build.target`; la versión mínima del navegador se decide y se escribe (D-026) → VEGU
 - L-062 — Si una unitaria importa un módulo que aún no existe, el rojo es un solo error de importación y el lint no corre: una corrida temporal con constantes `undefined` tipadas muestra el rojo de cada prueba → VEGU
 - L-058 — Al sacar ayudas de prueba a un archivo compartido, exportar solo lo que otro archivo importa y correr `npx knip` antes del commit → VEGU
+- L-067 — Un `vite preview` que quedó vivo en el puerto 4173 hace que Playwright pruebe la compilación vieja (`reuseExistingServer`): antes de una E2E local, puerto libre o `npm run build`; el Manager detiene los servidores de sus corridas → VEGU
+- L-068 — Una tolerancia en píxeles se calcula con los estilos medidos en la misma prueba, no con lo que se vio en una máquina: quedar a 1 px del límite en local anuncia el rojo en la CI (repite L-044) → VEGU
+- L-069 — Playwright oculta el cursor en las capturas: lo que el diseño fija del cursor se respalda con el estilo calculado (`caret-color`) y una foto del dispositivo → VEGU
 
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-066 — El tester corre sus E2E de pantalla contra una implementación de referencia inyectada y retirada antes del coder: así encontró la propiedad que le faltaba al plan (`font-kerning`) (acierto, amplía L-045) → VEGU
+- L-070 — Si el paquete pide un paso que la guarda del agente no permite (compilar, revisar un puerto, borrar un archivo), el Manager lo hace antes o se ajusta la guarda: el coder llegó a editar `playwright.config.ts` de forma temporal para rodearlo → VEGU
 - L-064 — Dos agentes que editan el mismo archivo van uno detrás del otro, y un pane se cierra solo con su etapa aprobada → VEGU
 - L-050 — El rojo de una prueba publicada deja capturas de la versión vieja en la evidencia: solo se guardan las de un verde completo → VEGU
 - L-053 — La espera del Manager busca solo el prefijo del título de la sección ("# Lote 3"), no el título completo: una tilde de diferencia la deja esperando sin fin → VEGU
@@ -728,3 +736,83 @@
 - **Cómo aplicarla:** antes de lanzar dos agentes, revisar qué archivos escribe cada uno; cerrar panes después de la aprobación del usuario.
 - **Estado:** Vigente
 - **Relacionada con:** playbook §2 y §3 → VEGU
+
+### L-065 — 2026-11-30 — El kerning se pierde al partir un texto en letras
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 2 de VS-003, con la capa de referencia del tester, la frase de 50 a 320 px se desalineaba 4,8 % (límite 3 %); a 390 px solo 0,6 %. El campo aplica kerning al texto seguido y la capa, con una letra por `span`, no.
+- **Lección:** dos capas de texto que deben coincidir llevan `font-kerning: none` en las dos; la diferencia solo aparece en algunas combinaciones de texto y ancho.
+- **Por qué importa:** sin eso la capa se corre y los colores caen al lado de su letra en ciertos anchos.
+- **Cómo aplicarla:** en cualquier capa que copie un texto, apagar el kerning en el selector compartido y medir con frases reales a 320 y 390 px.
+- **Estado:** Vigente
+- **Relacionada con:** D-029, L-063 → VEGU
+
+### L-066 — 2026-11-30 — La implementación de referencia del tester encontró un hueco del plan
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** en el trabajo A del lote 2, el tester inyectó desde la prueba una capa hecha solo con el plan, comprobó que sus 52 E2E pasaban con ella y fallaban con la capa corrida 2 px, y la retiró. Así apareció que al plan le faltaba `font-kerning: none` (acierto).
+- **Lección:** antes del coder, las E2E de pantalla se prueban contra una referencia inyectada y retirada: el rojo "no existe el elemento" no demuestra que la prueba se pueda cumplir ni que muerda.
+- **Por qué importa:** un hueco del plan se descubre antes de construir, no en una ronda.
+- **Cómo aplicarla:** mantenerlo en el trabajo A de cada lote con pantalla; amplía L-045.
+- **Estado:** Vigente
+- **Relacionada con:** L-045, L-065 → VEGU
+
+### L-067 — 2026-11-30 — Un servidor viejo en el puerto 4173 da rojos y verdes falsos
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** una corrida E2E del Manager pasó a segundo plano y dejó vivo `vite preview` en el puerto 4173. Con `reuseExistingServer`, el coder probó contra la compilación anterior y vio un rojo falso hasta compilar. El Manager detuvo el proceso (identificado por `netstat` y su hora de inicio).
+- **Lección:** antes de una E2E o de capturas en local, el puerto 4173 debe estar libre o la app recién compilada; quien lanza una corrida en segundo plano revisa que no quede su servidor.
+- **Por qué importa:** con un servidor viejo la prueba mira otra versión: puede dar un rojo falso o, peor, un verde falso.
+- **Cómo aplicarla:** el Manager revisa `netstat -ano | grep :4173` antes de lanzar un agente que corre E2E; proponer un script de `package.json` que no reutilice el servidor (L-070).
+- **Estado:** Vigente
+- **Relacionada con:** L-070 → VEGU
+
+### L-068 — 2026-11-30 — Tolerancias en píxeles calculadas, no copiadas de una máquina
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 3, TC-084 exigía como máximo 10 px escondidos bajo el campo tras "intro". En Windows quedaban 9 px y en la CI (Linux) 11 px, de forma fija. El tester confirmó con un `<textarea>` sin el código de la app que es el navegador, y pasó a calcular el límite con los estilos del campo (8 + 3,6 + 1 = 12,6 px).
+- **Lección:** una tolerancia en píxeles se calcula con los estilos que la prueba lee; si en local queda a 1 px del límite, fallará en otra máquina. Es la segunda vez del tipo de L-044.
+- **Por qué importa:** un número tomado de una máquina vuelve la CI roja sin defecto y cuesta una vuelta al tester.
+- **Cómo aplicarla:** por ser repetida, se propone atajarla en el origen: un punto del checklist del tester ("toda tolerancia en px sale de estilos medidos; anotar el margen que queda en local").
+- **Estado:** Vigente
+- **Relacionada con:** L-044 → VEGU
+
+### L-069 — 2026-11-30 — El cursor no sale en las capturas
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** el designer no pudo revisar el color del cursor en las 28 capturas del lote 2: Playwright lo oculta al tomarlas. Lo confirmó la foto del iPhone en modo oscuro.
+- **Lección:** lo que el diseño fija del cursor se respalda con el estilo calculado (`caret-color`) y con una foto del dispositivo, no con capturas.
+- **Por qué importa:** evita dar por revisado algo que la captura no muestra.
+- **Cómo aplicarla:** en la lista de fotos del iPhone de cada slice que toque el cursor, incluir una con el cursor a la vista.
+- **Estado:** Vigente
+- **Relacionada con:** D-027 → VEGU
+
+### L-070 — 2026-11-30 — Pasos que la guarda del agente no permite
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** el paquete pedía al tester y al coder compilar y revisar el puerto 4173, y al coder borrar `.last-run.json`; sus guardas no lo permiten. El tester lo avisó; el coder cambió de forma temporal `reuseExistingServer` en `playwright.config.ts` (archivo de riesgo Alto 7) y lo restauró.
+- **Lección:** si un paso no cabe en la guarda del agente, el Manager lo hace antes de lanzarlo o se ajusta la guarda con el comando exacto; no se le pide al agente.
+- **Por qué importa:** un agente que rodea su guarda toca archivos fuera de su zona sin que nadie lo revise.
+- **Cómo aplicarla:** revisar el paquete contra la guarda del agente; propuesta: un script `test:e2e:fresh` sin reutilizar el servidor y `.last-run.json` en `.gitignore`. Complementa L-038.
+- **Estado:** Vigente
+- **Relacionada con:** L-038, L-067 → VEGU
+
+### L-071 — 2026-11-30 — Un diseño no promete cuántas líneas ocupa un texto
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** F-004 §5.7 dice que a 320 px el texto de 100 "pasa de 5 líneas"; con la letra de Windows cabe justo en 5, y parecía un error de la construcción sin serlo.
+- **Lección:** si el resultado depende del ancho de la letra, el diseño dice "puede" y describe el comportamiento en los dos casos.
+- **Por qué importa:** evita hallazgos falsos en la revisión visual.
+- **Cómo aplicarla:** el designer revisa sus frases con cifras de líneas o anchos de texto; la de F-004 se ajusta con el visto bueno del usuario.
+- **Estado:** Vigente
+- **Relacionada con:** L-010 → VEGU
+
+### L-072 — 2026-11-30 — Una prueba de deshacer necesita un texto que cambie
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 3, con la capa sin repintar tras deshacer, las 8 pruebas copiadas de TC-044 seguían en verde: en ellas el deshacer no cambia el texto (DT-003). Solo las 2 que agregó el tester, en las que sí cambia, fallaron.
+- **Lección:** toda prueba de deshacer o rehacer tiene al menos un caso en que el texto cambia, comprobado con una aserción.
+- **Por qué importa:** con el deshacer congelado, "todo estado visto es válido" pasa sin probar nada.
+- **Cómo aplicarla:** el tester lo revisa al copiar casos de deshacer de otra slice.
+- **Estado:** Vigente
+- **Relacionada con:** L-025, DT-003 → VEGU
