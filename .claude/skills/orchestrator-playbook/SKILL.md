@@ -117,6 +117,7 @@ Si te falta un dato para armar el paquete, pregúntaselo al usuario antes de lan
 - **Aceptación ligada a un commit:** dile al usuario qué commit está probando (`git rev-parse --short HEAD`, el mismo que muestra la preview) y anótalo en `VS-XXX.md`: `Aceptación del usuario: AAAA-MM-DD — commit <hash>`. Antes de fusionar, comprueba que la rama sigue en ese commit; si entró **cualquier** commit después, muéstrale qué cambió (`git log --oneline <hash>..HEAD`) y pide una aceptación nueva (si toca código, la vuelve a probar en la preview nueva; si solo documentos, basta con que confirme).
 - **Bloqueantes:** si **no** cambia lo aprobado (un bug, una prueba que falla), vuelve directo al coder y solo informas. Si **sí** cambia el alcance, el diseño o el plan aprobados, primero pide la aprobación del usuario.
 - El usuario cambia las líneas "Aprobación…: Pendiente" a "Aprobado" diciéndotelo; **tú** las escribes, con fecha, y haces el commit.
+- **Toda decisión sobre algo que un agente propone o encuentra** (hallazgo, pregunta que cambia una regla, script, herramienta, checklist, `DT-propuesta`) se presenta con la **ficha de evaluación** (skill `change-triage`, D-030); sin ficha no se pide la decisión.
 - La deuda técnica y los hallazgos Media/Baja (`DT-propuesta`) se presentan en el momento y, si el usuario no objeta, se registran en `_project/tech-debt.md`. Ese archivo **se edita solo en `main`**, nunca en la rama de la slice (un solo lugar para numerar los `DT-XXX`). Al atender un `DT`, su estado cambia en el mismo commit.
 
 ## 6. Cuando un agente se bloquea o falla
@@ -167,7 +168,7 @@ No confíes en los reportes: compruébalo tú en la carpeta de la slice.
 7. **Métricas de la slice:** al final de `reports/clasificacion-9c.md`, sección `## Métricas de la slice` con una fila: `Rondas · Nivel por entrega (p. ej. "Alto · Bajo") · Breakers (corregidos · bordes · descartados) · Reviewer bloqueantes · Security Crítica/Alta · Designer bloqueantes · Mutación · Debugger (DBG-XXX → veredicto)`. Debajo: la **duración** (primer commit → etiqueta de producción) y una línea por lote con el **tiempo de la suite E2E**. Compara con las slices anteriores y coméntale al usuario lo que cambió. Si un defecto llegó a la aceptación por una revisión que el nivel omitió, revisa la tabla de `risk-levels.md`.
 
 ## 10. Clasificar los hallazgos de los breakers (etapa 9c)
-Lee los dos reportes y **reproduce tú** cada hallazgo antes de clasificarlo (lo no reproducido no se corrige). Unifica duplicados y decide uno por uno, siempre con la razón:
+Lee los dos reportes y **reproduce tú** cada hallazgo antes de clasificarlo (lo no reproducido no se corrige). Unifica duplicados y llena la **ficha de evaluación** de cada uno (skill `change-triage`, D-030): su veredicto decide la columna de abajo. "Rompe un criterio" no basta por sí solo para corregir ahora:
 | Decisión | Cuándo | Qué pasa |
 |---|---|---|
 | **Corregir ahora** | Defecto dentro del alcance aprobado, o rompe una restricción dura o un criterio de aceptación | Al coder con la reproducción. Si cambia alcance, diseño o plan, antes la aprobación del usuario |
