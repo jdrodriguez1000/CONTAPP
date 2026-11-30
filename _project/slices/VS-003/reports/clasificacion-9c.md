@@ -18,4 +18,15 @@ Las reproducciones quedan copiadas en `evidence/breakers-repro/` (`.txt`, para q
 | 2 | Con signos y emojis mezclados, la capa tiene una línea más que el campo | BRK-U-2 | **Corregir ahora, con BRK-U-1** (probable misma causa). Si persiste después, se vuelve a decidir (posible borde que espera) | Rompe F-004 §5.6 y CA-22; el texto es poco probable en clase | architect: la misma razón |
 | 3 | Componer una letra sobre una selección: mientras está en espera, las fichas cuentan lo borrado (2/2 con solo la "c" pintada) y suben y bajan | BRK-C-1 | **Corregir ahora** | Rompe CA-23 (colores = fichas) y CA-33 (las fichas no cambian mientras se compone); poco común, pero dentro del alcance | architect: la composición se definió al escribir, no al componer sobre una selección |
 
+### Reevaluación con la ficha (skill `change-triage`, D-030) — 2026-11-30
+El usuario aprobó la ficha y pidió aplicarla a esta ronda **antes de lanzar al coder**. La tabla de arriba queda como registro de la primera decisión. **Manda esta:**
+
+| Cambio | Impacto | Probabilidad | Costo y riesgo | Urgencia | Veredicto | Regla |
+|---|---|---|---|---|---|---|
+| BRK-U-1: con guion y número, la capa parte la línea en otro sitio | **Alto**: cursor y selección caen en otra letra | **Media**: teléfonos, restas, cuentas | Medio: `src/` de riesgo Alto; puede cambiar cómo se arma la capa | No (no está en producción) | **Ahora** | 3 |
+| BRK-U-2: con signos y emojis mezclados, la capa tiene una línea más | Medio | **Baja**: texto sin sentido | Bajo si sale con BRK-U-1 | No | **Ahora, solo si sale con BRK-U-1; si no, Deuda** (disparador: un texto real de clase que lo muestre) | atajo |
+| BRK-C-1: al componer sobre una selección, las fichas se atrasan un instante | **Bajo**: dura lo que dura la burbuja; al soltar, todo cuadra | **Baja**: solo simulado; sin confirmar que el teclado del iPhone llegue a ese caso | Medio: `src/main.ts` (Alto) y cambia una regla aprobada del plan (P-4, §5.1) | No | **Deuda** (disparador: verlo en el iPhone real, o una slice que vuelva a tocar la composición) | 5 |
+
+**Consecuencias:** se retiran las pruebas de BRK-C-1; TC-083 vuelve a su esperado anterior, con un comentario que apunta a esta deuda; el plan no cambia. La pregunta 2 del tester ("pa" + tilde que se une) queda dentro de la misma deuda. `DT-propuesta` para registrar en `_project/tech-debt.md` (en `main`) al cerrar la slice.
+
 **Sospechas sin confirmar (sin acción por ahora):** composición que pierde el foco sin `compositionend` y composición que solo acorta el texto (breaker-user, solo simuladas). El cambio de ancho con texto escrito es de "otros tamaños" (D-025).

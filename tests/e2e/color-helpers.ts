@@ -518,6 +518,76 @@ export async function expectColorsAligned(app: App, what = "colors on their lett
   ).toBeLessThanOrEqual(DIFFERENT_TOLERANCE);
 }
 
+// Where each visual line of the field starts. The text of a <textarea> cannot be measured
+// from the page, so it is asked to the field itself, as a keyboard does: from the top,
+// "Home" gives the start of the line and "ArrowDown" goes to the next one. Windows and
+// Linux only (on macOS "Home" does something else).
+async function fieldLineStarts({ field }: App) {
+  const length = (await field.inputValue()).length;
+  await field.focus();
+  await field.evaluate((el) => (el as HTMLTextAreaElement).setSelectionRange(0, 0));
+  const starts: number[] = [];
+  for (let line = 0; line <= length + 1; line++) {
+    await field.press("Home");
+    const start = await field.evaluate((el) => (el as HTMLTextAreaElement).selectionStart);
+    if (starts.length > 0 && start <= starts[starts.length - 1]) break;
+    starts.push(start);
+    await field.press("ArrowDown");
+  }
+  return starts;
+}
+
+// The visual lines of the text in the field and in the layer: for each line that has
+// something to see, its text. Spaces do not decide where a line starts, because the ones
+// at the end of a line hang outside it. Two characters are on different lines when their
+// middles are more than half a line height (read from the styles) apart.
+export async function readLines(app: App) {
+  const value = await app.field.inputValue();
+  const starts = await fieldLineStarts(app);
+  return app.page.evaluate(
+    ({ text, lineStarts }) => {
+      const layer = document.querySelector<HTMLElement>('[data-testid="colored-text"]')!;
+      const half = parseFloat(getComputedStyle(layer).lineHeight) / 2;
+      const segmenter = new Intl.Segmenter("es-CO", { granularity: "grapheme" });
+      const seen = (character: string) => !/^\p{White_Space}+$/u.test(character);
+      // Offset (as selectionStart counts) of the first visible character of each line.
+      const ofField = lineStarts.flatMap((start, line) => {
+        const part = text.slice(start, lineStarts[line + 1] ?? text.length);
+        const first = [...segmenter.segment(part)].find(({ segment }) => seen(segment));
+        return first ? [start + first.index] : [];
+      });
+
+      const ofLayer: number[] = [];
+      let offset = 0;
+      let middle = -Infinity;
+      const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const content = node.textContent ?? "";
+        for (const { segment, index } of segmenter.segment(content)) {
+          if (!seen(segment)) continue;
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + segment.length);
+          // At a line break WebKit may also give an empty box on the line before.
+          const [box] = [...range.getClientRects()].sort((a, b) => b.width - a.width);
+          if (!box) continue;
+          const here = box.top + box.height / 2;
+          if (here - middle > half) {
+            ofLayer.push(offset + index);
+            middle = here;
+          }
+        }
+        offset += content.length;
+      }
+
+      const lines = (firsts: number[]) =>
+        firsts.map((first, line) => text.slice(first, firsts[line + 1] ?? text.length).trimEnd());
+      return { field: lines(ofField), layer: lines(ofLayer) };
+    },
+    { text: value, lineStarts: starts },
+  );
+}
+
 // Any faint trace of a letter counts here.
 const ANY_INK = 16;
 

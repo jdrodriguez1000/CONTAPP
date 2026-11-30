@@ -14,6 +14,7 @@ import {
   expectSameScroll,
   FIELD_BACKGROUND,
   markDocument,
+  readLines,
   recordChanges,
   recordedChanges,
   scrollField,
@@ -33,6 +34,7 @@ import {
   paste,
   readCounts,
   select,
+
   selectionOf,
   type,
   type App,
@@ -1013,6 +1015,7 @@ test("TC-083 — borde: componer en medio de la palabra deja sin color solo esa 
   );
 });
 
+// Comportamiento vigente; BRK-C-1 quedó como deuda técnica (clasificación 9c, ronda 1).
 test('TC-083 — borde: componer sobre una letra seleccionada ("s" de "casa") deja los conteos de antes de componer (C-001)', async ({
   page,
 }) => {
@@ -1647,4 +1650,165 @@ test("TC-084 — control de la herramienta: con la capa atrasada 2 px en el desp
 
   expect(ofLayer, "the layer was left 2 px behind").toBe(scrollTop - 2);
   await expect(expectColorsAligned(app)).rejects.toThrow(/the colors are off their letters/);
+});
+
+// ---------------------------------------------------------------------------
+// Round 1: findings of the breakers (F-004 §5.6, CA-22, CA-25, CA-34)
+// ---------------------------------------------------------------------------
+
+const LINES_MESSAGE = "visual lines: the layer breaks them where the field does";
+
+// F-004 §5.6: the same text, letter by letter and line by line. The line check is soft so
+// that a failure also says what the pixels show. Heights are not enough: both can have the
+// same number of lines cut in different places.
+async function expectSameAsField(app: App) {
+  const lines = await readLines(app);
+  expect(lines.field.length, "lines read from the field").toBeGreaterThan(0);
+  expect.soft(lines.layer, LINES_MESSAGE).toEqual(lines.field);
+  const [field, layer] = await app.page.evaluate(() =>
+    ['[data-testid="text-field"]', '[data-testid="colored-text"]'].map(
+      (selector) => document.querySelector(selector)!.scrollHeight,
+    ),
+  );
+  expect.soft(layer, "height of the text: layer vs field, in px").toBe(field);
+  await expectColorsAligned(app);
+}
+
+const PHONE_PHRASE = "El teléfono de mamá es 300-555-1234.";
+// Long enough to wrap with any font (L-044): the CI and the iPhone use other ones.
+const LONG_CHAIN = "mi numero 1-2-3-4-5-6-7-8-9-1-2-3-4-5-6-7-8-9";
+
+for (const size of SIZES) {
+  for (const phrase of [
+    PHONE_PHRASE,
+    "Llama a mi papá al 311-222-3344",
+    "El celular de mi abuela es 310-456-7890",
+    "La resta: 100-25-30=45 y 9-3=6",
+    "Vamos a restar: 10-2=8 y 15-5=10",
+    "Cuenta hacia atrás: 5-4-3-2-1-0",
+    LONG_CHAIN,
+    // The report says these two look right at 390.
+    "300-555-1234",
+    "Mi número es 300-555-1234",
+  ]) {
+    test(`BRK-U-1 — a ${size.width} px, escrito letra por letra, la capa parte las líneas donde el campo: "${phrase}" (CA-22, CA-25)`, async ({
+      page,
+    }) => {
+      const app = await openIn(page, "light", size);
+
+      await type(app, phrase);
+
+      await expect(app.field).toHaveValue(phrase);
+      await expectSameAsField(app);
+    });
+  }
+
+  test(`BRK-U-1 — a ${size.width} px, dos líneas del teléfono y 3 más, con el campo desplazado arriba y abajo: cada color en su letra (CA-22, CA-34)`, async ({
+    page,
+  }) => {
+    const app = await openIn(page, "light", size);
+    const text = `${PHONE_PHRASE}\n${PHONE_PHRASE}\nuno\ndos\ntres`;
+
+    await type(app, text);
+
+    await expect(app.field).toHaveValue(text);
+    const lines = await readLines(app);
+    expect.soft(lines.layer, LINES_MESSAGE).toEqual(lines.field);
+    for (const part of [0, 1]) {
+      const { hidden } = await scrollField(app, part);
+      expect(hidden, "pixels hidden inside the field").toBeGreaterThan(0);
+      await expectSameScroll(app, `scrolled to ${part}`);
+      await expectColorsAligned(app, `colors, scrolled to ${part}`);
+    }
+  });
+
+  for (const { what, text } of [
+    {
+      what: "el texto completo del reporte",
+      text: `%\t("!ñ%a©m)© )ñ(${GRINNING_FACE}l  W-T%ñ l${GRINNING_FACE} …/…$"${GRINNING_FACE}s©—/lTm$m%l T?${GRINNING_FACE}   $ñWÁ$ / m\n W `,
+    },
+    {
+      what: "el texto reducido",
+      text: `\t!ñ%a©m)©ñ(${GRINNING_FACE}l  W-T%ñ${GRINNING_FACE}…/…$"${GRINNING_FACE}s©—/Tm$/W`,
+    },
+    {
+      what: "el otro texto al azar, con teclas 1️⃣ y «7-1️⃣»",
+      text: `Á+${GRINNING_FACE} ${KEYCAP_ONE}  ${KEYCAP_ONE}-%)e$7-${KEYCAP_ONE}n-©)e`,
+    },
+  ]) {
+    test(`BRK-U-2 — a ${size.width} px, pegar signos y emojis mezclados (${what}): las mismas líneas y cada color en su letra (CA-22)`, async ({
+      page,
+    }) => {
+      const app = await openIn(page, "light", size);
+
+      await paste(app, text);
+
+      await expect(app.field).toHaveValue(text);
+      await expectSameAsField(app);
+    });
+  }
+}
+
+// The sweep the breaker only describes (L-034): pairs of characters stuck between two runs
+// of letters, moving the place of the cut with 15 lengths. With "-5" it failed; the others
+// protect the rules of line breaking that already work. Lines only, no pixels.
+for (const pair of ["-5", "-0", "-m", "-$", "-(", "-¿", "/5", "$5", "+5", "=5", "?m", ")m", "…m", "—m"]) {
+  test(`BRK-U-1 — barrido a 390 px: con «${pair}» cerca del corte de línea, en 15 largos, la capa parte donde el campo (CA-22)`, async ({
+    page,
+  }) => {
+    const app = await openApp(page);
+    const different: { text: string; field: string[]; layer: string[] }[] = [];
+    let wrapped = 0;
+
+    for (let length = 3; length < 18; length++) {
+      const text = `la ${"o".repeat(length)}${pair[0]}${pair.slice(1).repeat(12)}`;
+      await app.field.fill(text);
+      const lines = await readLines(app);
+      if (lines.field.length > 1) wrapped++;
+      if (JSON.stringify(lines.field) !== JSON.stringify(lines.layer)) {
+        different.push({ text, ...lines });
+      }
+    }
+
+    expect(wrapped, "lengths that wrap").toBeGreaterThan(0);
+    expect(different, LINES_MESSAGE).toEqual([]);
+  });
+}
+
+// L-045: the measure of lines must agree where the app is right and bite where it is not.
+for (const { what, text } of [
+  { what: "la frase de 50", text: FIFTY_PHRASE },
+  { what: '100 "m"', text: "m".repeat(100) },
+  { what: "8 líneas con «intro» al final", text: `${EIGHT_LINES}\n` },
+]) {
+  for (const size of SIZES) {
+    test(`BRK-U-1 — control de la herramienta: a ${size.width} px, con ${what}, campo y capa dan las mismas líneas`, async ({
+      page,
+    }) => {
+      const app = await openIn(page, "light", size);
+      await paste(app, text);
+
+      const lines = await readLines(app);
+
+      expect(lines.field.length).toBeGreaterThan(1);
+      expect(lines.layer, LINES_MESSAGE).toEqual(lines.field);
+    });
+  }
+}
+
+test("BRK-U-1 — control de la herramienta: con la capa más angosta, la medida de líneas ve la diferencia", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await paste(app, FIFTY_PHRASE);
+  const before = await readLines(app);
+  expect(before.layer).toEqual(before.field);
+
+  await page.getByTestId("colored-text").evaluate((el) => {
+    (el as HTMLElement).style.paddingRight = "120px";
+  });
+  const damaged = await readLines(app);
+
+  expect(damaged.field, "the field did not change").toEqual(before.field);
+  expect(damaged.layer).not.toEqual(damaged.field);
 });

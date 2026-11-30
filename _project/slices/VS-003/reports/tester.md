@@ -433,3 +433,121 @@ Ningún defecto de la app en TC-078: **no hace falta `fix(P-6)`** según las pru
 - Para probar un cambio sin recargar se deja una marca en la página y se demuestra que una recarga la borra. Sin ese control, "sin recargar" no está probado.
 
 STATUS: DONE
+
+# Ronda 1 — Trabajo A — VS-003
+**Fecha:** 2026-11-30
+
+## Resumen
+Escribí en `tests/e2e/colored-text.spec.ts` las pruebas de BRK-U-1, BRK-U-2 y BRK-C-1 (52) y corregí una mía de TC-083 que contradecía la regla aprobada. Antes del coder, el archivo da **152 en verde y 25 en rojo**: 24 pruebas de los hallazgos y el TC-083 corregido. Probé solo en WebKit de Windows; **en Linux (CI) y en el iPhone no está comprobado**.
+
+Para BRK-U agregué en `color-helpers.ts` la ayuda `readLines`, que compara **qué texto queda en cada línea** del campo y de la capa. Las líneas del campo se leen con Inicio y flecha abajo (sirve en Windows y Linux, no en macOS). Las de la capa se miden con la posición de cada carácter. El umbral es media altura de línea, leída del estilo (L-068). No usa funciones de la app.
+
+## Cobertura
+Todas están en `tests/e2e/colored-text.spec.ts`, son E2E y ninguna depende de una restricción dura nueva.
+
+| Caso | Pruebas | Trazas | Resultado y razón del rojo |
+|---|---|---|---|
+| BRK-U-1, frases letra por letra a 390 y 320 (las 7 del reporte y las 2 de la prosa) | 18 | F-004 §5.6, CA-22, CA-25 | **11 rojas** (7 a 390, 4 a 320): líneas y píxeles. 7 verdes (control): ahí las líneas coinciden o el texto cabe en una |
+| BRK-U-1, 2 líneas del teléfono y 3 más, desplazado | 2 | CA-22, CA-34 | 390 roja · 320 verde (control) |
+| BRK-U-1, barrido de 14 parejas × 15 largos a 390 (L-034) | 14 | CA-22 | **`-5` y `-0` rojas**; 12 verdes (control: protegen los cortes que ya funcionan) |
+| BRK-U-1, controles de la medida de líneas (L-045) | 7 | §5.6 | Verdes: coincide con la frase de 50, 100 "m" y 8 líneas a los dos anchos; con la capa más angosta ve la diferencia |
+| BRK-U-2, texto completo, reducido y el otro con 1️⃣, a 390 y 320 | 6 | §5.6, CA-22 | **5 rojas**: líneas y píxeles. El reducido a 320, verde (control) |
+| BRK-C-1, composición simulada sobre una selección: de una vez; borrando primero; en el medio; toda la palabra; cancelada | 5 | CA-23, CA-33 | **5 rojas**: en espera las fichas dicen `2/2/0/0` |
+| TC-083, componer sobre la "s" (corregida) | 1 | CA-23 | **Roja**: ahora exige `2/1/0/0` |
+
+**Mensajes exactos** (la tabla completa, con las líneas de cada capa, está en `evidence/ronda-1-tester/rojo.md`):
+- **BRK-U-1:** `visual lines: the layer breaks them where the field does`. Ejemplo: el campo da `…es 300-` / `555-1234.` y la capa `…es` / `300-555-1234.`. Además, `colors on their letters: the colors are off their letters; right of the ink: field 322, layer 267`.
+- **BRK-U-1, cadena larga:** el mismo mensaje de líneas. A 390, `height of the text: layer vs field, in px` (`Expected: 78`, `Received: 110`) y `share of ink pixels that differ` (0,49). A 320, `right of the ink: field 261, layer 270`; ahí las dos tienen 3 líneas, así que comparar alturas no lo detecta.
+- **BRK-U-2:** el mismo mensaje de líneas. Texto completo a 390: alto `Expected: 141`, `Received: 172`.
+- **BRK-C-1:** falla en `composing, step 1 ("c¨")`: esperado `"counts": "0/1/0/0"`, obtenido `"2/2/0/0"`. En la variante que borra primero falla en `step 2`: el paso 1 da `0/1` y las fichas vuelven a subir a `2/2`. En el medio da `1/1` esperado y con toda la palabra, `0/0`.
+
+**Por qué no pasan ni fallan por casualidad:**
+- Las verdes de BRK-U usan la misma medida que las rojas. La medida coincide donde la app está bien y detecta una capa dañada.
+- Las líneas y los píxeles son dos medidas independientes, y las 17 rojas de frases y pegado fallan en las dos (las 2 rojas del barrido solo miden líneas). Las cifras de píxeles a 390 son iguales a las del breaker.
+- BRK-C-1: en un ensayo temporal, ya retirado, un script de la prueba reescribía las fichas contando las letras pintadas. Con él las 5 quedaron **en verde**. Es decir, el resto de cada prueba se puede cumplir.
+- No hice un ensayo equivalente que ponga en verde BRK-U, porque exigiría elegir la corrección. Para eso están los controles.
+
+**Dato para el coder (observado en pantalla, sin ver el código):** en BRK-U-2 el campo también corta después de `—/` y la capa antes de la raya. En el tercer texto el corte que difiere es `7-` + `1️⃣`. La pareja `—m` sola no falla, así que no está demostrado que sea la misma causa de BRK-U-1. Si tras corregir BRK-U-1 sigue alguna roja de BRK-U-2, la clasificación 9c dice que se vuelve a decidir.
+
+## Error de mis pruebas, corregido
+- **TC-083, "componer sobre una letra seleccionada":** exigía las fichas "de antes de componer" (`2/2/0/0`) con `CV_V` pintado, que es `2/1`. Eso es justo BRK-C-1. Ahora exige `2/1/0/0` mientras espera, y el final sigue en `2/2/0/0`. Cambié también su nombre. No es relajarla: sigue el esperado que usted aprobó en 9c, pero **cambia un esperado que ya estaba en verde** y conviene que lo sepa.
+- Durante la escritura corregí tres errores míos: exigía que dos textos cortos pasaran de línea; con `-(` el texto del barrido no llegaba a pasar de línea; y una variante de BRK-C-1 terminaba sin poner la "ü" en el campo.
+
+## Resultados de la ejecución
+- Pruebas del coder: no las corrí (trabajo A).
+- Pruebas del tester: `colored-text.spec.ts`, **152 en verde / 25 en rojo**. `npm run check` sin errores. No corrí los demás archivos: no los cambié y a `color-helpers.ts` solo le agregué una función.
+- Regresión: la CI (la verifica el Manager).
+- Evidencia: `_project/slices/VS-003/evidence/ronda-1-tester/`.
+  - `rojo.md` es la nota de la corrida.
+  - `compact-reporter.cjs` es solo un reporte corto que usé (la guarda no me deja escribirlo fuera de mi zona). No puedo borrarlo y **no hace falta incluirlo en el commit**.
+  - `test-results/` quedó sin trazas.
+- No hice commits ni toqué `playwright.config.ts`.
+
+## Fallos
+| # | Caso | Clasificación | Cómo reproducirlo | Evidencia |
+|---|---|---|---|---|
+| 1 | BRK-U-1 | Defecto (va al coder) | Escribir a 390 `El teléfono de mamá es 300-555-1234.` | `rojo.md` |
+| 2 | BRK-U-2 | Defecto (va al coder) | Pegar a 390 cualquiera de los 3 textos | `rojo.md` |
+| 3 | BRK-C-1 | Defecto (va al coder) | `casa`, seleccionar `asa`, componer `¨` (simulado) | `rojo.md` |
+
+Comando: `npx playwright test tests/e2e/colored-text.spec.ts --project=iphone --grep "BRK-"`. El TC-083 corregido va con `--grep "TC-083"`.
+
+## Preguntas para el usuario o el Manager
+1. **El plan contradice la corrección.** P-4 y §5.1 ("Comportamientos con tiempo") dicen que durante la composición "los conteos son los del texto aceptado antes de componer". Con BRK-C-1 ya no es así cuando se compone sobre una selección. **Recomendación:** que el plan diga "las fichas cuentan las letras pintadas, sin la parte en espera" antes de pasar al coder.
+2. **Borde sin definir (criterio no verificable; no escribí prueba).** Con `pa` ya aceptado se compone una tilde que se une a la "a" (`pa` + U+0301). La "a", que ya contaba, queda dentro de la parte en espera y sin color. CA-33 pide que las fichas no cambien (`1/1`) y CA-23 que cuadren con lo pintado (`0/1`). **Recomendación:** que manden las letras pintadas (`0/1`), la misma regla de BRK-C-1. La contra: la ficha de Vocales baja un momento. El TC-083 de "á en dos piezas" no cubre este caso, porque ahí la "a" aún no estaba aceptada.
+3. **No bloquea. CI y iPhone.** En Linux la letra es otra (L-044). La cadena larga se eligió para pasar de línea con cualquier letra y debería ser la que falle allá sin la corrección, pero **no está comprobado**. En Linux las frases cortas pueden cambiar entre roja y verde antes de corregir; con la corrección deben pasar todas. **Recomendación:** mirar la CI y, en el iPhone, escribir la cadena larga y comprobar que el cursor queda tras el último 9.
+4. **No bloquea.** `breaker-user.md` habla de 28 parejas de signos, pero solo nombra algunas. El barrido cubre las 13 que nombra y agrega `-0`; las demás no las conozco.
+
+## Fallo sin explicar
+Ninguno en esta ronda. No repetí la corrida completa de E2E que quedó anotada en el lote 4.
+
+## Lecciones propuestas
+- Para comparar una capa que copia un campo, comparar el texto de cada línea, no solo alturas ni recuadros: el mensaje muestra dónde corta cada una y no depende de la letra. → VEGU
+- Una prueba de un estado intermedio no debe fijar "el valor de antes" sin comprobar que cuadra con lo que se ve en ese momento: mi TC-083 daba por bueno el defecto BRK-C-1. → VEGU
+
+STATUS: DONE
+
+# Ronda 1 — Trabajo A, ajuste — VS-003
+**Fecha:** 2026-11-30
+
+## Resumen
+Por decisión del usuario, BRK-C-1 queda como deuda técnica. Retiré sus pruebas y devolví TC-083 a su esperado anterior. `colored-text.spec.ts` da **153 en verde y 19 en rojo**, y los rojos son solo de BRK-U-1 y BRK-U-2. **Esta sección reemplaza** lo que la anterior dice de BRK-C-1 y TC-083: sus cifras (152/25 y 52 pruebas), sus preguntas 1 y 2 y su fallo n.º 3.
+
+## Lo retirado
+- Las **5 pruebas BRK-C-1** de composición sobre una selección, con su constante `WAITING`.
+- La **prueba de `pa` + tilde combinable**. La alcancé a escribir entre los dos mensajes; no entra.
+- **TC-083, componer sobre la "s":** recuperó su nombre y su esperado (`2/2/0/0`), con el comentario `Comportamiento vigente; BRK-C-1 quedó como deuda técnica (clasificación 9c, ronda 1).` Reemplacé las líneas con el texto que leí al comenzar, con el árbol limpio. Mi guarda no permite `git show` ni `git diff`, así que **no lo comparé con HEAD por comando**; se puede confirmar con `git diff tests/e2e/colored-text.spec.ts`.
+- En el título del bloque de la ronda 1 cambié las referencias a `CA-22, CA-25, CA-34`.
+- Los scripts temporales de los ensayos ya no están: busqué sus textos en `tests/`.
+
+**Sin cambios:** las pruebas de BRK-U-1 y BRK-U-2, sus controles y `readLines`.
+
+## Resultados de la ejecución
+- Pruebas del coder: no las corrí.
+- Pruebas del tester (`colored-text.spec.ts`, proyecto `iphone`, WebKit en Windows): **153 en verde / 19 en rojo**, de 172.
+- `npm run check`: sin errores.
+- Regresión: la CI (la verifica el Manager).
+- Evidencia: `evidence/ronda-1-tester/rojo.md`, con una nota de este ajuste. `compact-reporter.cjs` queda fuera del commit, según lo acordado. `test-results/` quedó sin trazas.
+- No hice commits ni borré archivos. En `git status` aparece modificado `reports/clasificacion-9c.md`, que **yo no toqué**.
+
+## Rojos y mensajes
+| Hallazgo | Rojas | Mensajes |
+|---|---|---|
+| BRK-U-1 | **14**: 7 frases a 390, 4 a 320, 1 de varias líneas a 390 y 2 del barrido (`-5`, `-0`) | `visual lines: the layer breaks them where the field does` en las 14. En frases y varias líneas, además, `the colors are off their letters; …` (p. ej. `right of the ink: field 322, layer 267`; cadena larga a 390: `share of ink pixels that differ`). La cadena larga a 390 también falla en `height of the text: layer vs field, in px` |
+| BRK-U-2 | **5**: 3 a 390 y 2 a 320 | `visual lines: the layer breaks them where the field does` y `the colors are off their letters; …`. El texto completo a 390 también falla en `height of the text: layer vs field, in px` (`Expected: 141`, `Received: 172`) |
+
+## Para dejar anotado en la deuda de BRK-C-1
+- Lo que se observó con la composición simulada: sobre una selección, las fichas dicen `2/2/0/0` mientras las letras pintadas son menos.
+- Con `pa` ya escrito, si la composición **termina con la tilde todavía aparte** (U+0301), hoy el campo queda en `pa`. Eso es coherente con C-015 (un signo que llega solo no cambia una letra ya escrita), así que **no lo reporto como defecto**. Terminar así en `pá` chocaría con esa restricción dura. Con la `á` en una sola pieza no hay choque. No sé cuál de las dos formas usa el teclado real. Quien retome la deuda debe tenerlo en cuenta.
+- En el ensayo, mi prueba de `pa` + tilde solo pasó completa al terminar con la `á` en una sola pieza.
+
+## Preguntas para el usuario o el Manager
+- Ninguna nueva. Sigue vigente la n.º 3 de la sección anterior: BRK-U no está comprobado en Linux (CI) ni en el iPhone.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Ninguna nueva.
+
+STATUS: DONE
