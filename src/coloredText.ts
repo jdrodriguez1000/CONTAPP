@@ -64,7 +64,10 @@ function toNode({ text, paint }: PaintedPiece): Node {
 }
 
 export function showColoredText(target: HTMLElement, pieces: PaintedPiece[]): void {
-  target.replaceChildren(...pieces.map(toNode));
+  const nodes = pieces.map(toNode);
+  // The field shows an empty line after a final line break; the layer needs a <br> for it.
+  if (pieces.at(-1)?.text.endsWith("\n")) nodes.push(document.createElement("br"));
+  target.replaceChildren(...nodes);
 }
 
 // One piece per character, with the color of the same rules that count it. The pending part

@@ -21,6 +21,11 @@ function showCounts(text: string) {
   }
 }
 
+// Past 5 lines the field scrolls inside: the layer goes where the field is.
+function followScroll() {
+  coloredText.scrollTop = textField.scrollTop;
+}
+
 // The last text that went through the filter: what is new is compared against it.
 let acceptedText = textField.value;
 
@@ -31,6 +36,7 @@ function refreshScreen() {
   fitHeightToText(textField);
   showCounts(pending ? acceptedText : textField.value);
   showColoredText(coloredText, paintPieces(textField.value, pending));
+  followScroll();
 }
 
 // Once the app has rewritten the field, the browser's undo history no longer matches it:
@@ -92,6 +98,7 @@ textField.addEventListener("input", (event) => {
   else filterChange();
 });
 textField.addEventListener("compositionend", filterChange);
+textField.addEventListener("scroll", followScroll, { passive: true });
 
 // Coming back with "back", the browser can put the old text back: start empty (D-017).
 window.addEventListener("pageshow", () => {
