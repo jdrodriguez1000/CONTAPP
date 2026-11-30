@@ -594,3 +594,66 @@ Ninguno.
 - Ninguna nueva.
 
 STATUS: DONE
+
+# Ronda 1 — Trabajo B-c, fallo de la CI 46482141092 — VS-003
+**Fecha:** 2026-11-30
+
+## Resumen
+Los 5 rojos de la CI sobre `480d081` son **pruebas mías que dependen de la letra de la máquina (L-044)** y que tocan la deuda BRK-U-1: **no son un defecto nuevo**. Marqué con `test.fixme` todas las frases escritas letra por letra y la prueba de varias líneas, a los dos anchos. En Windows, `colored-text.spec.ts` da **0 en rojo, 145 en verde y 27 saltadas**, de 172. **Esta sección reemplaza** las cifras y las marcas del segundo ajuste para esos dos grupos. BRK-U-1 y BRK-U-2 **siguen presentes** en la app.
+
+## Clasificación
+**De dónde salen los datos:** de lo que me pasó el Manager sobre la corrida (328 en verde, 19 saltadas, 5 en rojo, con sus mensajes). No vi la salida de la CI.
+
+| # | Prueba que falló en Linux | Ancho | En Windows | Clasificación |
+|---|---|---|---|---|
+| 1 | Letra por letra: «Mi número es 300-555-1234» | 390 | Verde | Error de mi prueba (marca incompleta) · deuda BRK-U-1 |
+| 2 | Letra por letra: «El teléfono de mamá es 300-555-1234.» | 320 | Verde | Igual |
+| 3 | Letra por letra: «El celular de mi abuela es 310-456-7890» | 320 | Verde | Igual |
+| 4 | Letra por letra: «La resta: 100-25-30=45 y 9-3=6» | 320 | Verde | Igual |
+| 5 | 2 líneas del teléfono y 3 más, desplazado | 320 | Verde | Igual |
+
+**Por qué es la misma deuda:** los mensajes que recibí son los de BRK-U-1 (`visual lines: the layer breaks them where the field does`, `the colors are off their letters; …`, `height of the text` con `Expected: 78`, `Received: 110`). Las 5 frases tienen guion junto a números. Estaban como control verde solo porque, con la letra de Windows, el corte no caía donde la capa y el campo difieren.
+
+**Error mío:** puse las marcas según los rojos de Windows y dejé como control frases cuyo resultado cambia con la letra. Lo había anotado como riesgo, pero un control así no es confiable.
+
+## Qué marqué
+| Grupo | Antes | Ahora (390 y 320) |
+|---|---|---|
+| BRK-U-1, 9 frases letra por letra | 11 | **18** (todas) |
+| BRK-U-1, 2 líneas del teléfono y 3 más | 1 | **2** (las dos) |
+| BRK-U-1, barrido `-5` y `-0` (390) | 2 | 2 |
+| BRK-U-2 | 5 | 5 |
+| **Total** | **19** | **27** |
+
+- Las 8 marcas nuevas son las 5 que fallaron y **3 que no fallaron** en ninguna de las dos máquinas: «300-555-1234» a 390 y a 320, y «Vamos a restar…» a 320. Seguí su recomendación de marcar el grupo completo: no hay prueba de que sigan en verde con otra letra.
+- Los dos grupos usan `test.fixme(true, DEBT)`. Quité `DEBT_PHRASES` y actualicé el comentario del bloque.
+- Siguen activos: los 7 controles de la medida de líneas, las 12 parejas del barrido y el BRK-U-2 reducido a 320.
+- No toqué la app ni `color-helpers.ts`.
+
+**Lo que se pierde:** en el bloque de la ronda 1 ya no queda activa ninguna prueba que escriba **letra por letra** y compare las líneas del campo y de la capa. Los controles activos pegan o llenan el texto. Las demás pruebas del archivo no las cambié.
+
+**Riesgo que queda:** el barrido y el BRK-U-2 reducido a 320 también miden cortes de línea y podrían cambiar con otra letra. Según el Manager, pasaron en esta corrida de Linux.
+
+**Para retomar la deuda:** quitar las marcas `test.fixme` y las constantes `DEBT`, `DEBT_SWEEP_PAIRS` y `debtAt`. Esto reemplaza la lista del segundo ajuste.
+
+## Resultados de la ejecución
+- Pruebas del coder: no las corrí.
+- Pruebas del tester: `npx playwright test tests/e2e/colored-text.spec.ts --project=iphone --workers=2` (WebKit en Windows; Playwright usó 1 solo trabajador): **145 en verde / 0 en rojo / 27 saltadas**.
+- `npm run check`: sin errores.
+- Regresión: la CI (la verifica el Manager). **En Linux estas marcas no están comprobadas.** Si no cambia nada más, espero 325 en verde, 27 saltadas y 0 en rojo, de 352; es un cálculo, no un resultado.
+- Evidencia: no agregué notas ni capturas.
+- Sin commits.
+
+## Fallos
+Ninguno en mi corrida. Los 5 de la CI están clasificados arriba; ninguno va al coder como defecto nuevo.
+
+## Preguntas para el usuario o el Manager
+- **No bloquea.** En la deuda BRK-U-1 de `_project/tech-debt.md`, si ya está anotada, conviene decir que también aparece en Linux con otras frases y a los dos anchos. **Recomendación:** que las frases que fallaron en la CI queden como ejemplos para reproducirla.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Al dejar como deuda un defecto que depende de dónde cae el corte de línea, marcar el grupo entero de casos expuestos, no solo los rojos de una máquina: los verdes de ese grupo no sirven como control. Complementa L-044. → VEGU
+
+STATUS: DONE
