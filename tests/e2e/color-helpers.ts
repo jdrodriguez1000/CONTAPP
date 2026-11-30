@@ -165,6 +165,23 @@ export async function scrollField({ field }: App, part: number) {
   }, part);
 }
 
+// With the cursor at the end, the line being written is in sight. The browser scrolls the
+// field by itself, only as far as the cursor needs, and how tall the cursor is depends on
+// the font of each machine (L-044). So what may stay below comes from the styles of the
+// field: the bottom padding, the empty space a line has under its letters (half of line
+// height minus font size) and 1 px of rounding. It is always less than one line.
+export async function expectLastLineInSight({ field }: App, what = "last line") {
+  const { below, allowed } = await field.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const underTheLetters = (parseFloat(style.lineHeight) - parseFloat(style.fontSize)) / 2;
+    return {
+      below: el.scrollHeight - el.clientHeight - el.scrollTop,
+      allowed: parseFloat(style.paddingBottom) + underTheLetters + 1,
+    };
+  });
+  expect(below, `${what}: pixels below what is seen`).toBeLessThanOrEqual(allowed);
+}
+
 export async function recordedChanges(page: Page) {
   const length = await page.evaluate(() => (window as RecordingWindow).paintLog!.length);
   const changes: Reading[] = [];

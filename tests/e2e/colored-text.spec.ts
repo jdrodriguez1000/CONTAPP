@@ -4,6 +4,7 @@ import {
   countsOf,
   expectColorsAligned,
   expectFieldTextHidden,
+  expectLastLineInSight,
   expectPainted,
   expectSameScroll,
   recordChanges,
@@ -1470,11 +1471,7 @@ for (const size of SIZES) {
       expect(await app.field.inputValue(), `text after ${key}`).toBe(value);
       expect(await readCounts(page), `counts after ${key}`).toBe(counts);
       await expectPainted(page, painted, `colors after ${key}`);
-      // At the bottom: the line being written is in sight. The padding may be left out.
-      const left = await app.field.evaluate(
-        (el) => el.scrollHeight - el.clientHeight - el.scrollTop,
-      );
-      expect(left, `pixels below what is seen, after ${key}`).toBeLessThanOrEqual(10);
+      await expectLastLineInSight(app, `after ${key}`);
       await expectSameScroll(app, `after ${key}`);
       // The empty last line of the layer (plan §2.3): one <br> at the end, and only then.
       expect(await layerShape(page), `<br> after ${key}`).toMatchObject({

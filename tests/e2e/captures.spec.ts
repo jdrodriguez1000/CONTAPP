@@ -2,6 +2,7 @@ import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import {
   compose,
   countsOf,
+  expectLastLineInSight,
   expectPainted,
   expectSameScroll,
   readPainted,
@@ -169,10 +170,7 @@ for (const { scheme, name } of SCHEMES) {
       await field.fill(EIGHT_LINES.slice(0, -3));
       await field.pressSequentially("fin");
       await expect(field).toBeFocused();
-      expect(
-        await field.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop),
-        "pixels below what is seen",
-      ).toBeLessThanOrEqual(10);
+      await expectLastLineInSight({ page, field, dialogs: [] }, "writing at the end");
       await expectEightLines(page);
       await capture(page, testInfo, `estado-5-ocho-lineas-abajo-${suffix}`);
     });

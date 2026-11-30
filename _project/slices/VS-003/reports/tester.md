@@ -283,3 +283,67 @@ Ninguno.
 - Si el paquete pide un paso (compilar, revisar un puerto) que la guarda del agente no permite, el Manager lo hace antes o ajusta la guarda. Complementa L-038.
 
 STATUS: DONE
+
+# Lote 3 — Trabajo B (fallo de la CI) — VS-003
+**Fecha:** 2026-11-30
+
+## Resumen
+Los 2 rojos de la CI son un **error de mi prueba**, no un defecto de la app. Exigía un sobrante de máximo 10 px, un número fijo que dependía de cómo cada máquina ubica el cursor (L-044). Ahora el máximo sale de los estilos del campo. En local: `colored-text.spec.ts` 115/115, las 4 capturas afectadas y `npm run check` en verde. **Falta confirmarlo en la CI (Linux).** No leí `src/` ni hice commits.
+
+## Clasificación y razonamiento
+1. **El número no tenía base.** Lo justifiqué como "el relleno inferior", pero el relleno mide 8 px, no 10. En Windows el sobrante es 9 px: quedaba 1 px de margen. Linux deja 11.
+2. **En local, la app se comporta igual que el navegador solo.** Un `<textarea>` copiado del campo, sin los escuchadores puestos sobre él, deja el mismo sobrante (9 px) y las mismas medidas (297 y 172), con las mismas teclas. Esto se midió solo en Windows y a 390 px.
+3. **De dónde sale la diferencia (inferencia, no la medí en Linux):** el navegador desplaza el campo lo justo para mostrar el cursor, y no baja el relleno completo. La posición y el alto del cursor dependen de la letra de cada máquina, y Linux usa otra. Que se repita igual en cada corrida concuerda con esto y no con una prueba inestable.
+4. **No es del entorno como falla de la máquina:** la CI mide bien; la prueba suponía las medidas de Windows. La capa seguía al campo (según el paquete, `expectSameScroll` pasaba).
+
+## Corrección
+Nueva `expectLastLineInSight` en `color-helpers.ts`. El sobrante máximo es:
+
+`relleno inferior + (alto de línea − tamaño de letra) / 2 + 1` = 8 + 3,6 + 1 = **12,6 px**
+
+- **Qué significa:** puede quedar oculto el relleno y, como mucho, el espacio vacío que la línea tiene debajo de las letras, más 1 px de redondeo.
+- **Por qué no depende de la máquina:** los tres valores se leen del CSS del campo. Dónde deja el navegador el sobrante sí varía, pero el límite no.
+- **Cuánto exige:** es mucho menos que una línea (31,2 px).
+- **Lo demás no cambió:** `expectSameScroll`, el `<br>` final y `expectColorsAligned`.
+
+| Archivo | Cambio |
+|---|---|
+| `tests/e2e/color-helpers.ts` | + `expectLastLineInSight` |
+| `tests/e2e/colored-text.spec.ts` | La prueba "escribir al final" la usa en vez de `<= 10` |
+| `tests/e2e/captures.spec.ts` | `estado-5-ocho-lineas-abajo` tenía el mismo `<= 10`: ahora usa la misma función |
+
+El nuevo límite es más amplio que el anterior (12,6 contra 10). No es para ocultar un fallo de la app: la prueba sigue fallando desde 13 px.
+
+## Cobertura
+| Caso | Prueba (archivo) | Tipo | Restricción | Resultado |
+|---|---|---|---|---|
+| TC-084 | "escribir al final intro y luego a", 390 y 320 (`colored-text.spec.ts`) | E2E | C-008 | Verde en local |
+| TC-084 | `captura estado-5-ocho-lineas-abajo`, 2 anchos × 2 modos (`captures.spec.ts`) | Captura | A-001 | 4 en verde en local |
+
+**Muerde:** con daños temporales, 8 de 12 corridas en rojo y 4 en verde, como se esperaba (390 y 320):
+- **En rojo:** la capa sin seguir al campo (-116 px); el campo dejado arriba, donde estaba antes de las teclas (125 px por debajo); sobrantes de 13 y 14 px. Un campo que baje una línea de menos deja más de 31 px, así que también fallaría.
+- **En verde:** sobrantes de 11 px (el de Linux) y 12 px.
+
+## Resultados de la ejecución
+- Pruebas del coder: no las corrí.
+- Pruebas del tester: `colored-text.spec.ts` 115 en verde / 0 en rojo; 4 capturas en verde. `npm run check` sin errores.
+- Regresión: la CI (la verifica el Manager). Con 11 px, Linux queda 1,6 px dentro del límite, pero **esta versión no se ha corrido en la CI**.
+- Evidencia: `_project/slices/VS-003/evidence/lote-3-ci-tc084.md`
+
+## Fallos
+| # | Caso | Clasificación | Cómo reproducirlo | Evidencia |
+|---|---|---|---|---|
+| 1 | TC-084, "escribir al final", 390 y 320 | **Error de mi prueba**, corregido en local | La versión de 70971e0 en la CI de Linux: 11 contra un máximo de 10 | CI 46445625419 (paquete del Manager); `lote-3-ci-tc084.md` |
+
+## Preguntas para el usuario o el Manager
+1. **No bloquea. Letras que bajan (g, j, p, q, y) en la última línea.** Con 11 px de sobrante quedan ocultos 3 px de la caja de la última línea. Según el CSS caben en el espacio bajo las letras (3,6 px), pero algunas letras dibujan su parte baja más allá de su tamaño nominal. **No verifiqué** si en Linux o en el iPhone se recorta 1 o 2 px de esa parte; mis pruebas escriben "a" al final, que no baja. En local, la app deja el mismo sobrante que un campo sin su código. **Recomendación:** no cambiar la app y, en P-8 punto 6, escribir al final una palabra como "pingüino" y mirar en la foto que se vea completa.
+2. **Redacción del plan (P-5).** "El campo queda abajo del todo" no significa 0 px: en la medida local el navegador deja 9 px, casi todo relleno. La prueba lo interpreta como "la línea que se escribe queda a la vista". **Recomendación:** mantener esa lectura.
+
+## Fallo sin explicar
+Ninguno. El único rojo extra fue el de la corrida del control: al devolver el foco desde el `<textarea>` copiado, cambió el desplazamiento del campo. El control ya está retirado.
+
+## Lecciones propuestas
+- Una tolerancia en píxeles se calcula con los estilos medidos en la misma prueba, no con el sobrante que se ve en una máquina. Si en local queda a 1 px del límite, es una señal de que fallará en otra. Complementa L-044.
+- Para saber si una medida la produce la app o el navegador, sin leer el código: repetirla en una copia del elemento que no tenga el código de la app.
+
+STATUS: DONE
