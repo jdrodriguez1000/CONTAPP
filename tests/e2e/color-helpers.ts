@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { type App } from "./field-helpers";
+import type { App } from "./field-helpers";
 
 // The tools to read and measure the layer of colors (plan VS-003 §5.1 and §5.3).
 // Painted text is written with one letter for each character of the field (plan §3):
@@ -86,20 +86,83 @@ export function countsOf(painted: string) {
 
 // Records colors and counts as they are when each change of the field ends. A listener on
 // window runs after the ones on the field, so a late paint is recorded as stale.
-export async function recordChanges(page: Page) {
-  await page.evaluate(() => {
+export async function recordChanges(page: Page, events = ["input"]) {
+  await page.evaluate((names) => {
     const log: Recorded[] = [];
     (window as RecordingWindow).paintLog = log;
-    window.addEventListener("input", () => {
-      log.push({
-        layer: document.querySelector('[data-testid="colored-text"]')?.cloneNode(true) ?? null,
-        value: (document.querySelector('[data-testid="text-field"]') as HTMLTextAreaElement).value,
-        counts: ["vowel", "consonant", "digit", "other"]
-          .map((key) => document.querySelector(`[data-testid="count-${key}"]`)?.textContent ?? "")
-          .join("/"),
+    for (const name of names) {
+      window.addEventListener(name, () => {
+        log.push({
+          layer: document.querySelector('[data-testid="colored-text"]')?.cloneNode(true) ?? null,
+          value: (document.querySelector('[data-testid="text-field"]') as HTMLTextAreaElement)
+            .value,
+          counts: ["vowel", "consonant", "digit", "other"]
+            .map((key) => document.querySelector(`[data-testid="count-${key}"]`)?.textContent ?? "")
+            .join("/"),
+        });
       });
-    });
-  });
+    }
+  }, events);
+}
+
+// A keyboard that composes, simulated with the events Safari sends (plan VS-003 P-4 and
+// §5.3). Playwright cannot drive a real one; that one is checked on the iPhone (TC-082).
+// "composing": the keyboard puts `value` in the field and says it is still composing.
+// "end": `compositionend`. "plain input": an `input` that no longer says it is composing.
+export type CompositionStep = {
+  kind: "start" | "composing" | "end" | "plain input";
+  // Left out: the field keeps its value.
+  value?: string;
+  // Left out with a value: the cursor goes to the end.
+  cursor?: number;
+  data?: string;
+};
+
+export async function compose({ field }: App, step: CompositionStep) {
+  await field.evaluate((el, { kind, value, cursor, data = "" }) => {
+    const area = el as HTMLTextAreaElement;
+    if (value !== undefined) {
+      area.value = value;
+      area.setSelectionRange(cursor ?? value.length, cursor ?? value.length);
+    }
+    const event =
+      kind === "start" || kind === "end"
+        ? new CompositionEvent(`composition${kind}`, { bubbles: true, data })
+        : new InputEvent("input", {
+            bubbles: true,
+            isComposing: kind === "composing",
+            inputType: kind === "composing" ? "insertCompositionText" : "insertReplacementText",
+            data,
+          });
+    area.dispatchEvent(event);
+  }, step);
+}
+
+// The layer is moved as far as the field. The copy goes in the `scroll` event, which comes
+// after the scroll, so it is read with retries (plan §5.1).
+export async function expectSameScroll({ page, field }: App, what = "scroll of the layer") {
+  await expect
+    .poll(
+      async () => {
+        const [ofField, ofLayer] = await Promise.all([
+          field.evaluate((el) => el.scrollTop),
+          page.getByTestId("colored-text").evaluate((el) => el.scrollTop),
+        ]);
+        return ofLayer - ofField;
+      },
+      { message: `${what}: layer minus field, in px`, timeout: 2000 },
+    )
+    .toBe(0);
+}
+
+// Moves the field by hand to a part of what it can scroll: 0 top, 1 bottom. It waits two
+// frames, so the `scroll` event has been sent.
+export async function scrollField({ field }: App, part: number) {
+  return field.evaluate(async (el, where) => {
+    el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) * where);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return { scrollTop: el.scrollTop, hidden: el.scrollHeight - el.clientHeight };
+  }, part);
 }
 
 export async function recordedChanges(page: Page) {
@@ -191,8 +254,9 @@ async function compareInk(page: Page, first: string, second: string, threshold: 
         y >= edge &&
         y < height - edge &&
         !((x < corner || x >= width - corner) && (y < corner || y >= height - corner));
-      // The background is read in the middle of the top padding, where there is no text.
-      const background = (4 * width + Math.floor(width / 2)) * 4;
+      // The background is read in the left padding, half way down: letters never get
+      // there, not even when the field is scrolled and a cut line shows in the top padding.
+      const background = (Math.floor(height / 2) * width + 6) * 4;
       const isInk = (data: Uint8ClampedArray, at: number) =>
         [0, 1, 2].some(
           (channel) => Math.abs(data[at + channel] - data[background + channel]) >= minimum,

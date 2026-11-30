@@ -1,10 +1,17 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
-import { countsOf, expectPainted, readPainted } from "./color-helpers";
+import {
+  compose,
+  countsOf,
+  expectPainted,
+  expectSameScroll,
+  readPainted,
+  scrollField,
+} from "./color-helpers";
 import { readCounts } from "./field-helpers";
 
-// Screenshots for the designer's visual review: the states of F-004 that exist in batch 2
-// of VS-003 (_project/design/F-004/mockup.html, plan VS-003 §4): 1, 2, 3, 6 and 7.
-// States 4, 5 and 8 come with later batches.
+// Screenshots for the designer's visual review: the states of F-004 that exist in batch 3
+// of VS-003 (_project/design/F-004/mockup.html, plan VS-003 §4): 1 to 7. State 8 comes
+// with batch 4.
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -23,6 +30,24 @@ const MIXED_PHRASE = "¡Hola, 2026! \u{1F600}";
 const FIFTY_PHRASE = "el sol sale y la luna se va a dormir en su camita.";
 const HUNDRED =
   "El niño Mateo tiene 7 años y lee cuentos largos con su abuela. ¡Hoy contó 25 ovejas antes de dormir!";
+const EIGHT_LINES = "mamá\npapá\n1, 2, 3\nsol\nluna\n¡hola!\nniño\n\u{1F600} fin";
+const EIGHT_LINES_COUNTS = "12/14/3/5";
+
+// State 4: what is on screen while the letter is chosen, and when it enters. The keyboard
+// bubble and the mark under a waiting letter belong to the iPhone: a simulated
+// composition does not draw them.
+const COMPOSITION = [
+  // Holding the "u": nothing new in the field yet.
+  { state: "4a", slug: "manteniendo-la-u", value: "ping", counts: "1/3/0/0" },
+  { state: "4b", slug: "letra-en-espera", value: "ping\u{00A8}", counts: "1/3/0/0" },
+  { state: "4c", slug: "entra-la-u", value: "pingü", counts: "2/3/0/0" },
+];
+
+// State 5: where the field is scrolled, as a part of what it can scroll.
+const SCROLLED = [
+  { slug: "arriba", part: 0 },
+  { slug: "medio", part: 0.5 },
+];
 
 async function open(page: Page, size: typeof IPHONE, scheme: "light" | "dark") {
   await page.setViewportSize(size);
@@ -44,6 +69,22 @@ async function expectScreen(page: Page, text: string, counts: string) {
   await expectPainted(page, painted, "the layer has the text of the field");
   expect(countsOf(painted), `painted letters (${painted}) against the counts`).toBe(counts);
   expect(painted, "children that the contract does not allow").not.toContain("?");
+}
+
+// A screenshot of a limit proves it: the field stopped growing and hides text (L-020),
+// and the layer is where the field is.
+async function expectEightLines(page: Page) {
+  await expectScreen(page, EIGHT_LINES, EIGHT_LINES_COUNTS);
+  const field = page.getByTestId("text-field");
+  const { height, hidden } = await field.evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    hidden: el.scrollHeight - el.clientHeight,
+  }));
+  // 5 lines of 24px x 1.3, plus padding and border (about 176px).
+  expect(height, "height of the field at its limit").toBeGreaterThanOrEqual(173);
+  expect(height, "height of the field at its limit").toBeLessThanOrEqual(179);
+  expect(hidden, "pixels hidden inside the field").toBeGreaterThan(0);
+  await expectSameScroll({ page, field, dialogs: [] }, "scroll of the layer in the screenshot");
 }
 
 // The states where the field is being used: typed key by key, with focus.
@@ -85,8 +126,68 @@ for (const { scheme, name } of SCHEMES) {
       await capture(page, testInfo, `estado-3-con-texto-${suffix}`);
     });
 
-    // Where it passes 5 lines it is shown from the top: the layer follows the scroll of
-    // the field from P-5 on, and state 5 (batch 3) shows it scrolled.
+    for (const { state, slug, value, counts } of COMPOSITION) {
+      const fileName = `estado-${state}-${slug}-${suffix}`;
+
+      test(`TC-083 — captura ${fileName}`, async ({ page }, testInfo) => {
+        await open(page, size, scheme);
+        const field = page.getByTestId("text-field");
+        await field.pressSequentially("ping");
+        const app = { page, field, dialogs: [] };
+        await compose(app, { kind: "start" });
+        if (value !== "ping") {
+          await compose(app, { kind: "composing", value, data: value.slice(4) });
+        }
+        if (state === "4c") await compose(app, { kind: "end", data: value.slice(4) });
+        await expect(field).toBeFocused();
+        await expectScreen(page, value, counts);
+        await capture(page, testInfo, fileName);
+      });
+    }
+
+    for (const { slug, part } of SCROLLED) {
+      const fileName = `estado-5-ocho-lineas-${slug}-${suffix}`;
+
+      test(`TC-084 — captura ${fileName}`, async ({ page }, testInfo) => {
+        await open(page, size, scheme);
+        const field = page.getByTestId("text-field");
+        await field.fill(EIGHT_LINES);
+        await field.blur();
+        const app = { page, field, dialogs: [] };
+        await scrollField(app, 1 - part);
+        const { scrollTop, hidden } = await scrollField(app, part);
+        expect(scrollTop, "scroll of the field").toBe(Math.round(hidden * part));
+        await expectEightLines(page);
+        await capture(page, testInfo, fileName);
+      });
+    }
+
+    // Writing at the end: the field moves by itself, with focus.
+    test(`TC-084 — captura estado-5-ocho-lineas-abajo-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.fill(EIGHT_LINES.slice(0, -3));
+      await field.pressSequentially("fin");
+      await expect(field).toBeFocused();
+      expect(
+        await field.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop),
+        "pixels below what is seen",
+      ).toBeLessThanOrEqual(10);
+      await expectEightLines(page);
+      await capture(page, testInfo, `estado-5-ocho-lineas-abajo-${suffix}`);
+    });
+
+    // Pasting a mixed text: only what is allowed enters, with its colors (C-016).
+    test(`TC-072 — captura estado-7b-pegar-facade-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.focus();
+      await page.keyboard.insertText("fa\u{00E7}ade");
+      await expectScreen(page, "faade", "3/2/0/0");
+      await capture(page, testInfo, `estado-7b-pegar-facade-${suffix}`);
+    });
+
+    // Where it passes 5 lines it is shown from the top. State 5 shows a field scrolled.
     test(`TC-074 — captura estado-6-limite-100-${suffix}`, async ({ page }, testInfo) => {
       expect([...HUNDRED]).toHaveLength(100);
       await open(page, size, scheme);

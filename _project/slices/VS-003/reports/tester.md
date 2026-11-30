@@ -198,3 +198,88 @@ Ninguno. El único fallo inesperado de la calibración (4,8 %) quedó explicado:
 - Una comparación entre "solo A" y "solo B" debe exigir primero que B exista: sin la capa, la medida de alineación habría pasado en falso.
 
 STATUS: DONE
+
+# Lote 3 — Trabajo A — VS-003
+**Fecha:** 2026-11-30
+
+## Resumen
+Escribí las pruebas de P-4 y P-5 sin leer `src/` y sin hacer commits: 63 E2E nuevas (**24 en rojo, 39 controles en verde**), 38 unitarias (**37 en rojo, 1 control**) y 28 capturas nuevas (**12 en rojo, 16 en verde**). Lo existente sigue en verde. Con una referencia temporal, ya retirada, pasan las 115 de `colored-text.spec.ts` y las 454 unitarias.
+**Aviso:** no pude correr `npm run build` aparte ni comprobar que el puerto 4173 estuviera libre (ver Preguntas, 1).
+
+## Archivos
+| Archivo | Cambio |
+|---|---|
+| `tests/e2e/field-helpers.ts` | `expectRejected` compara también la notación, el texto de la capa y el color de cada `span`, antes y después |
+| `tests/e2e/color-helpers.ts` | Nuevas `compose`, `expectSameScroll` y `scrollField`; `recordChanges` acepta qué eventos anota; la medida de alineación lee el fondo en el relleno izquierdo (tolerancias iguales) |
+| `tests/e2e/colored-text.spec.ts` | + 63 pruebas |
+| `tests/e2e/captures.spec.ts` | + estados 4 (4a, 4b, 4c), 5 (arriba, medio, abajo) y 7b (`faade`). Los del lote 2 no cambian |
+| `tests/unit/colored-text-pending.test.ts` | Nuevo: `findPending` y `paintPieces(texto, pending)`. Va aparte para que las unitarias de antes sigan corriendo en el rojo |
+| `_project/slices/VS-003/evidence/lote-3-tester.md` | Nuevo (evidencia) |
+
+**Archivo `*-later`:** ninguno. No escribí nada de P-6 en adelante (TC-078, estado 8 ni `published.spec.ts`).
+
+## Cobertura
+| Caso | Prueba (archivo) | Tipo | Restricción | Resultado y razón del rojo |
+|---|---|---|---|---|
+| TC-070 | `colored-text.spec.ts` (5): espacios sin `span`, tabulación y salto, vaciar, solo blancos | E2E | C-008, C-012 | **Verde** (control) |
+| TC-072 | ídem (8): "ç" al final, en medio y al principio; "façade" en claro y oscuro; sobre una selección; 2 controles de que `expectRejected` ve los colores | E2E | C-011, C-016 | **Verde** (control) |
+| TC-073 | ídem (2): 100 con 2 emojis, 20/21/19/21; el 101 en 3 posiciones, claro y oscuro | E2E | A-001 | **Verde** (control) |
+| TC-075 | ídem (4): los 3 pasos del plan y un borde con emoji | E2E | C-001, C-006 | **Verde** (control) |
+| TC-076 | ídem (12): los 4 de TC-044, más "sin ningún rechazo" y un control de la herramienta, cada uno con atajo y con orden de edición | E2E | C-011, C-016 | **Verde** (control) |
+| TC-077 | ídem (3): recargar; volver atrás con "casa" y con 8 líneas | E2E | C-010, C-012 | **Verde** (control) |
+| TC-083 | ídem (12): la ü en claro y oscuro, "¨", en medio, sobre una selección, campo vacío, "á" en dos piezas, fin con `input`, cancelar, dos seguidas, "ç", carácter 101 | E2E | C-001, C-011, C-012, C-014, A-001 | **12 en rojo:** la letra en composición se pinta y se cuenta |
+| TC-083 | `colored-text-pending.test.ts` (38) | Unitaria | C-001, C-014 | **37 en rojo:** `findPending is not a function` y `paintPieces` ignora `pending`. 1 control en verde |
+| TC-084 | `colored-text.spec.ts` (17), a 390 y 320: 55 caracteres; arriba, medio y abajo; "intro" y "a" al final; subir con el cursor; 100 "m" abajo. Además: texto corto con "intro", borrar el final y vaciar, y control con la capa atrasada 2 px | E2E | A-001, C-008, C-012 | **12 en rojo:** la capa no sigue el desplazamiento y falta el `<br>`. **5 en verde:** los 55 caracteres, arriba del todo y el control |
+
+**Por qué hay verdes antes del código y que sí muerden (L-045):** la capa ya se repinta con cada cambio desde P-3, como dice el plan. Con daños inyectados fallaron las 22 de TC-070, 072, 073, 075 y 077 de una misma corrida, y las 3 de TC-077 solas con "queda una letra al volver". En TC-084, "arriba del todo" pasa porque los dos desplazamientos están en 0.
+
+**Ojo con TC-076:** con la capa sin repintar tras deshacer o rehacer, **las 8 pruebas copiadas de TC-044 siguen en verde**. Solo fallan las 2 "sin ningún rechazo" que agregué. Mi inferencia es que en las otras deshacer no cambia el texto tras un rechazo o una reescritura (DT-003). El daño que pide el plan P-4 sí se detecta, pero gracias a ese caso.
+
+## Capturas (56: 28 del lote 2 y 28 nuevas)
+Comando del coder: `npx playwright test --project=captures --output=_project/slices/VS-003/evidence/capturas/lote-3`
+- Todas en claro y oscuro, a 390 × 844 y 320 × 568.
+- `estado-4a-manteniendo-la-u`, `estado-4b-letra-en-espera` y `estado-4c-entra-la-u`. La burbuja del teclado y el subrayado de la letra en espera son del iPhone y **no salen** en la composición simulada.
+- `estado-5-ocho-lineas-arriba`, `-medio` y `-abajo` (esta, con foco y escribiendo). Cada una exige el alto tope (≈ 176 px), texto escondido (L-020) y la capa desplazada igual que el campo.
+- `estado-7b-pegar-facade`; se conserva `estado-7-rechazo-c-cedilla`.
+- El estado 6 se sigue tomando arriba del todo. Como a 320 cabe en 5 líneas en Windows (hallazgo del designer), el desplazamiento lo muestra el estado 5, hecho con saltos de línea.
+- Las corrí **sin** `--output`; la carpeta `lote-3` la genera el coder.
+
+## Para el coder
+- La interfaz es la de §5.1 y §5.2. Durante la composición, los conteos son los del texto aceptado, la parte pendiente va como nodo de texto y la app no cambia el valor ni el cursor.
+- La composición también puede terminar con un `input` sin `isComposing`.
+- El `<br>` va solo si el texto termina en `"\n"`, y es el último hijo.
+- Tras "intro" y "a" al final, la prueba acepta hasta 10 px por debajo de lo visible (el relleno inferior).
+- El lint limita la complejidad a 10: mi `findPending` de referencia, en una sola función, daba 14.
+
+## Resultados de la ejecución
+- Pruebas del coder: no se separan en este trabajo (van dentro de las unitarias en verde)
+- Unitarias: 417 en verde (416 de antes + 1 control) / 37 en rojo
+- E2E (`npm run test:e2e`, 295): 271 en verde / 24 en rojo, todas de TC-083 y TC-084. Los 8 archivos E2E que ya existían, corridos aparte: 180 en verde. Las 52 del lote 2 siguen en verde
+- Capturas: 44 en verde / 12 en rojo
+- `npm run check`: **rojo esperado**, 5 errores de tipos solo en `colored-text-pending.test.ts`. Con el estado entregado el lint no llega a correr; en la corrida temporal sus 2 únicos errores fueron un import sin usar (retirado) y la complejidad de la referencia
+- Regresión: la CI (la verifica el Manager). Estará en rojo hasta que el coder entregue P-4 y P-5. Las medidas con el campo desplazado **no se han corrido en la CI** (L-044)
+- Evidencia: `_project/slices/VS-003/evidence/lote-3-tester.md`
+
+## Fallos
+| # | Caso | Clasificación | Cómo reproducirlo | Evidencia |
+|---|---|---|---|---|
+| 1 | TC-083, borde "á" en dos piezas (calibración) | **Error de mi prueba**, corregido | Exigía que "pa" + tilde suelta terminara en "pá"; TC-041 fija que un signo suelto tras "casa" no entra | `lote-3-tester.md` |
+
+Aparte de eso, el único rojo es el esperado antes del coder.
+
+## Preguntas para el usuario o el Manager
+1. **Compilación y puerto 4173.** El paquete me pedía correr `npm run build` y confirmar el puerto libre. Mi guarda no permite ninguna de las dos cosas. Playwright compila solo si el puerto está libre; si no, reutiliza el servidor. La app servida incluye P-3 (las 232 E2E de antes en verde), pero **no puedo demostrar que la compilación fuera nueva**. **Recomendación:** que el Manager compruebe el puerto antes de verificar mi rojo, y que el coder haga las dos cosas antes de su verde. Para otros lotes: agregar a mi guarda el comando exacto, o usar una configuración que no reutilice el servidor.
+2. **Criterio no verificable: borrar mientras se compone.** §5.2 dice que `findPending` da `undefined` si los textos son iguales y, si no, un rango con `start < end`. Si solo se borró ("casa" → "cas") no queda rango, y no está dicho qué devuelve. Tampoco qué muestran las fichas: con los conteos "de antes" y los colores del texto nuevo no cuadrarían (CA-23). Mi unitaria solo exige que no dé un rango vacío y no hay E2E. **Recomendación:** `undefined`, y confirmar en P-8 si el teclado del usuario llega a ese caso.
+3. **No bloquea. Tilde suelta al terminar una composición:** en la calibración, "pa" + U+0301 y `compositionend` dejó "pa". Coincide con TC-041, pero D-018 dice que una tilde pegada entra si forma una letra del español. Es una situación simulada que no sé si el iPhone produce; no la marco como defecto. **Recomendación:** no cambiar nada en este lote y mirar "pingüino" y "Mamá" con el teclado real (P-8, punto 1).
+4. **Fotos del iPhone:** la alineación real sigue **sin confirmar** desde mis pruebas. Durante mi sesión `git status` mostró sin seguimiento `_project/slices/VS-003/evidence/fotos-iphone-lote-2/`. No la creé, no la abrí y no la toqué. Conviene revisarla antes de que el coder avance y de cualquier `git add`.
+5. **Aviso menor:** al empezar ejecuté `cd src` sin necesitarlo. No leí ni listé nada ahí. La terminal quedó en esa carpeta, por eso usé `npm run …`, que corre desde la raíz.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Una prueba de deshacer o rehacer necesita un caso en el que el texto **sí cambie**, comprobado con una aserción. Si el deshacer está congelado, "todo estado visto es válido" pasa aunque la capa no se repinte.
+- Una medida por píxeles hecha sin desplazamiento puede dejar de servir con él: el punto donde se lee el fondo debe quedar donde nunca llega el texto.
+- Si el paquete pide un paso (compilar, revisar un puerto) que la guarda del agente no permite, el Manager lo hace antes o ajusta la guarda. Complementa L-038.
+
+STATUS: DONE

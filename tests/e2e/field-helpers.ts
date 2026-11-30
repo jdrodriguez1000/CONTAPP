@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { readPainted } from "./color-helpers";
 
 // Shared by the E2E specs (plan VS-001 §5.1, plan VS-002 §5.3).
 // Counts are written as "vowel/consonant/digit/other".
@@ -177,12 +178,30 @@ async function looks(page: Page) {
     );
 }
 
-// Silent rejection (§5.1): text, cursor, counts and looks stay as before; no notice.
+// The painted letters: their group, the text of the layer and the color of each one
+// (CA-26, plan VS-003 §5.3).
+async function letterColors(page: Page) {
+  const painted = await readPainted(page);
+  const layer = await page.evaluate(() => {
+    const colors = document.querySelector('[data-testid="colored-text"]');
+    return {
+      text: colors?.textContent ?? null,
+      letters: [...(colors?.querySelectorAll("span") ?? [])].map(
+        (span) => `${span.textContent}|${getComputedStyle(span).color}`,
+      ),
+    };
+  });
+  return { painted, ...layer };
+}
+
+// Silent rejection (§5.1): text, cursor, counts, looks and the color of each letter stay
+// as before; no notice.
 export async function expectRejected(app: App, attempt: () => Promise<void>, what: string) {
   const value = await app.field.inputValue();
   const cursor = await selectionOf(app.field);
   const counts = await readCounts(app.page);
   const looksBefore = await looks(app.page);
+  const colorsBefore = await letterColors(app.page);
 
   await attempt();
 
@@ -190,5 +209,8 @@ export async function expectRejected(app: App, attempt: () => Promise<void>, wha
   expect(await selectionOf(app.field), `cursor after ${what}`).toEqual(cursor);
   expect(await readCounts(app.page), `counts after ${what}`).toBe(counts);
   expect(await looks(app.page), `looks after ${what}`).toEqual(looksBefore);
+  expect(await letterColors(app.page), `colors of the letters after ${what}`).toEqual(
+    colorsBefore,
+  );
   await expectNoNotice(app);
 }

@@ -506,6 +506,7 @@ Lo de VS-001 y VS-002 (plan VS-002 §5.1) **sigue igual**:
   - No lanza errores.
 - `export function findPending(acceptedText: string, fieldText: string): TextRange | undefined`
   - `undefined` si los dos textos son iguales.
+  - `undefined` también si `fieldText` solo perdió caracteres frente a `acceptedText` (p. ej. `("casa", "cas")`): no queda rango que esperar, así que se pinta y se cuenta el texto del campo como siempre. Aprobado por el usuario el 2026-11-30 (pregunta 2 del tester, lote 3); se confirma con el teclado real en P-8.
   - Si no, la parte de `fieldText` que no está en `acceptedText`: lo que sobra después de quitar el comienzo común y el final común, sin que se crucen. Se agranda a bordes de carácter completo de `fieldText`.
   - Ejemplos:
     - `("ping", "pingu")` → `{ start: 4, end: 5 }`;
