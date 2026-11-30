@@ -1,5 +1,5 @@
 import "./styles.css";
-import { paintPieces, showColoredText } from "./coloredText";
+import { findPending, paintPieces, showColoredText } from "./coloredText";
 import { countCharacters } from "./counting";
 import { applyInput, type InputResult } from "./inputFilter";
 
@@ -21,14 +21,17 @@ function showCounts(text: string) {
   }
 }
 
-function refreshScreen() {
-  fitHeightToText(textField);
-  showCounts(textField.value);
-  showColoredText(coloredText, paintPieces(textField.value));
-}
-
 // The last text that went through the filter: what is new is compared against it.
 let acceptedText = textField.value;
+
+// While a letter is being composed, the field has something the accepted text does not: it
+// gets no color, and the cards keep counting the accepted text. Both change when it enters.
+function refreshScreen() {
+  const pending = findPending(acceptedText, textField.value);
+  fitHeightToText(textField);
+  showCounts(pending ? acceptedText : textField.value);
+  showColoredText(coloredText, paintPieces(textField.value, pending));
+}
 
 // Once the app has rewritten the field, the browser's undo history no longer matches it:
 // replaying it repeats text.
