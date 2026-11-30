@@ -347,3 +347,89 @@ Ninguno. El único rojo extra fue el de la corrida del control: al devolver el f
 - Para saber si una medida la produce la app o el navegador, sin leer el código: repetirla en una copia del elemento que no tenga el código de la app.
 
 STATUS: DONE
+
+# Lote 4 — Trabajo A — VS-003
+**Fecha:** 2026-11-30
+
+## Resumen
+Escribí TC-078, el estado 8 de las capturas y TC-074, TC-077, TC-078 y TC-080 publicadas, sin leer `src/` y sin hacer commits. **TC-078 pasa en local**, como control: no encontré nada que obligue a un `fix(P-6)`. Las publicadas compilan y aparecen en la lista, pero **no se han ejecutado**.
+**Ojo:** la E2E completa con 8 procesos dio **286 en verde y 19 en rojo** en archivos de lotes anteriores. Esos 6 archivos pasan 136/136 con 1 proceso (ver "Fallo sin explicar").
+
+## Archivos
+| Archivo | Cambio |
+|---|---|
+| `tests/e2e/colored-text.spec.ts` | + 10 pruebas de TC-078. La TC-080 del árbol accesible usa ahora `expectReadOnce` |
+| `tests/e2e/captures.spec.ts` | + estado 8 (4 pruebas, 8 imágenes). Los estados 1 a 7 no cambian |
+| `tests/e2e/published.spec.ts` | + TC-074, TC-077, TC-078 y TC-080 publicadas. TC-055 comparte con TC-080 la escucha y la revisión de peticiones (mismas comprobaciones). `EVIDENCE` ya apuntaba a VS-003 |
+| `tests/e2e/color-helpers.ts` | Pasan aquí, desde `colored-text.spec.ts`, las lecturas de colores. Nuevas: `expectModeLooks`, `markDocument`, `expectSameDocument`, `expectReadOnce` |
+| `tests/e2e/field-helpers.ts` | + `changeMode` |
+| `_project/slices/VS-003/evidence/lote-4-tester.md` | Nuevo (evidencia) |
+
+Moví las ayudas para que las publicadas usen el mismo código que sí corre en local. No toqué `playwright.config.ts` ni el servidor. **Archivo `*-later`:** ninguno.
+
+## Cobertura
+| Caso | Prueba (archivo) | Tipo | Restricción | Resultado y razón |
+|---|---|---|---|---|
+| TC-078 | `colored-text.spec.ts` (2): claro → oscuro → claro con el cursor en 3; oscuro → claro → oscuro con texto seleccionado (1 a 5). Marca en `window` | E2E | — (CA-28) | **Verde** (control) |
+| TC-078, bordes | ídem (2): escribir y borrar tras cambiar de modo; campo vacío | E2E | C-012 | **Verde** (control) |
+| TC-078, herramienta | ídem (6): vocal, número, borde, imagen o cursor fijos en claro; recarga que pierde la marca | E2E | — | **Verde**: la comprobación falla como debe |
+| TC-078, estado 8 | `captures.spec.ts` (4): 390 y 320, claro → oscuro y oscuro → claro, antes y después | Captura | — | **Verde** |
+| TC-074 publicada | `published.spec.ts`: pegar la frase, `OCVCVO_NNNNO_E`, 2/2/4/4, colores en claro, `caret-color`, `-webkit-text-fill-color`, alineación; `tc-074-letras-claro.png` | E2E publicada | C-001, C-006, C-007, C-008 | **Sin ejecutar** |
+| TC-078 publicada | ídem: oscuro y vuelta a claro sin recargar; `tc-078-letras-oscuro.png` | E2E publicada | — | **Sin ejecutar** |
+| TC-077 publicada | ídem: "casa" letra por letra y recargar; capa vacía, 0/0/0/0 | E2E publicada | C-010, C-012 | **Sin ejecutar** |
+| TC-080 publicada | ídem: "mi casa 7"; capa con `aria-hidden`, texto leído y visto una sola vez, corrector apagado, peticiones al origen, nada guardado | E2E publicada | C-009, C-010, C-013 | **Sin ejecutar** |
+
+**Qué compara TC-078 en cada modo** (en una sola comparación, L-051): clase y color de cada `span`, color de la capa (espacios y emoji), cursor, color, relleno y fondo del campo, y por ficha el número, los 4 bordes y el `::before` (que además exige que la imagen exista y tenga máscara). Después de cada cambio: texto, cursor o selección, notación, texto de la capa y conteos iguales, la misma página y ningún aviso.
+
+## Demostración L-045
+Inyecté `.char--vowel { color: rgb(198, 40, 40) !important; }` en las 2 pruebas principales: **2 de 2 en rojo**, con `the colors of the screen are the ones of dark mode`, y lo único distinto eran las 2 vocales (esperado `rgb(255, 123, 114)`, recibido `rgb(198, 40, 40)`). La que empieza en claro falla al pasar a oscuro; la que empieza en oscuro, en la primera lectura. Ya retiré la línea. Los 5 controles permanentes de color repiten la idea, pero solo exigen que falle esa comparación, no revisan la diferencia.
+
+## Cifras y tolerancias
+- **TC-078 y estado 8:** ninguna tolerancia en píxeles (colores exactos). La comparación se reintenta hasta 1 s porque el plan no fija un tiempo para el cambio de modo.
+- **TC-074 publicada:** no agrega tolerancias; usa `expectColorsAligned` (±1 px y 3 %, plan §5.3; no salen de estilos, son las del plan). Margen medido en local con la misma frase, a 390 y 320: **0 px de 1** y **0 % de 3 %**. Falta medirlo en la versión publicada.
+
+## Rojo y verde de las publicadas (los corre el Manager)
+- **Rojo (preview del lote 1):** en las 4 nuevas, el primer fallo debe decir `the layer of colors` (cantidad esperada 1, recibida 0). En TC-074 sale después de que pasen los conteos. Si una falla antes o con otro mensaje, ese rojo no vale.
+- **L-050:** en el rojo, las pruebas que ya existían sí guardan fotos en `evidence/published/`. Hay que borrarlas antes del verde.
+- **No verificado:** que la medida de alineación funcione con las cabeceras de la plataforma. Mi inferencia es que sí, porque no descarga nada, pero solo la corrida lo dirá.
+
+## Capturas (64: 56 de antes y 8 nuevas)
+- Comando del coder: `npx playwright test --project=captures --output=_project/slices/VS-003/evidence/capturas/lote-4`
+- Nuevas: `estado-8-cambio-de-modo`, con los archivos `estado-8a-antes-del-cambio-…` y `estado-8b-despues-del-cambio-…`. El final del nombre dice el sentido (`claro-a-oscuro` u `oscuro-a-claro`).
+- Cada par sale de la misma página: texto, foco y cursor en 3, con la marca comprobada. La foto **no muestra el cursor** (Playwright lo oculta); su color lo comprueba la aserción.
+- Las corrí sin `--output`, y miré el par de 390 claro → oscuro. La carpeta `lote-4` la genera el coder.
+
+## Resultados de la ejecución
+- Pruebas del coder: no se separan (van dentro de las unitarias)
+- Unitarias: 461 en verde / 0 en rojo
+- E2E completa, estado final, 8 procesos: **286 en verde / 19 en rojo**. Los 6 archivos afectados con `--workers=1`: 136 / 0
+- `colored-text.spec.ts`: sin fallos (125/125 solo y sin fallos en la completa)
+- Capturas: 60 en verde / 0 en rojo. Después de esa corrida solo agregué `changeMode` y `expectReadOnce` y ajusté las publicadas; las capturas no usan esas dos ayudas y no las repetí
+- Publicadas: sin ejecutar; `npm run check` en verde y 12 listadas
+- Regresión: la CI (la verifica el Manager)
+- Evidencia: `_project/slices/VS-003/evidence/lote-4-tester.md`
+
+## Fallos
+| # | Caso | Clasificación | Cómo reproducirlo | Evidencia |
+|---|---|---|---|---|
+| 1 | 19 pruebas de lotes anteriores (TC-016, 017, 021, 024, 053, 054, 063, 064 y la de P-3 del campo que crece) | **Sin clasificar**: no veo un defecto de la app ni un error en una aserción | `npm run test:e2e -- --reporter=dot` en este equipo | `lote-4-tester.md` |
+
+Ningún defecto de la app en TC-078: **no hace falta `fix(P-6)`** según las pruebas en local.
+
+## Preguntas para el usuario o el Manager
+1. **No bloquea. Alcance de las publicadas.** Seguí el plan P-7: TC-077 publicada solo recarga; "volver atrás", que también está en TC-077 de F-004, queda probado en local. TC-074 publicada pega la frase en claro; lo de letra por letra lo cubre TC-077 publicada y el modo oscuro, TC-078 publicada. **Recomendación:** dejarlo así.
+2. **No bloquea. Lecciones del paquete.** No encontré L-067 a L-070 en `_persistence/` de esta carpeta. Apliqué lo que el paquete dice de L-067, L-068 y L-070.
+
+## Fallo sin explicar
+- **Qué:** 19 de 305 E2E en rojo, en 6 archivos. En el resumen de la salida, 18 agotan los 30 s de la prueba y TC-024 agota una espera de 5 s.
+- **Comando:** `npm run test:e2e -- --reporter=dot` (8 procesos, 12,9 min). **Falló en 1 de 1** corrida completa.
+- **Un intento de aclararlo:** los 6 archivos con `--workers=1`: **136/136 en verde** (8,2 min). No repetí la corrida completa.
+- **Inferencia, sin demostrar:** carga del equipo al correr 8 WebKit a la vez. Las que fallan no llaman a `changeMode`, lo único que agregué a `field-helpers.ts`, pero **no comparé con una corrida completa sin mis cambios**. En el lote 3 anoté 271 verdes y 24 rojos, todos esperados de TC-083 y TC-084.
+- **Evidencia:** lista y cifras en `lote-4-tester.md`. No copié la salida completa.
+- **Recomendación:** que el Manager mire la CI sobre el commit y que el coder no dé su cierre por verde sin una E2E completa en verde. Si se repite, mandarlo al debugger. No subí tiempos ni cambié la configuración.
+
+## Lecciones propuestas
+- Una prueba publicada que no se puede correr antes de tener la preview debe usar las mismas ayudas que una prueba local. Así, lo único sin ejercitar es su recorrido.
+- Para probar un cambio sin recargar se deja una marca en la página y se demuestra que una recarga la borra. Sin ese control, "sin recargar" no está probado.
+
+STATUS: DONE

@@ -1,5 +1,5 @@
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { readPainted } from "./color-helpers";
+import { expectModeLooks, expectSameDocument, readPainted, type Scheme } from "./color-helpers";
 
 // Shared by the E2E specs (plan VS-001 §5.1, plan VS-002 §5.3).
 // Counts are written as "vowel/consonant/digit/other".
@@ -151,6 +151,30 @@ export async function expectState(app: App, value: string, counts: string, curso
   if (cursor !== undefined) {
     expect(await selectionOf(app.field), "cursor").toEqual([cursor, cursor]);
   }
+  await expectNoNotice(app);
+}
+
+// What a change of mode must leave as it was.
+async function whatIsWritten(app: App) {
+  return {
+    value: await app.field.inputValue(),
+    selection: await selectionOf(app.field),
+    painted: await readPainted(app.page),
+    layerText: await app.page.getByTestId("colored-text").evaluate((el) => el.textContent),
+    counts: await readCounts(app.page),
+  };
+}
+
+// The phone changes its mode with the app open (CA-28, TC-078): the colors change, nothing
+// else does, and the page is the same one. Needs markDocument() before.
+export async function changeMode(app: App, scheme: Scheme, what: string) {
+  const before = await whatIsWritten(app);
+
+  await app.page.emulateMedia({ colorScheme: scheme });
+
+  await expectModeLooks(app.page, before.painted, scheme);
+  expect(await whatIsWritten(app), `${what}: text, cursor, colors and counts`).toEqual(before);
+  await expectSameDocument(app.page, what);
   await expectNoNotice(app);
 }
 

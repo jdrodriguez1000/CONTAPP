@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { App } from "./field-helpers";
+import { COLORS, KEYS } from "./group-helpers";
 
 // The tools to read and measure the layer of colors (plan VS-003 §5.1 and §5.3).
 // Painted text is written with one letter for each character of the field (plan §3):
@@ -74,6 +75,168 @@ export async function expectPainted(page: Page, painted: string, what = "painted
     painted,
     text: reading.value,
   });
+}
+
+export type Scheme = "light" | "dark";
+
+// --color-text, --color-input-bg and transparent, as the browser returns them (plan §5.1).
+export const TEXT_COLOR: Record<Scheme, string> = {
+  light: "rgb(17, 34, 17)",
+  dark: "rgb(245, 245, 238)",
+};
+export const FIELD_BACKGROUND: Record<Scheme, string> = {
+  light: "rgb(255, 255, 255)",
+  dark: "rgb(28, 46, 32)",
+};
+export const TRANSPARENT = "rgba(0, 0, 0, 0)";
+
+// What each letter of the notation must look like (plan §5.1, table of colors). An emoji
+// takes the color of the text, never the one of Others: it keeps its own colors.
+export function expectedLooks(painted: string, scheme: Scheme) {
+  const looks: Record<string, { paint: string; color: string }> = {
+    V: { paint: "char--vowel", color: COLORS[scheme].vowel },
+    C: { paint: "char--consonant", color: COLORS[scheme].consonant },
+    N: { paint: "char--digit", color: COLORS[scheme].digit },
+    O: { paint: "char--other", color: COLORS[scheme].other },
+    E: { paint: "char--emoji", color: TEXT_COLOR[scheme] },
+  };
+  return [...painted]
+    .filter((letter) => letter !== "_")
+    .map((letter) => ({ ...looks[letter], fill: looks[letter].color }));
+}
+
+// `fill` is the color the letter is really drawn with.
+export async function spanLooks(page: Page) {
+  return page.getByTestId("colored-text").evaluateAll((layers) =>
+    layers.flatMap((layer) =>
+      [...layer.querySelectorAll("span")].map((span) => {
+        const style = getComputedStyle(span);
+        return {
+          paint: span.className,
+          color: style.color,
+          fill: style.getPropertyValue("-webkit-text-fill-color"),
+        };
+      }),
+    ),
+  );
+}
+
+export async function expectColoredLetters(page: Page, painted: string, scheme: Scheme) {
+  await expectPainted(page, painted);
+  expect(await spanLooks(page), "class and color of each painted letter").toEqual(
+    expectedLooks(painted, scheme),
+  );
+}
+
+// What a screen reader gets: the text once, in the field, with no names of colors (CA-29).
+export async function expectReadOnce(page: Page, text: string) {
+  await expect(page.locator("body")).toMatchAriaSnapshot(`
+    - textbox "Escribe una palabra o frase": ${text}
+  `);
+  const snapshot = await page.locator("body").ariaSnapshot();
+  expect(snapshot.split(text).length - 1, `times the text is read:\n${snapshot}`).toBe(1);
+  expect(snapshot).not.toMatch(/rojo|azul|naranja|morado|color|red|blue|orange|purple/i);
+}
+
+// Everything on screen that changes with the mode of the phone, read together (L-051):
+// letters, cursor, field, numbers, borders and images (CA-28, TC-078).
+async function readModeLooks(page: Page) {
+  const letters = await spanLooks(page);
+  const rest = await page.evaluate((keys) => {
+    const find = (testId: string) => document.querySelector(`[data-testid="${testId}"]`);
+    const style = (testId: string, pseudo?: string) => {
+      const element = find(testId);
+      return element ? getComputedStyle(element, pseudo) : null;
+    };
+    const field = style("text-field");
+    return {
+      field: {
+        caret: field?.caretColor,
+        text: field?.color,
+        fill: field?.getPropertyValue("-webkit-text-fill-color"),
+        background: field?.backgroundColor,
+      },
+      // The spaces and the emojis take the color of the layer.
+      layer: style("colored-text")?.color,
+      cards: Object.fromEntries(
+        keys.map((key) => {
+          const card = style(`count-card-${key}`);
+          const image = style(`count-${key}`, "::before");
+          return [
+            key,
+            {
+              number: style(`count-${key}`)?.color,
+              borders: ["top", "right", "bottom", "left"].map((side) =>
+                card?.getPropertyValue(`border-${side}-color`),
+              ),
+              image: image?.backgroundColor,
+              // Without these two, the color of an image that is not there would count.
+              imageContent: image?.content,
+              hasMask: ["mask-image", "-webkit-mask-image"].some((name) =>
+                image?.getPropertyValue(name).includes("data:image/svg+xml"),
+              ),
+            },
+          ];
+        }),
+      ),
+    };
+  }, KEYS);
+  return { letters, ...rest };
+}
+
+function expectedModeLooks(painted: string, scheme: Scheme) {
+  return {
+    letters: expectedLooks(painted, scheme),
+    field: {
+      caret: TEXT_COLOR[scheme],
+      text: TEXT_COLOR[scheme],
+      fill: TRANSPARENT,
+      background: FIELD_BACKGROUND[scheme],
+    },
+    layer: TEXT_COLOR[scheme],
+    cards: Object.fromEntries(
+      KEYS.map((key) => {
+        const color = COLORS[scheme][key];
+        return [
+          key,
+          {
+            number: color,
+            borders: [color, color, color, color],
+            image: color,
+            imageContent: '""',
+            hasMask: true,
+          },
+        ];
+      }),
+    ),
+  };
+}
+
+// The plan gives no time for a change of mode, so one single comparison is retried for a
+// short while.
+export async function expectModeLooks(page: Page, painted: string, scheme: Scheme) {
+  await expect
+    .poll(() => readModeLooks(page), {
+      message: `the colors of the screen are the ones of ${scheme} mode`,
+      timeout: 1000,
+    })
+    .toEqual(expectedModeLooks(painted, scheme));
+}
+
+// A mark that only lives while the page is not loaded again.
+type MarkedWindow = Window & { sameDocument?: boolean };
+
+export async function markDocument(page: Page) {
+  await page.evaluate(() => {
+    (window as MarkedWindow).sameDocument = true;
+  });
+}
+
+export async function expectSameDocument(page: Page, what: string) {
+  expect(
+    await page.evaluate(() => (window as MarkedWindow).sameDocument === true),
+    `${what}: the page was not loaded again`,
+  ).toBe(true);
 }
 
 // "vowel/consonant/digit/other" that goes with a painted text: emojis count in Others.

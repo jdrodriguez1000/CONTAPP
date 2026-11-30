@@ -3,16 +3,18 @@ import {
   compose,
   countsOf,
   expectLastLineInSight,
+  expectModeLooks,
   expectPainted,
+  expectSameDocument,
   expectSameScroll,
+  markDocument,
   readPainted,
   scrollField,
 } from "./color-helpers";
-import { readCounts } from "./field-helpers";
+import { readCounts, select, selectionOf } from "./field-helpers";
 
-// Screenshots for the designer's visual review: the states of F-004 that exist in batch 3
-// of VS-003 (_project/design/F-004/mockup.html, plan VS-003 §4): 1 to 7. State 8 comes
-// with batch 4.
+// Screenshots for the designer's visual review: the states of F-004
+// (_project/design/F-004/mockup.html, plan VS-003 §4): 1 to 8.
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -209,6 +211,36 @@ for (const { scheme, name } of SCHEMES) {
       await expect(field).toBeFocused();
       await expectScreen(page, "casa", "2/2/0/0");
       await capture(page, testInfo, `estado-7-rechazo-c-cedilla-${suffix}`);
+    });
+
+    // State 8: the mode changes with the app open, from the mode of this loop to the
+    // other one, without reloading. Two screenshots of the same page: before and after.
+    // The file names say both modes, in that order.
+    const other = SCHEMES.find((mode) => mode.scheme !== scheme)!;
+    const change = `${size.width}x${size.height}-${name}-a-${other.name}.png`;
+
+    test(`TC-078 — captura estado-8-cambio-de-modo-${change}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.focus();
+      await page.keyboard.insertText(MIXED_PHRASE);
+      // The cursor in the middle of "Hola", as it must stay.
+      await select({ page, field, dialogs: [] }, 3);
+      await markDocument(page);
+      await expectScreen(page, MIXED_PHRASE, "2/2/4/4");
+      const painted = await readPainted(page);
+      await expectModeLooks(page, painted, scheme);
+      await capture(page, testInfo, `estado-8a-antes-del-cambio-${change}`);
+
+      await page.emulateMedia({ colorScheme: other.scheme });
+
+      await expectModeLooks(page, painted, other.scheme);
+      await expectScreen(page, MIXED_PHRASE, "2/2/4/4");
+      expect(await readPainted(page), "painted letters after the change").toBe(painted);
+      await expect(field).toBeFocused();
+      expect(await selectionOf(field), "cursor after the change").toEqual([3, 3]);
+      await expectSameDocument(page, "the screenshot after the change");
+      await capture(page, testInfo, `estado-8b-despues-del-cambio-${change}`);
     });
   }
 

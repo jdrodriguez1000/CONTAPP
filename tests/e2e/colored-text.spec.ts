@@ -2,17 +2,29 @@ import { test, expect, type Page } from "@playwright/test";
 import {
   compose,
   countsOf,
+  expectColoredLetters,
   expectColorsAligned,
+  expectedLooks,
   expectFieldTextHidden,
   expectLastLineInSight,
+  expectModeLooks,
   expectPainted,
+  expectReadOnce,
+  expectSameDocument,
   expectSameScroll,
+  FIELD_BACKGROUND,
+  markDocument,
   recordChanges,
   recordedChanges,
   scrollField,
+  spanLooks,
+  TEXT_COLOR,
+  TRANSPARENT,
   type CompositionStep,
+  type Scheme,
 } from "./color-helpers";
 import {
+  changeMode,
   expectNoNotice,
   expectNothingStored,
   expectRejected,
@@ -31,8 +43,6 @@ import { COLORS, computed } from "./group-helpers";
 // §5.1). Counts are written as "vowel/consonant/digit/other"; painted text, as in
 // color-helpers.ts.
 
-type Scheme = "light" | "dark";
-
 const SCHEMES = [
   { scheme: "light", mode: "modo claro" },
   { scheme: "dark", mode: "modo oscuro" },
@@ -41,16 +51,6 @@ const SIZES = [
   { width: 390, height: 844 },
   { width: 320, height: 568 },
 ];
-
-const TEXT_COLOR: Record<Scheme, string> = {
-  light: "rgb(17, 34, 17)",
-  dark: "rgb(245, 245, 238)",
-};
-const FIELD_BACKGROUND: Record<Scheme, string> = {
-  light: "rgb(255, 255, 255)",
-  dark: "rgb(28, 46, 32)",
-};
-const TRANSPARENT = "rgba(0, 0, 0, 0)";
 
 const GRINNING_FACE = "\u{1F600}";
 // TC-065: ¡ H o l a , space 2 0 2 6 ! space emoji.
@@ -68,44 +68,6 @@ const FAMILY = [0x1f468, 0x1f469, 0x1f467]
   .join(String.fromCharCode(0x200d));
 const FLAG = String.fromCodePoint(0x1f1e8, 0x1f1f4);
 const ARABIC_THREE = String.fromCharCode(0x0663);
-
-// What each letter of the notation must look like (plan §5.1, table of colors). An emoji
-// takes the color of the text, never the one of Others: it keeps its own colors.
-function expectedLooks(painted: string, scheme: Scheme) {
-  const looks: Record<string, { paint: string; color: string }> = {
-    V: { paint: "char--vowel", color: COLORS[scheme].vowel },
-    C: { paint: "char--consonant", color: COLORS[scheme].consonant },
-    N: { paint: "char--digit", color: COLORS[scheme].digit },
-    O: { paint: "char--other", color: COLORS[scheme].other },
-    E: { paint: "char--emoji", color: TEXT_COLOR[scheme] },
-  };
-  return [...painted]
-    .filter((letter) => letter !== "_")
-    .map((letter) => ({ ...looks[letter], fill: looks[letter].color }));
-}
-
-// `fill` is the color the letter is really drawn with.
-async function spanLooks(page: Page) {
-  return page.getByTestId("colored-text").evaluateAll((layers) =>
-    layers.flatMap((layer) =>
-      [...layer.querySelectorAll("span")].map((span) => {
-        const style = getComputedStyle(span);
-        return {
-          paint: span.className,
-          color: style.color,
-          fill: style.getPropertyValue("-webkit-text-fill-color"),
-        };
-      }),
-    ),
-  );
-}
-
-async function expectColoredLetters(page: Page, painted: string, scheme: Scheme) {
-  await expectPainted(page, painted);
-  expect(await spanLooks(page), "class and color of each painted letter").toEqual(
-    expectedLooks(painted, scheme),
-  );
-}
 
 async function openIn(page: Page, scheme: Scheme, size?: { width: number; height: number }) {
   if (size) await page.setViewportSize(size);
@@ -558,12 +520,7 @@ test("TC-080 — en el árbol accesible, el texto escrito está una sola vez, en
   // Without the letters painted this would say nothing about the layer.
   await expectPainted(page, "CV_CVCV_N");
 
-  await expect(page.locator("body")).toMatchAriaSnapshot(`
-    - textbox "Escribe una palabra o frase": ${text}
-  `);
-  const snapshot = await page.locator("body").ariaSnapshot();
-  expect(snapshot.split(text).length - 1, `times the text is read:\n${snapshot}`).toBe(1);
-  expect(snapshot).not.toMatch(/rojo|azul|naranja|morado|color|red|blue|orange|purple/i);
+  await expectReadOnce(page, text);
 });
 
 for (const { scheme, mode } of SCHEMES) {
@@ -1555,6 +1512,123 @@ test("TC-084 — borde: borrar el final de 8 líneas con el campo desplazado: la
   await expectSameScroll(app, "after emptying");
   await expectPainted(page, "");
   await expectState(app, "", "0/0/0/0", 0);
+});
+
+// ---------------------------------------------------------------------------
+// P-6: the mode of the phone changes with the app open (TC-078, CA-28)
+// ---------------------------------------------------------------------------
+
+for (const { from, to, how, start, end } of [
+  // The cursor in the middle of "Hola": at the end, a lost cursor would not show.
+  { from: "light", to: "dark", how: "de claro a oscuro y volver", start: 3, end: 3 },
+  { from: "dark", to: "light", how: "de oscuro a claro y volver, con texto seleccionado", start: 1, end: 5 },
+] as const) {
+  test(`TC-078 — con "¡Hola, 2026! 😀", cambiar ${how} sin recargar: letras, números, bordes, imágenes y cursor toman los colores del modo; texto, cursor y conteos iguales (CA-28)`, async ({
+    page,
+  }) => {
+    const app = await openIn(page, from);
+    await paste(app, MIXED_PHRASE);
+    await select(app, start, end);
+    await markDocument(page);
+    await expectState(app, MIXED_PHRASE, "2/2/4/4");
+    expect(await selectionOf(app.field), "cursor before").toEqual([start, end]);
+    await expectPainted(page, MIXED_PAINTED);
+    await expectModeLooks(page, MIXED_PAINTED, from);
+
+    await changeMode(app, to, `from ${from} to ${to}`);
+    await changeMode(app, from, `back to ${from}`);
+  });
+}
+
+test("TC-078 — borde: lo que se escribe después del cambio de modo, y lo que ya estaba, tienen los colores del modo nuevo", async ({
+  page,
+}) => {
+  const app = await openIn(page, "light");
+  await type(app, "ca 1");
+  await markDocument(page);
+  await changeMode(app, "dark", "from light to dark");
+
+  await type(app, "a!");
+
+  await expectState(app, "ca 1a!", "2/1/1/1", 6);
+  await expectPainted(page, "CV_NVO");
+  await expectModeLooks(page, "CV_NVO", "dark");
+
+  // And a letter deleted in the other mode leaves the rest as they must be.
+  await changeMode(app, "light", "back to light");
+  await app.field.press("Backspace");
+
+  await expectState(app, "ca 1a", "2/1/1/0", 5);
+  await expectPainted(page, "CV_NV");
+  await expectModeLooks(page, "CV_NV", "light");
+});
+
+test("TC-078 — borde: con el campo vacío, cambiar de modo cambia números, bordes, imágenes y cursor, y los 4 siguen en 0 (C-012)", async ({
+  page,
+}) => {
+  const app = await openIn(page, "light");
+  await markDocument(page);
+  await expectModeLooks(page, "", "light");
+
+  await changeMode(app, "dark", "from light to dark");
+  await changeMode(app, "light", "back to light");
+
+  await expectState(app, "", "0/0/0/0", 0);
+});
+
+// L-045: each thing that must change with the mode is left with its light color. In light
+// mode the check passes; in dark mode it has to fail.
+for (const { what, css } of [
+  {
+    what: "una vocal pintada",
+    css: `.char--vowel { color: ${COLORS.light.vowel} !important; }`,
+  },
+  {
+    what: "un número",
+    css: `[data-testid="count-consonant"] { color: ${COLORS.light.consonant} !important; }`,
+  },
+  {
+    what: "un borde",
+    css: `[data-testid="count-card-digit"] { border-bottom-color: ${COLORS.light.digit} !important; }`,
+  },
+  {
+    what: "una imagen",
+    css: `[data-testid="count-other"]::before { background-color: ${COLORS.light.other} !important; }`,
+  },
+  {
+    what: "el cursor",
+    css: `[data-testid="text-field"] { caret-color: ${TEXT_COLOR.light} !important; }`,
+  },
+]) {
+  test(`TC-078 — control de la herramienta: si ${what} se queda con el color claro, la prueba falla al pasar a oscuro`, async ({
+    page,
+  }) => {
+    const app = await openIn(page, "light");
+    await page.addStyleTag({ content: css });
+    await paste(app, MIXED_PHRASE);
+    await markDocument(page);
+    await expectModeLooks(page, MIXED_PAINTED, "light");
+
+    await expect(changeMode(app, "dark", "from light to dark")).rejects.toThrow(
+      /the colors of the screen are the ones of dark mode/,
+    );
+  });
+}
+
+// L-045: the mark must be lost with a reload, or "without reloading" proves nothing.
+test("TC-078 — control de la herramienta: si la página se recarga, la marca se pierde y la prueba falla", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await markDocument(page);
+  await expectSameDocument(page, "before the reload");
+
+  await page.reload();
+  await expect(app.field).toBeVisible();
+
+  await expect(expectSameDocument(page, "after the reload")).rejects.toThrow(
+    /the page was not loaded again/,
+  );
 });
 
 // L-045: if the measure passes with the layer a little behind the scroll, the tests of
