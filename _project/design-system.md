@@ -71,6 +71,7 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 | `--space-5` | 20 px | Reservado (en VS-001 era campo → fichas) |
 | `--space-6` | 24 px | Reservado |
 | `--size-group-image` | 44 px (con menos de 360 px de ancho: 32 px) | Ancho y alto de la imagen de cada grupo (`GroupImage`, VS-002) |
+| `--size-card-min-height` (VS-004) | 104 px | Alto mínimo de `CountCard` y de `Notice` (el aviso tapa una fila de fichas completa). Antes era la medida fija "Alto mínimo de la ficha"; pasa a token porque ahora la usan dos componentes |
 | `--radius-card` | 20 px | Esquinas de las fichas |
 | `--radius-input` | 14 px | Esquinas del campo |
 | `--radius-badge` | 12 px | Reservado (insignias; no se usan en VS-001) |
@@ -85,7 +86,6 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 
 | Medida | Valor | Dónde se usa |
 |---|---|---|
-| Alto mínimo de la ficha | 104 px | `CountCard` |
 | Anillo de foco | 3 px de grueso, separado 2 px del campo | `TextField` activo |
 | Separación número–nombre | 2 px | Dentro de `CountCard` |
 | Ancho máximo del contenido | 480 px | Columna de la pantalla |
@@ -99,13 +99,14 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 | `AppTitle` | `<h1 class="app-title">` en `index.html` · clase `.app-title` | — | Título "Contapp" arriba de la pantalla; es el encabezado principal (h1) |
 | `TextField` | `<label class="field-label" for="text-field">` + `<textarea class="field" rows="2">` con `autocomplete`, `autocorrect`, `autocapitalize` en `off` y `spellcheck="false"` · clases `.field-label`, `.field`, `.field:focus-visible` · el crecimiento de 2 a 5 líneas está en `src/main.ts` (`fitHeightToText`) | reposo · activo (`:focus-visible`) | Escribir o pegar el `text`. Etiqueta visible arriba. Empieza en **2 líneas** y crece con el texto **hasta 5**; si hay más líneas (saltos de línea), se desplaza por dentro. Corrector, sugerencias, autocompletar y mayúscula automática **apagados** |
 | `CountGrid` | `<dl class="counts">` · clase `.counts` | — | Agrupa las 4 fichas en **2 columnas × 2 filas**, en el orden fijo Vocales, Consonantes / Números, Otros. Es una lista de pares nombre–valor |
-| `CountCard` | `<div class="count"><dt>Nombre</dt><dd>número</dd></div>` · clases `.count`, `.count dt`, `.count dd` | una por `characterGroup` (fila siguiente) | Una ficha por grupo: número arriba (48 px) y nombre debajo (en `--color-text`, 20 px), centrados; fondo `--color-surface`, borde punteado de 2 px, esquinas de 20 px, alto mínimo 104 px. No se toca. Desde VS-002, el número y el borde van en el color de su grupo (antes `--color-primary` y `--color-border`) |
+| `CountCard` | `<div class="count"><dt>Nombre</dt><dd>número</dd></div>` · clases `.count`, `.count dt`, `.count dd` | una por `characterGroup` (fila siguiente) | Una ficha por grupo: número arriba (48 px) y nombre debajo (en `--color-text`, 20 px), centrados; fondo `--color-surface`, borde punteado de 2 px, esquinas de 20 px, alto mínimo `--size-card-min-height` (104 px, token desde VS-004). No se toca. Desde VS-002, el número y el borde van en el color de su grupo (antes `--color-primary` y `--color-border`) |
 | `CountCard` — variante por grupo (VS-002) | Clase extra en cada ficha: `count--vowel`, `count--consonant`, `count--digit`, `count--other`. Cada una define `--group-color` y `--group-image` | vowel · consonant · digit · other | Imagen, número y borde punteado en `--group-color`; nombre en `--color-text`; relleno `--space-2` (con menos de 360 px: `--space-2 --space-1`); el número sigue arriba y el nombre abajo (D-010) |
 | `TextField` — con letras pintadas (VS-003) | El mismo campo. Cada carácter que se cuenta va en el token de su grupo (en la maqueta, clases `char--vowel`, `char--consonant`, `char--digit` y `char--other`). Los emojis (todo lo que el iPhone dibuja como emoji, también 1️⃣) no llevan clase y conservan sus colores (aprobado, 2026-11-29). Espacios, tabulaciones y saltos de línea: nada. `caret-color: var(--color-text)` (aprobado, 2026-11-29). La técnica para pintar dentro del campo la elige el planner | reposo · activo · desplazado por dentro · letra a medio componer (en `--color-text`) | Siempre que hay texto. **Solo cambia el color**: peso, tamaño, alto de línea, espacios, fondo, alto del campo y forma de partir las líneas quedan iguales (F-004 §5.6). Maqueta: `_project/design/F-004/mockup.html` |
+| `Notice` — aviso para el niño (VS-004) | `<p class="notice">` con `role="status"` y `aria-atomic="true"`, fuera de la `<dl>` de las fichas · clase `.notice` · posición absoluta encima de las fichas, a `--space-3` del campo (no ocupa alto). Fondo `--color-bg`, borde **lleno** de `--border-width-input` en `--color-primary`, esquinas `--radius-card`, relleno `--space-2 --space-3`, alto mínimo `--size-card-min-height`, letra `--font-size-group` / `--font-weight-group` en `--color-text`, centrada. Sin sombra ni animación | — (una sola: debajo del campo, encima de la 1.ª fila de fichas, elegida por el usuario el 2026-11-30) | Solo cuando entra una letra de otro idioma (F-006). Se ve A-002 segundos y se va solo; sin botón, no se enfoca, tocarlo no hace nada. Un solo aviso a la vez. Maqueta: `_project/design/F-006/mockup-a.html` |
 | `GroupImage` (VS-002) | `.count dd::before`: cuadro de `--size-group-image` con `background-color: currentColor` y la imagen SVG del grupo como máscara (`mask` y `-webkit-mask`, `center / contain no-repeat`), escrita en `src/styles.css` como `url("data:image/svg+xml,…")`. El `dd` pasa a `display: flex`, centrado, con separación `--space-2` (con menos de 360 px, `--space-1`) | una por grupo: boca que canta (`vowel`), ficha de rompecabezas (`consonant`), mano que cuenta (`digit`), carita feliz (`other`). Dibujo exacto en `_project/design/F-002/mockup-b.html` (`--img-*`); ver F-002 §5.1 | Imagen del grupo a la izquierda del número, en su misma fila. No agrega texto, no se toca y no pide nada a internet |
 
 - Un componente vive en un solo lugar del código y las pantallas lo reutilizan.
-- Componentes que llegan después, sin diseño todavía: botón "borrar todo" (VS-005) y aviso para el niño (VS-004).
+- Componentes que llegan después, sin diseño todavía: botón "borrar todo" (VS-005). El aviso para el niño (VS-004) ya tiene diseño aprobado: `Notice`, arriba.
 - **Regla para botones (VS-002; el primero llega en VS-005):**
   - Zona táctil de **al menos 56 × 56 px**, más que el mínimo de 44 px, porque lo usan dedos de niño y un adulto apurado.
   - Texto de 20 px y peso 700 (`--font-size-group`, `--font-weight-group`).
@@ -120,6 +121,7 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 ## 6. Valores del dominio
 - **Conteo (`count`):** entero de 0 a 100. Se muestra con cifras simples, sin separadores, sin ceros a la izquierda ni unidad ("0", "4", "35", "100"). El **0 se muestra siempre como "0"**, nunca como un espacio vacío ni un guion.
 - **Sin estados de alerta:** no hay colores ni avisos por llegar a 100 (D-007) ni por una letra de otro idioma (D-005, hasta VS-004). Un rechazo no se ve: el texto y los conteos quedan igual.
+- **Desde VS-004, un solo estado de alerta: la letra de otro idioma (D-006, F-006).** Se borra todo, los 4 conteos muestran "0" y aparece `Notice` durante A-002 segundos. Los conteos no cambian de color ni de forma: el aviso es solo el mensaje. Todo lo demás que se rechaza (el carácter 101, ٣, invisibles, tildes sueltas) sigue **sin verse**, como dice el punto anterior.
 - **Texto (`text`):** se escribe o pega en `TextField`, hasta 100 caracteres (A-001). El teclado es el de texto normal. La tecla de salto de línea agrega un salto de línea, que ocupa lugar y no se cuenta.
 - La app no muestra dinero, fechas ni horas.
 
@@ -133,6 +135,7 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 - **Nombres fijos:** "Vocales", "Consonantes", "Números", "Otros". Van siempre en plural, con mayúscula inicial y la tilde de "Números", aunque el conteo sea 1.
 - **Botones:** todavía no hay ninguno. Cuando llegue el de VS-005, su verbo se fija aquí y se usa igual en toda la app.
 - **Mensajes de error:** no hay en VS-001. Los mensajes para el niño (VS-004) serán cortos, amables y en positivo, diciendo qué hacer ("vuelve a escribir…"), nunca culpando.
+- **Mensaje para el niño (VS-004):** `¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊` (F-006 §5.4; elegido por el usuario el 2026-11-30). Forma de todo mensaje para el niño: primero qué pasó, después qué hacer, con un emoji amable al final; nunca "error", "mal" ni "incorrecto". Sin punto final después del emoji.
 - Nombre de la app en pantalla y en la pestaña del navegador: **"Contapp"** (D-010).
 
 ## 9. Accesibilidad
@@ -145,6 +148,7 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 - **Botones (VS-002):** zona táctil de al menos 56 × 56 px (regla de §5).
 - **Foco visible:** anillo de 3 px en `--color-focus` cuando el campo está activo.
 - **Lectores de pantalla:** cada ficha se lee como el par "Vocales, 4" (nombre y valor). En VS-001 los conteos no se anuncian solos con cada letra, porque leerlos en cada tecla sería ruidoso. Se revisará si alguien lo pide.
+- **Aviso para el niño (`Notice`, VS-004):** letra en `--color-text` sobre `--color-bg` (16,7:1 / 15,4:1). Vive en una región de anuncio amable (`role="status"`) que siempre está en la página y vacía sin aviso; al aparecer, el lector dice el texto visible una vez, también el emoji (elección del usuario, 2026-11-30). El foco se queda en el campo; el aviso no se enfoca. Sin animación, así que "Reducir movimiento" no tiene nada que apagar.
 - **Acercar la pantalla:** no se bloquea el zoom del navegador.
 - **Idioma de la página:** español de Colombia (`es-CO`).
 
@@ -158,3 +162,6 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 | 2026-11-29 | **[VS-003, pendiente de aprobación]** Excepción del principio 4 para las letras del campo (§1, §9); contraste recalculado de las letras pintadas, cursor y letra a medio componer en `--color-text` (§2); Andika tampoco entra en VS-003 (§3); variante "con letras pintadas" de `TextField` (§5). Sin tokens nuevos | Diseño de F-004 (VS-003). Lo aprueba el usuario junto con F-004 §5 |
 | 2026-11-29 | Aprobado por el usuario: cursor en `--color-text`, resaltado de la selección del iPhone y emojis (también 1️⃣, ©/®/™ con selector) con sus colores (§2, §5, §9). Siguen pendientes la aprobación del diseño de F-004 y la decisión del Manager sobre el principio 4 | Respuestas del usuario a las preguntas 1 a 3 del designer (VS-003) |
 | 2026-11-29 | Se quitan las marcas "[VS-003, pendiente]": excepción del principio 4 solo para las letras del campo (D-027), letras pintadas con su contraste (§2), variante de `TextField` (§5) y accesibilidad (§9) | Aprobación del diseño de F-004 por el usuario (2026-11-29) |
+| 2026-11-30 | **[VS-004, pendiente de aprobación]** Token `--size-card-min-height` (104 px, sale de las medidas fijas) (§4); componente `Notice`, "aviso para el niño", con opciones A y B de lugar (§5); primer estado de alerta, solo por letra de otro idioma (§6); texto del mensaje y forma de los mensajes para el niño (§8); accesibilidad del aviso (§9). Sin colores nuevos | Diseño de F-006 (VS-004). Lo aprueba el usuario junto con F-006 §5 (texto, lugar y emoji) |
+| 2026-11-30 | **[VS-004, pendiente de aprobación]** Se deja solo lo elegido: `Notice` debajo del campo, encima de la 1.ª fila (§5; la opción B queda descartada); mensaje variante 1 (§8); VoiceOver lee el emoji (§9) | Respuestas del usuario a las preguntas 1 a 3 del designer (VS-004) |
+| 2026-11-30 | Se quitan las marcas "[VS-004, pendiente]" de §4, §5, §6, §8 y §9: token `--size-card-min-height` (la medida fija "Alto mínimo de la ficha" sale de la lista de §4 y `CountCard` usa el token), componente `Notice`, estado de alerta por letra de otro idioma, mensaje para el niño y accesibilidad del aviso | Aprobación del alcance y del diseño de VS-004 (F-006) por el usuario (2026-11-30) |

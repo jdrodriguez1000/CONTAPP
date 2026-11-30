@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta F-006 — Aviso para el niño (opción B) — Contapp (VS-004)</title>
+<style>
+/* =========================================================
+   1) PÁGINA DE LA MAQUETA (encabezado, marcos, barras de Safari). NO es parte de la app.
+   Este archivo es igual a mockup-a.html; solo cambia OPTION = 'b' (el aviso va sobre la 2.ª fila).
+   ========================================================= */
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 64px;background:#E6E6EC;color:#1C1C22;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sheet{max-width:1160px;margin:0 auto 40px;background:#fff;border-radius:16px;padding:24px 32px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sheet .tag{display:inline-block;font-size:13px;font-weight:600;color:#4A4A55;background:#F0F0F5;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.sheet h1{margin:0 0 4px;font-size:30px}
+.sheet h2{margin:20px 0 6px;font-size:20px}
+.sheet p{margin:6px 0}
+.sheet ul{margin:4px 0;padding-left:20px}
+.sheet code{font-size:13px;background:#F3F3F7;border-radius:4px;padding:0 4px}
+.sheet table{border-collapse:collapse;font-size:14px;margin:8px 0}
+.sheet th,.sheet td{border:1px solid #D8D8E0;padding:4px 8px;text-align:left;vertical-align:top}
+.warn{background:#FFF6DB;border-left:4px solid #C99A00;padding:8px 12px;border-radius:6px;margin:10px 0}
+.state{max-width:1160px;margin:0 auto 48px}
+.state>h2{font-size:22px;margin:0 0 4px}
+.state>p{margin:0 0 16px;color:#3A3A44;max-width:1000px}
+.pair{display:flex;flex-wrap:wrap;gap:32px 28px;justify-content:center;align-items:flex-start}
+figure{margin:0}
+figcaption{text-align:center;font-weight:600;margin-top:10px;max-width:410px;font-size:15px}
+figcaption small{display:block;font-weight:400;color:#55555F}
+.mock-btn{font:600 15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:2px solid #333;background:#fff;cursor:pointer}
+.phone{box-sizing:content-box;width:390px;height:844px;border:10px solid #121214;border-radius:58px;overflow:hidden;position:relative}
+.phone.is-narrow{width:320px;height:568px;border-radius:36px}
+.safari{position:absolute;left:0;right:0;bottom:0;height:370px;display:flex;flex-direction:column;font:500 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;z-index:5}
+.safari .url{height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;border-top:1px solid}
+.safari .acc{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:17px}
+.safari .acc b{color:#0A7AFF;text-decoration:underline}
+.safari .kb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 24px}
+.theme-light .safari .url{background:#FFFFFF;color:#333;border-color:#D0D0D5}
+.theme-light .safari .acc{background:#F4F4F6;color:#888}
+.theme-light .safari .kb{background:#D1D4DB;color:#2A2A30}
+.theme-dark .safari .url{background:#1C1C1E;color:#DDD;border-color:#38383A}
+.theme-dark .safari .acc{background:#2C2C2E;color:#AAA}
+.theme-dark .safari .kb{background:#3A3A3C;color:#E5E5EA}
+.safari small{font-size:12px;opacity:.85}
+.screen{position:relative;height:100%;overflow:hidden;background:var(--color-bg);color:var(--color-text);font-family:var(--font-family-base)}
+.status{height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-weight:600;font-size:16px}
+.is-narrow .status{height:20px;padding:0 12px;font-size:12px}
+.home{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--color-text);opacity:.85}
+.caret{display:inline-block;width:0;height:1.15em;vertical-align:-0.2em;border-left:2px solid var(--color-text);margin-right:-2px;animation:blink 1.06s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret{animation:none}}
+.timeline{font:14px/1.4 system-ui,sans-serif;background:#fff;border-radius:12px;padding:16px;max-width:900px;margin:0 auto 16px}
+.timeline .bar{position:relative;height:34px;background:#F0F0F5;border-radius:8px;margin:6px 0 2px}
+.timeline .bar span{position:absolute;top:0;bottom:0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:#fff}
+.timeline .ticks{display:flex;justify-content:space-between;color:#55555F;font-size:12px}
+.variants{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;padding:16px;border-radius:16px;background:var(--color-bg);margin:8px 0}
+.variants .v{display:flex;flex-direction:column;gap:6px}
+.variants .v .notice{position:static}
+.variants .v .note{font:13px/1.4 system-ui,sans-serif;color:var(--color-text-muted)}
+.variants .w390{width:358px}
+.variants .w320{width:288px}
+.demo-wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start}
+.demo-panel{max-width:420px;background:#fff;border-radius:12px;padding:16px;font-size:15px}
+.demo-panel label{display:block;margin:4px 0}
+.demo-panel .clock{font-weight:700;font-size:18px;margin:8px 0}
+.demo textarea.field{resize:none}
+
+/* =========================================================
+   2) TOKENS — copia de _project/design-system.md (§2 a §4). NUEVO VS-004: --size-card-min-height.
+   ========================================================= */
+:root{
+  --font-family-base:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-size-title:28px;   --font-weight-title:800;
+  --font-size-label:18px;   --font-weight-label:600;
+  --font-size-input:24px;   --font-weight-input:600;
+  --font-size-group:20px;   --font-weight-group:700;
+  --font-size-count:48px;   --font-weight-count:800;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px;
+  --radius-card:20px; --radius-input:14px; --radius-badge:12px;
+  --border-width-input:2px;
+  --size-group-image:44px;
+  --size-card-min-height:104px;   /* NUEVO VS-004 */
+  --img-vowel:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill-rule='evenodd' d='M5 31a14 12 0 1 0 28 0a14 12 0 1 0-28 0zM10.5 32a8.5 6.5 0 1 0 17 0a8.5 6.5 0 1 0-17 0zM14 35a5 2.8 0 1 0 10 0a5 2.8 0 1 0-10 0z'/><ellipse cx='37' cy='18' rx='4.6' ry='3.6' transform='rotate(-20 37 18)'/><path d='M39.6 17V4h2v13zM41.6 4l6 2.5v5l-6-2.5z'/></svg>");
+  --img-consonant:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path stroke='black' stroke-width='2' stroke-linejoin='round' d='M8 13h9a5 5 0 0 1 10 0h9v9a5 5 0 0 1 0 10v9H8z'/></svg>");
+  --img-digit:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect x='10' y='24' width='28' height='19' rx='8'/><path fill='none' stroke='black' stroke-width='5.5' stroke-linecap='round' d='M15 27V11M23.5 27V7M32 27V10M36.5 26v-5M11 33l-4-5'/></svg>");
+  --img-other:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill-rule='evenodd' d='M6 24a18 18 0 1 0 36 0a18 18 0 1 0-36 0zM14.5 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM27.5 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM15 27h18a9 9 0 0 1-18 0z'/></svg>");
+}
+.is-narrow, .w320{ --font-size-group:18px; --font-size-count:44px; --size-group-image:32px; }
+.theme-light{
+  color-scheme:light;
+  --color-bg:#FFFFFF; --color-surface:#EEF5EE; --color-text:#112211; --color-text-muted:#445544;
+  --color-primary:#1F6B33; --color-on-primary:#FFFFFF; --color-border:#BBCCBB;
+  --color-input-bg:#FFFFFF; --color-input-border:#556655; --color-focus:#1F6B33;
+  --color-vowel:#C62828; --color-consonant:#1565C0; --color-digit:#A84B00; --color-other:#7B1FA2;
+}
+.theme-dark{
+  color-scheme:dark;
+  --color-bg:#142017; --color-surface:#1C2E20; --color-text:#F5F5EE; --color-text-muted:#AABBAA;
+  --color-primary:#FFDD55; --color-on-primary:#142017; --color-border:#3B5540;
+  --color-input-bg:#1C2E20; --color-input-border:#88AA88; --color-focus:#FFDD55;
+  --color-vowel:#FF7B72; --color-consonant:#82B1FF; --color-digit:#FFB74D; --color-other:#CE93D8;
+}
+
+/* =========================================================
+   3) PANTALLA (usa solo tokens)
+   ========================================================= */
+.app{max-width:480px;margin:0 auto;padding:var(--space-2) var(--space-4) 0}
+.app-title{margin:0 0 var(--space-2);font-size:var(--font-size-title);line-height:1.2;font-weight:var(--font-weight-title);color:var(--color-primary)}
+.field-label{display:block;margin:0 0 var(--space-2);font-size:var(--font-size-label);font-weight:var(--font-weight-label);line-height:1.3;color:var(--color-text-muted)}
+.field-box{position:relative}
+.field{display:block;width:100%;margin:0;font-family:inherit;font-size:var(--font-size-input);font-weight:var(--font-weight-input);line-height:1.3;
+  padding:var(--space-2) var(--space-3);
+  min-height:calc(2 * 1.3em + 2 * var(--space-2) + 2 * var(--border-width-input));
+  max-height:calc(5 * 1.3em + 2 * var(--space-2) + 2 * var(--border-width-input));
+  overflow-y:auto;white-space:pre-wrap;overflow-wrap:break-word;
+  color:var(--color-text);caret-color:var(--color-text);
+  background:var(--color-input-bg);border:var(--border-width-input) solid var(--color-input-border);border-radius:var(--radius-input)}
+.field.is-focus,.field:focus{border-color:var(--color-focus);outline:3px solid var(--color-focus);outline-offset:2px}
+.char--vowel{color:var(--color-vowel)}
+.char--consonant{color:var(--color-consonant)}
+.char--digit{color:var(--color-digit)}
+.char--other{color:var(--color-other)}
+/* NUEVO VS-004 — Notice (ver comentario completo en mockup-a.html) */
+.notice{position:absolute;left:0;right:0;top:calc(100% + var(--space-3));z-index:1;
+  display:flex;align-items:center;justify-content:center;
+  min-height:var(--size-card-min-height);margin:0;padding:var(--space-2) var(--space-3);
+  background:var(--color-bg);border:var(--border-width-input) solid var(--color-primary);border-radius:var(--radius-card);
+  color:var(--color-text);font-size:var(--font-size-group);font-weight:var(--font-weight-group);line-height:1.3;
+  text-align:center;overflow-wrap:break-word}
+.opt-b .notice{top:calc(100% + var(--space-3) + var(--size-card-min-height) + var(--space-3))}
+.notice:empty{display:none}
+.counts{margin:var(--space-3) 0 0;display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+.count--vowel{--group-color:var(--color-vowel);--group-image:var(--img-vowel)}
+.count--consonant{--group-color:var(--color-consonant);--group-image:var(--img-consonant)}
+.count--digit{--group-color:var(--color-digit);--group-image:var(--img-digit)}
+.count--other{--group-color:var(--color-other);--group-image:var(--img-other)}
+.count{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;min-height:var(--size-card-min-height);padding:var(--space-2);background:var(--color-surface);border:var(--border-width-input) dashed var(--group-color);border-radius:var(--radius-card)}
+.is-narrow .count{padding:var(--space-2) var(--space-1)}
+.count dt{font-size:var(--font-size-group);font-weight:var(--font-weight-group);line-height:1.3;margin-top:2px}
+.count dd{margin:0;display:flex;align-items:center;justify-content:center;gap:var(--space-2);font-size:var(--font-size-count);font-weight:var(--font-weight-count);line-height:1.1;color:var(--group-color);font-variant-numeric:tabular-nums}
+.is-narrow .count dd{gap:var(--space-1)}
+.count dd::before{content:"";flex:none;width:var(--size-group-image);height:var(--size-group-image);background-color:currentColor;-webkit-mask:var(--group-image) center/contain no-repeat;mask:var(--group-image) center/contain no-repeat}
+</style>
+</head>
+<body>
+
+<header class="sheet">
+  <span class="tag" id="tag">VS-004 · F-006 · Opción B DESCARTADA por el usuario (2026-11-30) · Solo registro: NO se construye</span>
+  <h1 id="h1">Aviso para el niño</h1>
+  <p id="intro"></p>
+  <h2>El mensaje (recomendado: variante 1, tu frase tal cual)</h2>
+  <p style="font-size:20px;font-weight:700">¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊</p>
+  <ul>
+    <li><strong>Cuánto dura:</strong> 5 segundos (A-002) y se va solo. <strong>No tiene botón.</strong> Tocarlo no hace nada.</li>
+    <li><strong>Qué pasa a la vez:</strong> se borra todo, las 4 fichas quedan en 0, el teclado <strong>sigue abierto</strong> y el cursor queda en el campo vacío.</li>
+    <li><strong>Si el niño sigue escribiendo:</strong> sus letras entran, se pintan y se cuentan. El aviso se queda hasta cumplir sus 5 s.</li>
+    <li><strong>Si llega otra letra de otro idioma:</strong> se borra de nuevo, un solo aviso, y sus 5 s empiezan otra vez.</li>
+    <li><strong>Sin animación ni sonido.</strong></li>
+  </ul>
+  <div class="warn"><strong>Diferencia con la opción A:</strong> aquí el aviso tapa <strong>Números y Otros</strong> (la fila de abajo), no Vocales y Consonantes. Queda más lejos del campo y a ≈ 23 px del borde de las barras de Safari con el teclado abierto: si el campo crece a 3 líneas o más con el aviso a la vista, el aviso queda detrás del teclado. Colores, texto y tiempos son los mismos que en A.</div>
+</header>
+
+<section class="state"><h2>0. Variantes del texto (las mismas de la opción A)</h2>
+  <p>Al ancho real del aviso: 358 px (390) y 288 px (320).</p>
+  <div class="variants theme-light" id="var-light"></div>
+  <div class="variants theme-dark" id="var-dark"></div>
+</section>
+
+<section class="state"><h2>1. Antes — "casa" escrita, teclado abierto, sin aviso (como hoy)</h2>
+  <p>El niño va a escribir una "ç".</p>
+  <div class="pair" id="s1"></div></section>
+
+<section class="state"><h2>2. Aviso a la vista, teclado abierto (CA-35, CA-41)</h2>
+  <p>Campo vacío, activo y con el cursor; fichas en 0.</p>
+  <div class="pair" id="s2"></div></section>
+
+<section class="state"><h2>3. Aviso a la vista, teclado cerrado — 390 y 320 px</h2>
+  <p>A 320 px el mensaje se ve completo, sin desplazamiento a los lados.</p>
+  <div class="pair" id="s3"></div></section>
+
+<section class="state"><h2>4. Aviso a la vista mientras el niño sigue escribiendo — "sol" (CA-40)</h2>
+  <p id="s4p"></p>
+  <div class="pair" id="s4"></div></section>
+
+<section class="state"><h2>5. Llega otra letra de otro idioma con el aviso a la vista (CA-40)</h2>
+  <p>Un solo aviso, en el mismo sitio; sus 5 segundos empiezan de nuevo.</p>
+  <div class="timeline">
+    <div><strong>Línea de tiempo</strong> (cada marca = 1 s)</div>
+    <div class="bar"><span style="left:0;width:37.5%;background:#1F6B33">1.er "ç": aviso (0 s a 3 s)</span><span style="left:37.5%;width:62.5%;background:#0F4F22">2.º "ç" a los 3 s: el tiempo vuelve a empezar → se va a los 8 s</span></div>
+    <div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8 s</span></div>
+  </div>
+  <div class="pair" id="s5"></div></section>
+
+<section class="state"><h2>6. Después de que se va (CA-39)</h2>
+  <p>La pantalla queda exactamente igual que la app vacía.</p>
+  <div class="pair" id="s6"></div></section>
+
+<section class="state"><h2>7. Pruébalo: escribe aquí</h2>
+  <p>Escribe "casa" y luego una letra de otro idioma (ç, à, ö, ß, α…) o pega "façade". En la maqueta las letras del campo no se pintan; en la app sí.</p>
+  <div class="demo-wrap">
+    <div id="demo"></div>
+    <div class="demo-panel">
+      <div><button class="mock-btn" type="button" id="demo-mode">Cambiar a modo oscuro</button></div>
+      <p style="margin:12px 0 4px"><strong>Texto del aviso:</strong></p>
+      <label><input type="radio" name="variant" value="1" checked> Variante 1 (recomendada)</label>
+      <label><input type="radio" name="variant" value="2"> Variante 2</label>
+      <label><input type="radio" name="variant" value="3"> Variante 3 (dice cuál letra)</label>
+      <div class="clock" id="clock">Sin aviso</div>
+      <p style="color:#55555F;font-size:13px">Este contador es solo de la maqueta; en la app no se muestra.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+const OPTION = 'b';   /* 'a' = sobre la 1.ª fila de fichas (recomendada) · 'b' = sobre la 2.ª fila */
+document.body.classList.add('opt-' + OPTION);
+
+const VARIANTS = {
+  1: '¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊',
+  2: '¡Uy! Esa letra es de otro idioma. Vuelve a escribir tu palabra 😊',
+  3: (l) => '¡Uy! La “' + l + '” es de otro idioma. Escribe tu palabra otra vez 😊'
+};
+const NOTES = {
+  1: 'Recomendada. Tu frase tal cual: primero qué pasó, luego qué hacer, en positivo.',
+  2: 'Igual, con el verbo de design-system §8 ("vuelve a escribir…"). Dice lo mismo.',
+  3: 'Dice cuál letra fue. Más didáctica, pero el texto cambia con cada letra (ver F-006 §5.4).'
+};
+const TEXT = VARIANTS[1];
+const OPT_TEXT = {
+  a: {
+    h1: 'Aviso para el niño — opción A: debajo del campo (recomendada)',
+    intro: 'El mensaje aparece <strong>justo debajo del campo, encima de la primera fila de fichas</strong> (Vocales y Consonantes), durante 5 segundos.',
+    s4: 'Las fichas de Vocales y Consonantes quedan debajo del aviso hasta que se va.'
+  },
+  b: {
+    h1: 'Aviso para el niño — opción B: sobre la segunda fila de fichas',
+    intro: 'Cuando el niño escribe o pega una letra de otro idioma, se borra todo y aparece este mensaje <strong>encima de la segunda fila de fichas</strong> (Números y Otros), durante 5 segundos. Deja a la vista el campo y las fichas de Vocales y Consonantes. Queda más lejos del campo y más cerca del teclado.',
+    s4: 'Las letras entran y se pintan en el campo, y se ven Vocales (1) y Consonantes (2). Quedan debajo del aviso Números y Otros. <strong>Riesgo:</strong> si el campo crece a 3 líneas o más con el aviso a la vista, el aviso baja y queda detrás del teclado.'
+  }
+};
+document.getElementById('h1').textContent = OPT_TEXT[OPTION].h1;
+document.getElementById('intro').innerHTML = OPT_TEXT[OPTION].intro;
+document.getElementById('s4p').innerHTML = OPT_TEXT[OPTION].s4;
+
+/* ---------- SOLO MAQUETA: reglas simplificadas para dibujar. En la app manda src/counting.ts ---------- */
+const seg = (window.Intl && Intl.Segmenter) ? new Intl.Segmenter('es', {granularity:'grapheme'}) : null;
+const graphemes = s => seg ? Array.from(seg.segment(s), x => x.segment) : Array.from(s);
+function groupOf(g){
+  const n = g.normalize('NFC');
+  if (/^\s+$/u.test(n)) return null;
+  if (/\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣|️/u.test(n)) return 'emoji';
+  if (/^[aeiouáéíóúü]$/iu.test(n)) return 'vowel';
+  if (/^[bcdfghjklmnñpqrstvwxyz]$/iu.test(n)) return 'consonant';
+  if (/^[0-9]$/.test(n)) return 'digit';
+  return 'other';
+}
+function firstForeign(text){
+  for (const g of graphemes(text)) { const n = g.normalize('NFC'); if (/\p{L}/u.test(n) && !/^[a-zñáéíóúü]$/iu.test(n)) return n; }
+  return null;
+}
+function counts(text){
+  const c = {vowel:0, consonant:0, digit:0, other:0};
+  for (const g of graphemes(text)) { const k = groupOf(g); if (k === 'emoji') c.other++; else if (k) c[k]++; }
+  return c;
+}
+function paint(el, text, o = {}){
+  el.textContent = '';
+  for (const g of graphemes(text)) {
+    const k = groupOf(g);
+    if (k && k !== 'emoji') { const s = document.createElement('span'); s.className = 'char--' + k; s.textContent = g; el.appendChild(s); }
+    else el.appendChild(document.createTextNode(g));
+  }
+  if (o.focus) { const c = document.createElement('span'); c.className = 'caret'; c.setAttribute('aria-hidden','true'); el.appendChild(c); }
+}
+const LABEL = 'Escribe una palabra o frase';
+function cardsHTML(c){
+  return `<dl class="counts"><div class="count count--vowel"><dt>Vocales</dt><dd>${c.vowel}</dd></div><div class="count count--consonant"><dt>Consonantes</dt><dd>${c.consonant}</dd></div><div class="count count--digit"><dt>Números</dt><dd>${c.digit}</dd></div><div class="count count--other"><dt>Otros</dt><dd>${c.other}</dd></div></dl>`;
+}
+function phone(o){
+  const fig = document.createElement('figure');
+  const narrow = !!o.narrow, kb = narrow ? null : o.kb;
+  const c = counts(o.text || '');
+  fig.innerHTML = `<div class="phone ${narrow ? 'is-narrow ' : ''}theme-${o.theme}"><div class="screen">
+    <div class="status" aria-hidden="true"><span>9:41</span><span>${narrow ? '100 %' : '●●● 100 %'}</span></div>
+    <main class="app"><h1 class="app-title">Contapp</h1>
+      <span class="field-label">${LABEL}</span>
+      <div class="field-box"><div class="field${o.focus ? ' is-focus' : ''}"></div><p class="notice" role="status" aria-atomic="true">${o.notice ? TEXT : ''}</p></div>
+      ${cardsHTML(c)}
+    </main>
+    ${kb ? `<div class="safari" aria-hidden="true"><div class="url">contapp-tawny.vercel.app</div><div class="acc"><span>⌃ ⌄</span><b>Listo</b></div><div class="kb">Teclado de letras del iPhone (302 px)<small>sigue abierto al aparecer el aviso</small></div></div>` : '<div class="home" aria-hidden="true"></div>'}
+  </div></div><figcaption>${o.caption || ''}</figcaption>`;
+  paint(fig.querySelector('.field'), o.text || '', o);
+  return fig;
+}
+function row(id, base, variants){
+  const host = document.getElementById(id);
+  for (const v of variants) host.appendChild(phone(Object.assign({}, base, v)));
+}
+for (const t of ['light','dark']) {
+  const host = document.getElementById('var-' + t);
+  for (const k of [1,2,3]) {
+    const txt = typeof VARIANTS[k] === 'function' ? VARIANTS[k]('ç') : VARIANTS[k];
+    for (const w of ['w390','w320']) {
+      const d = document.createElement('div'); d.className = 'v';
+      d.innerHTML = `<p class="notice ${w}"></p><div class="note"><strong>Variante ${k}</strong> · ${w === 'w390' ? '390 px' : '320 px'} · ${graphemes(txt).length} caracteres<br>${NOTES[k]}</div>`;
+      d.querySelector('.notice').textContent = txt;
+      host.appendChild(d);
+    }
+  }
+}
+row('s1', {text:'casa', focus:true, kb:true}, [
+  {theme:'light', caption:'390 · claro · ANTES, sin aviso'},
+  {theme:'dark',  caption:'390 · oscuro · ANTES, sin aviso'}
+]);
+row('s2', {text:'', focus:true, kb:true, notice:true}, [
+  {theme:'light', caption:'390 · claro · aviso con el teclado abierto'},
+  {theme:'dark',  caption:'390 · oscuro · aviso con el teclado abierto'}
+]);
+row('s3', {text:'', notice:true}, [
+  {theme:'light', caption:'390 · claro · teclado cerrado'},
+  {theme:'dark',  caption:'390 · oscuro · teclado cerrado'},
+  {theme:'light', narrow:true, caption:'320 · claro'},
+  {theme:'dark',  narrow:true, caption:'320 · oscuro'}
+]);
+row('s4', {text:'sol', focus:true, kb:true, notice:true}, [
+  {theme:'light', caption:'390 · claro · "sol" con el aviso a la vista<small>1 / 2 / 0 / 0</small>'},
+  {theme:'dark',  caption:'390 · oscuro · "sol" con el aviso a la vista'},
+  {theme:'light', text:'el sol sale y la luna se va a dormir', caption:'390 · claro · RIESGO: campo de 2 líneas llenas<small>con 3 líneas el aviso queda detrás del teclado</small>'}
+]);
+row('s5', {text:'', focus:true, kb:true, notice:true}, [
+  {theme:'light', caption:'390 · claro · después de la 2.ª "ç"'},
+  {theme:'dark',  caption:'390 · oscuro · después de la 2.ª "ç"'}
+]);
+row('s6', {}, [
+  {theme:'light', text:'', caption:'390 · claro · app vacía de siempre'},
+  {theme:'light', text:'', caption:'390 · claro · DESPUÉS del aviso: idéntica'},
+  {theme:'light', narrow:true, text:'', caption:'320 · claro · DESPUÉS: idéntica'}
+]);
+const DURATION_MS = 5000;   /* A-002 */
+(function demo(){
+  const host = document.getElementById('demo');
+  host.innerHTML = `<div class="phone theme-light demo"><div class="screen">
+    <div class="status" aria-hidden="true"><span>9:41</span><span>●●● 100 %</span></div>
+    <main class="app"><h1 class="app-title">Contapp</h1>
+      <label class="field-label" for="demo-field">${LABEL}</label>
+      <div class="field-box"><textarea class="field" id="demo-field" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><p class="notice" role="status" aria-atomic="true"></p></div>
+      <div id="demo-cards">${cardsHTML(counts(''))}</div>
+    </main><div class="home" aria-hidden="true"></div></div></div>`;
+  const ph = host.querySelector('.phone'), field = host.querySelector('textarea'), notice = host.querySelector('.notice');
+  const cards = host.querySelector('#demo-cards'), clock = document.getElementById('clock');
+  let until = 0, timer = null, tick = null;
+  const variant = () => document.querySelector('input[name=variant]:checked').value;
+  function show(letter){
+    const v = VARIANTS[variant()];
+    const txt = typeof v === 'function' ? v(letter) : v;
+    notice.textContent = '';
+    requestAnimationFrame(() => { notice.textContent = txt; });
+    until = Date.now() + DURATION_MS;
+    clearTimeout(timer); timer = setTimeout(hide, DURATION_MS);
+    clearInterval(tick); tick = setInterval(update, 100); update();
+  }
+  function hide(){ notice.textContent = ''; clearInterval(tick); clock.textContent = 'Sin aviso'; }
+  function update(){ const s = Math.max(0, (until - Date.now()) / 1000); clock.textContent = 'El aviso se va en ' + s.toFixed(1) + ' s'; }
+  field.addEventListener('input', () => {
+    const bad = firstForeign(field.value);
+    if (bad) { field.value = ''; show(bad); }
+    cards.innerHTML = cardsHTML(counts(field.value));
+  });
+  document.getElementById('demo-mode').addEventListener('click', (e) => {
+    const dark = ph.classList.toggle('theme-dark'); ph.classList.toggle('theme-light', !dark);
+    e.target.textContent = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  });
+})();
+</script>
+</body>
+</html>
