@@ -10,6 +10,11 @@ export type PaintClass =
   | "char--other"
   | "char--emoji";
 export type PaintedPiece = { text: string; paint: PaintClass | null };
+export type TextRange = { start: number; end: number };
+
+export function findPending(_acceptedText: string, _fieldText: string): TextRange | undefined {
+  return { start: 0, end: 0 };
+}
 
 export function isEmoji(character: string): boolean {
   return EMOJI.test(character);

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isEmoji, paintPieces } from "./coloredText";
+import { findPending, isEmoji, paintPieces } from "./coloredText";
 import { classifyCharacters } from "./counting";
 
 // Emojis and marks are built from their codes: an editor does not show them apart (L-002).
@@ -35,6 +35,30 @@ test.each([
   const pieces = paintPieces(text);
 
   expect(pieces).toEqual([{ text, paint }]);
+});
+
+test.each([
+  { name: "the same text", accepted: "casa", field: "casa", expected: undefined },
+  { name: "only a lost letter", accepted: "casa", field: "cas", expected: undefined },
+  { name: "only a lost letter in the middle", accepted: "casa", field: "caa", expected: undefined },
+  { name: "only a lost mark", accepted: `a${ACUTE}`, field: "a", expected: undefined },
+  { name: "a new letter", accepted: "ping", field: "pingu", expected: { start: 4, end: 5 } },
+  { name: "a new mark", accepted: "a", field: `a${ACUTE}`, expected: { start: 0, end: 2 } },
+])("P-4: findPending with $name", ({ accepted, field, expected }) => {
+  const pending = findPending(accepted, field);
+
+  expect(pending).toEqual(expected);
+});
+
+test("P-4: paintPieces leaves the pending part as one piece with no color", () => {
+  const pieces = paintPieces("la ni", { start: 3, end: 5 });
+
+  expect(pieces).toEqual([
+    { text: "l", paint: "char--consonant" },
+    { text: "a", paint: "char--vowel" },
+    { text: " ", paint: null },
+    { text: "ni", paint: null },
+  ]);
 });
 
 test.each([
