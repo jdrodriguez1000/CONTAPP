@@ -551,3 +551,46 @@ Ninguno.
 - Ninguna nueva.
 
 STATUS: DONE
+
+# Ronda 1 — Trabajo A, segundo ajuste — VS-003
+**Fecha:** 2026-11-30
+
+## Resumen
+Por decisión del usuario, BRK-U-1 y BRK-U-2 no se corrigen en VS-003 y quedan como deuda técnica. Marqué con `test.fixme` las 19 pruebas que estaban en rojo, sin borrar ninguna. `colored-text.spec.ts` da **0 en rojo, 153 en verde y 19 saltadas (fixme)**, de 172. **Esta sección reemplaza** las cifras del ajuste anterior (153/19 en rojo). Los dos defectos **siguen presentes** en la app: las pruebas saltadas no los comprueban.
+
+## Qué marqué
+Todos los bloques mezclaban rojas y verdes, así que no marqué ninguno entero. Cada prueba usa `test.fixme(condición, motivo)` con la lista exacta de casos y anchos. Cada marca tiene el comentario `Deuda técnica: BRK-U-1/BRK-U-2 no se corrigen en VS-003 (decisión del usuario 2026-11-30, clasificación 9c ronda 1).`
+
+| Hallazgo | Grupo de pruebas | A 390 px | A 320 px | Total |
+|---|---|---|---|---|
+| BRK-U-1 | Frases letra por letra | 7: teléfono, «Llama a mi papá…», «El celular de mi abuela…», «La resta…», «Vamos a restar…», «Cuenta hacia atrás…», cadena larga | 4: «Llama a mi papá…», «Cuenta hacia atrás…», cadena larga, «Mi número es 300-555-1234» | 11 |
+| BRK-U-1 | 2 líneas del teléfono y 3 más, desplazado | 1 | 0 | 1 |
+| BRK-U-1 | Barrido (solo corre a 390): `-5` y `-0` | 2 | — | 2 |
+| BRK-U-2 | Texto completo, reducido y el otro con 1️⃣ | 3 | 2: texto completo y el otro con 1️⃣ | 5 |
+| | **Total** (14 de BRK-U-1 y 5 de BRK-U-2) | | | **19** |
+
+Siguen activas las pruebas de control que estaban en verde: las frases que coinciden, la de varias líneas a 320, las 12 parejas verdes del barrido, los 7 controles de la medida de líneas y el BRK-U-2 reducido a 320. No toqué `color-helpers.ts`: no quedó nada sin uso.
+
+**Para retomar la deuda:** quitar las marcas `test.fixme` y las constantes `DEBT`, `DEBT_PHRASES`, `DEBT_SWEEP_PAIRS` y `debtAt`.
+
+## Resultados de la ejecución
+- Pruebas del coder: no las corrí.
+- Pruebas del tester: `npx playwright test tests/e2e/colored-text.spec.ts --project=iphone` (WebKit en Windows). Antes de marcar: 153 en verde / 19 en rojo. Después: **153 en verde / 0 en rojo / 19 saltadas**. Las 19 saltadas son, por título, las mismas 19 que estaban en rojo. En las dos corridas agregué `--reporter` para ver la lista completa. Antes intenté una con `--reporter=line`, pero la salida llegó recortada.
+- `npm run check`: sin errores.
+- No corrí la suite completa. Regresión: la CI (la verifica el Manager).
+- Evidencia: no agregué notas ni capturas. Volví a crear `evidence/ronda-1-tester/compact-reporter.cjs`, el reporte corto que ya no estaba en la carpeta. **No debe ir en el commit** y no puedo borrarlo: aparece sin seguimiento en `git status`.
+- **No hice commits.** Quedan sin confirmar `tests/e2e/colored-text.spec.ts` y este reporte.
+
+## Fallos
+Ninguno en esta corrida.
+
+## Preguntas para el usuario o el Manager
+- **No bloquea. Riesgo en la CI (L-044):** la lista de marcas sale de WebKit en Windows. En Linux la letra es otra, así que una frase o una pareja del barrido que sigue activa podría fallar allá por la misma deuda. **No está comprobado.** **Recomendación:** mirar la CI sobre el commit; si falla una prueba BRK-U, enviarme la salida para clasificarla (trabajo B-c) antes de marcar más.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Ninguna nueva.
+
+STATUS: DONE

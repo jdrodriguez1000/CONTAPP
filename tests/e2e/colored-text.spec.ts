@@ -1678,6 +1678,29 @@ const PHONE_PHRASE = "El teléfono de mamá es 300-555-1234.";
 // Long enough to wrap with any font (L-044): the CI and the iPhone use other ones.
 const LONG_CHAIN = "mi numero 1-2-3-4-5-6-7-8-9-1-2-3-4-5-6-7-8-9";
 
+// Deuda técnica: BRK-U-1/BRK-U-2 no se corrigen en VS-003 (decisión del usuario 2026-11-30, clasificación 9c ronda 1).
+// Only the cases that were red are fixme, one by one and by width: the green ones stay on
+// and protect the line breaks that already work.
+const DEBT = "Deuda técnica: BRK-U-1/BRK-U-2 (clasificación 9c, ronda 1)";
+const DEBT_PHRASES: Record<number, string[]> = {
+  390: [
+    PHONE_PHRASE,
+    "Llama a mi papá al 311-222-3344",
+    "El celular de mi abuela es 310-456-7890",
+    "La resta: 100-25-30=45 y 9-3=6",
+    "Vamos a restar: 10-2=8 y 15-5=10",
+    "Cuenta hacia atrás: 5-4-3-2-1-0",
+    LONG_CHAIN,
+  ],
+  320: [
+    "Llama a mi papá al 311-222-3344",
+    "Cuenta hacia atrás: 5-4-3-2-1-0",
+    LONG_CHAIN,
+    "Mi número es 300-555-1234",
+  ],
+};
+const DEBT_SWEEP_PAIRS = ["-5", "-0"];
+
 for (const size of SIZES) {
   for (const phrase of [
     PHONE_PHRASE,
@@ -1694,6 +1717,8 @@ for (const size of SIZES) {
     test(`BRK-U-1 — a ${size.width} px, escrito letra por letra, la capa parte las líneas donde el campo: "${phrase}" (CA-22, CA-25)`, async ({
       page,
     }) => {
+      // Deuda técnica: BRK-U-1/BRK-U-2 no se corrigen en VS-003 (decisión del usuario 2026-11-30, clasificación 9c ronda 1).
+      test.fixme(DEBT_PHRASES[size.width].includes(phrase), DEBT);
       const app = await openIn(page, "light", size);
 
       await type(app, phrase);
@@ -1706,6 +1731,8 @@ for (const size of SIZES) {
   test(`BRK-U-1 — a ${size.width} px, dos líneas del teléfono y 3 más, con el campo desplazado arriba y abajo: cada color en su letra (CA-22, CA-34)`, async ({
     page,
   }) => {
+    // Deuda técnica: BRK-U-1/BRK-U-2 no se corrigen en VS-003 (decisión del usuario 2026-11-30, clasificación 9c ronda 1).
+    test.fixme(size.width === 390, DEBT);
     const app = await openIn(page, "light", size);
     const text = `${PHONE_PHRASE}\n${PHONE_PHRASE}\nuno\ndos\ntres`;
 
@@ -1722,23 +1749,29 @@ for (const size of SIZES) {
     }
   });
 
-  for (const { what, text } of [
+  // `debtAt`: the widths where each text was red.
+  for (const { what, text, debtAt } of [
     {
       what: "el texto completo del reporte",
       text: `%\t("!ñ%a©m)© )ñ(${GRINNING_FACE}l  W-T%ñ l${GRINNING_FACE} …/…$"${GRINNING_FACE}s©—/lTm$m%l T?${GRINNING_FACE}   $ñWÁ$ / m\n W `,
+      debtAt: [390, 320],
     },
     {
       what: "el texto reducido",
       text: `\t!ñ%a©m)©ñ(${GRINNING_FACE}l  W-T%ñ${GRINNING_FACE}…/…$"${GRINNING_FACE}s©—/Tm$/W`,
+      debtAt: [390],
     },
     {
       what: "el otro texto al azar, con teclas 1️⃣ y «7-1️⃣»",
       text: `Á+${GRINNING_FACE} ${KEYCAP_ONE}  ${KEYCAP_ONE}-%)e$7-${KEYCAP_ONE}n-©)e`,
+      debtAt: [390, 320],
     },
   ]) {
     test(`BRK-U-2 — a ${size.width} px, pegar signos y emojis mezclados (${what}): las mismas líneas y cada color en su letra (CA-22)`, async ({
       page,
     }) => {
+      // Deuda técnica: BRK-U-1/BRK-U-2 no se corrigen en VS-003 (decisión del usuario 2026-11-30, clasificación 9c ronda 1).
+      test.fixme(debtAt.includes(size.width), DEBT);
       const app = await openIn(page, "light", size);
 
       await paste(app, text);
@@ -1756,6 +1789,8 @@ for (const pair of ["-5", "-0", "-m", "-$", "-(", "-¿", "/5", "$5", "+5", "=5",
   test(`BRK-U-1 — barrido a 390 px: con «${pair}» cerca del corte de línea, en 15 largos, la capa parte donde el campo (CA-22)`, async ({
     page,
   }) => {
+    // Deuda técnica: BRK-U-1/BRK-U-2 no se corrigen en VS-003 (decisión del usuario 2026-11-30, clasificación 9c ronda 1).
+    test.fixme(DEBT_SWEEP_PAIRS.includes(pair), DEBT);
     const app = await openApp(page);
     const different: { text: string; field: string[]; layer: string[] }[] = [];
     let wrapped = 0;
