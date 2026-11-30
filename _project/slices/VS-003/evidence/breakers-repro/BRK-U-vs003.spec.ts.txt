@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+import { expectColorsAligned } from "./color-helpers";
+import { openApp, paste, type App } from "./field-helpers";
+
+// Breaker-user, VS-003, round 1. These tests FAIL while the problem is there.
+const SHOTS = "_project/slices/VS-003/evidence/breaker-user";
+
+const lineHeights = (app: App) =>
+  app.page.evaluate(() => ({
+    field: document.querySelector('[data-testid="text-field"]')!.scrollHeight,
+    layer: document.querySelector('[data-testid="colored-text"]')!.scrollHeight,
+  }));
+
+// 390 x 844 (devices["iPhone 13"]), typed one key at a time.
+const phrases = [
+  "El teléfono de mamá es 300-555-1234.",
+  "Llama a mi papá al 311-222-3344",
+  "El celular de mi abuela es 310-456-7890",
+  "La resta: 100-25-30=45 y 9-3=6",
+  "Vamos a restar: 10-2=8 y 15-5=10",
+  "Cuenta hacia atrás: 5-4-3-2-1-0",
+  // Long enough to wrap with any font (for the CI and for the iPhone).
+  "mi numero 1-2-3-4-5-6-7-8-9-1-2-3-4-5-6-7-8-9",
+];
+
+for (const phrase of phrases) {
+  test(`BRK-U-1 — un guion seguido de número descuadra la capa: "${phrase}"`, async ({ page }) => {
+    const app = await openApp(page);
+    await app.field.pressSequentially(phrase);
+    await expectColorsAligned(app, phrase);
+  });
+}
+
+// The same field, light mode: what the user sees, what the field really holds, and a
+// selection of "300".
+test("BRK-U-1 — capturas: cursor y selección caen lejos de las letras que se ven", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  const phrase = phrases[0];
+  await app.field.pressSequentially(phrase);
+  const box = page.locator(".field-box");
+  await page.screenshot({ path: `${SHOTS}/BRK-U-1-pantalla.png`, caret: "initial" });
+  await box.screenshot({ path: `${SHOTS}/BRK-U-1-cursor-al-final.png`, caret: "initial" });
+  const start = phrase.indexOf("300");
+  await app.field.evaluate(
+    (el, from) => (el as HTMLTextAreaElement).setSelectionRange(from, from + 3),
+    start,
+  );
+  await box.screenshot({ path: `${SHOTS}/BRK-U-1-seleccion-del-300.png` });
+  await app.field.evaluate((el) => (el as HTMLElement).blur());
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('[data-testid="colored-text"]')!.style.visibility =
+      "hidden";
+    document
+      .querySelector<HTMLElement>('[data-testid="text-field"]')!
+      .style.setProperty("-webkit-text-fill-color", "black");
+  });
+  await box.screenshot({ path: `${SHOTS}/BRK-U-1-solo-campo-real.png` });
+});
+
+test("BRK-U-2 — con signos y emojis mezclados, la capa tiene una línea más que el campo", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await paste(
+    app,
+    "%\t(\"!ñ%a©m)© )ñ(\u{1F600}l  W-T%ñ l\u{1F600} …/…$\"\u{1F600}s©—/lTm$m%l T?\u{1F600}   $ñWÁ$ / m\n W ",
+  );
+  await page.locator(".field-box").screenshot({ path: `${SHOTS}/BRK-U-2-lo-que-se-ve.png` });
+  const heights = await lineHeights(app);
+  expect(heights.layer, "height of the text: layer vs field, in px").toBe(heights.field);
+});

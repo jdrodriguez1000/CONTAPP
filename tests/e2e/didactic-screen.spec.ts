@@ -6,6 +6,7 @@ import {
   openApp,
   paste,
   readCounts,
+  readVisibleText,
   type,
 } from "./field-helpers";
 
@@ -213,10 +214,8 @@ test('TC-060 — control: al abrir y con "casa", solo se ven el título, la etiq
   page,
 }) => {
   const app = await openApp(page);
-  const visibleText = async () =>
-    (await page.locator("body").innerText()).replace(/\s+/g, " ").trim();
 
-  expect(await visibleText()).toBe(
+  expect(await readVisibleText(page)).toBe(
     "Contapp Escribe una palabra o frase Vocales 0 Consonantes 0 Números 0 Otros 0",
   );
   await expectNoNotice(app);
@@ -224,7 +223,7 @@ test('TC-060 — control: al abrir y con "casa", solo se ven el título, la etiq
   await type(app, "casa");
 
   await expectState(app, "casa", "2/2/0/0");
-  expect(await visibleText()).toBe(
+  expect(await readVisibleText(page)).toBe(
     "Contapp Escribe una palabra o frase Vocales 2 Consonantes 2 Números 0 Otros 0",
   );
   await expect(page.locator("a[href], [role='button'], [contenteditable='true']")).toHaveCount(0);

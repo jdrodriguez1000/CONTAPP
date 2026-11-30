@@ -1,11 +1,28 @@
-import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { test, expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import {
+  expectColoredLetters,
+  expectColorsAligned,
+  expectFieldTextHidden,
+  expectModeLooks,
+  expectPainted,
+  expectReadOnce,
+  markDocument,
+  recordChanges,
+  recordedChanges,
+  TEXT_COLOR,
+  TRANSPARENT,
+} from "./color-helpers";
+import {
+  changeMode,
   expectImageBesideNumber,
   expectNoNotice,
   expectNothingStored,
   expectState,
   paste,
   readCounts,
+  select,
+  selectionOf,
+  type,
   type App,
 } from "./field-helpers";
 import {
@@ -39,7 +56,7 @@ test("P-2: la dirección publicada abre con el título Contapp", async ({ page }
 // Counts are written as "vowel/consonant/digit/other".
 
 const ZERO = "0/0/0/0";
-const EVIDENCE = "_project/slices/VS-002/evidence/published";
+const EVIDENCE = "_project/slices/VS-003/evidence/published";
 const CARDS = [
   { key: "vowel", name: "Vocales" },
   { key: "consonant", name: "Consonantes" },
@@ -295,12 +312,9 @@ test('TC-053 — publicada: pegar "¡Hola, 2026! 😀" da 2/2/4/4 con la imagen 
   expect(await cardLooks(page), "looks after deleting everything").toEqual(empty);
 });
 
-// Control: it also passes on a version without images. It watches what the platform
-// may add to a published page (plan §7 R-4): it is not weakened if it shows up.
-test('TC-055 — publicada: al abrir, escribir "casa" y recargar, todo se pide a la dirección publicada, nada lleva el texto y nada queda guardado (C-010)', async ({
-  page,
-  context,
-}) => {
+// Everything the page asks for, and what each request carries. It is called before the
+// address is opened.
+function watchRequests(page: Page, context: BrowserContext) {
   const requests: Array<{ url: string; sent: string }> = [];
   context.on("request", (request) => {
     requests.push({
@@ -314,6 +328,34 @@ test('TC-055 — publicada: al abrir, escribir "casa" y recargar, todo se pide a
     requests.push({ url, sent: url });
     socket.on("framesent", (frame) => requests.push({ url, sent: String(frame.payload) }));
   });
+  return requests;
+}
+
+// All to the published address, and none with the typed text.
+function expectOnlyTheApp(requests: Array<{ url: string; sent: string }>, typed: string) {
+  const origin = new URL(process.env.E2E_BASE_URL ?? "").origin;
+  // Proves the listener works: loading the page itself was seen.
+  expect(requests.map((request) => request.url)).toContain(`${origin}/`);
+  // A data: address carries its own content, so it counts as part of the app.
+  expect(
+    requests
+      .map((request) => request.url)
+      .filter((url) => !url.startsWith("data:") && new URL(url).origin !== origin),
+    "requests to another site",
+  ).toEqual([]);
+  expect(
+    requests.filter((request) => request.sent.toLowerCase().includes(typed)),
+    "requests that carry the typed text",
+  ).toEqual([]);
+}
+
+// Control: it also passes on a version without images. It watches what the platform
+// may add to a published page (plan §7 R-4): it is not weakened if it shows up.
+test('TC-055 — publicada: al abrir, escribir "casa" y recargar, todo se pide a la dirección publicada, nada lleva el texto y nada queda guardado (C-010)', async ({
+  page,
+  context,
+}) => {
+  const requests = watchRequests(page, context);
 
   const app = await openPublished(page);
   await page.waitForLoadState("networkidle");
@@ -330,18 +372,132 @@ test('TC-055 — publicada: al abrir, escribir "casa" y recargar, todo se pide a
   await expectEmptyScreen(app);
   await expectNothingStored(page, context);
 
-  const origin = new URL(process.env.E2E_BASE_URL ?? "").origin;
-  // Proves the listener works: loading the page itself was seen.
-  expect(requests.map((request) => request.url)).toContain(`${origin}/`);
-  // A data: address carries its own content, so it counts as part of the app.
-  expect(
-    requests
-      .map((request) => request.url)
-      .filter((url) => !url.startsWith("data:") && new URL(url).origin !== origin),
-    "requests to another site",
-  ).toEqual([]);
-  expect(
-    requests.filter((request) => request.sent.toLowerCase().includes("casa")),
-    "requests that carry the typed text",
-  ).toEqual([]);
+  expectOnlyTheApp(requests, "casa");
+});
+
+// ---------------------------------------------------------------------------
+// P-7 (plan VS-003 §3 and §5.1): the painted letters on the published version. Each test
+// asks first for the layer of colors, so that against a version without it (the preview
+// of batch 1) the failure is that the layer is not there (L-021).
+
+// ¡ H o l a , space 2 0 2 6 ! space emoji (TC-065).
+const MIXED_PAINTED = "OCVCVO_NNNNO_E";
+
+async function expectLayer(page: Page) {
+  await expect(page.getByTestId("colored-text"), "the layer of colors").toHaveCount(1);
+}
+
+test('TC-074 — publicada: pegar "¡Hola, 2026! 😀" pinta cada letra en su color sobre ella, con 2/2/4/4, el cursor en el color del texto y el texto del campo transparente (C-001, C-006, C-007, C-008)', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const app = await openPublished(page);
+  await expectEmptyScreen(app);
+  await app.field.focus();
+
+  await paste(app, MIXED_PHRASE);
+
+  await expectState(app, MIXED_PHRASE, "2/2/4/4");
+  await expectLayer(page);
+  await expectColoredLetters(page, MIXED_PAINTED, "light");
+  // The published CSS is rewritten by the build (L-055).
+  await expect(app.field).toHaveCSS("caret-color", TEXT_COLOR.light);
+  await expect(app.field).toHaveCSS("-webkit-text-fill-color", TRANSPARENT);
+  await expectColorsAligned(app);
+
+  // The picture shows the text with the keyboard closed.
+  await app.field.blur();
+  await saveEvidence(page, testInfo, "tc-074-letras-claro.png");
+});
+
+test('TC-078 — publicada: con "¡Hola, 2026! 😀", cambiar a oscuro y volver a claro sin recargar cambia letras, números, bordes, imágenes y cursor; texto, cursor y conteos iguales', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const app = await openPublished(page);
+  await expectEmptyScreen(app);
+  await app.field.focus();
+  await paste(app, MIXED_PHRASE);
+  await expectLayer(page);
+  await select(app, 3);
+  await markDocument(page);
+  await expectState(app, MIXED_PHRASE, "2/2/4/4");
+  expect(await selectionOf(app.field), "cursor before").toEqual([3, 3]);
+  await expectPainted(page, MIXED_PAINTED);
+  await expectModeLooks(page, MIXED_PAINTED, "light");
+
+  await changeMode(app, "dark", "from light to dark");
+  await saveEvidence(page, testInfo, "tc-078-letras-oscuro.png");
+
+  await changeMode(app, "light", "back to light");
+});
+
+test('TC-077 — publicada: "casa" entra ya pintada letra por letra, y al recargar quedan vacíos el campo y la capa, con 0/0/0/0 (C-010, C-012)', async ({
+  page,
+}) => {
+  const app = await openPublished(page);
+  await expectEmptyScreen(app);
+  await expectLayer(page);
+  await recordChanges(page);
+
+  await type(app, "casa");
+
+  expect(await recordedChanges(page), "colors and counts at the end of each change").toEqual(
+    [
+      { value: "c", painted: "C", counts: "0/1/0/0" },
+      { value: "ca", painted: "CV", counts: "1/1/0/0" },
+      { value: "cas", painted: "CVC", counts: "1/2/0/0" },
+      { value: "casa", painted: "CVCV", counts: "2/2/0/0" },
+    ].map((change) => ({ ...change, text: change.value })),
+  );
+
+  await page.reload();
+
+  await expectEmptyScreen(app);
+  await page.waitForLoadState("load");
+  expect(await readCounts(page), "counts after reload").toBe(ZERO);
+  await expectLayer(page);
+  // No painted letter and no text left in the layer.
+  await expectPainted(page, "");
+});
+
+test("TC-080 — publicada: con letras pintadas, el texto está una sola vez (la capa oculta al lector), el corrector sigue apagado, todo se pide a la dirección publicada y nada queda guardado (C-009, C-010, C-013)", async ({
+  page,
+  context,
+}) => {
+  const requests = watchRequests(page, context);
+  // The same text as the local TC-080, which reads it from the accessible tree.
+  const text = "mi casa 7";
+
+  const app = await openPublished(page);
+  await page.waitForLoadState("networkidle");
+  await expectEmptyScreen(app);
+  await expectLayer(page);
+  await app.field.focus();
+  await type(app, text);
+
+  await expectColoredLetters(page, "CV_CVCV_N", "light");
+  const layer = page.getByTestId("colored-text");
+  await expect(layer).toHaveAttribute("aria-hidden", "true");
+  expect(await layer.evaluate((el) => el.textContent), "text of the layer").toBe(text);
+  await expectReadOnce(page, text);
+  // Seen once: the field draws no letters of its own.
+  await expectFieldTextHidden(app);
+  for (const attribute of ["autocomplete", "autocorrect", "autocapitalize"]) {
+    await expect(app.field).toHaveAttribute(attribute, "off");
+  }
+  await expect(app.field).toHaveAttribute("spellcheck", "false");
+  await expectState(app, text, "3/3/1/0");
+
+  await app.field.blur();
+  await page.waitForLoadState("networkidle");
+  await expectNothingStored(page, context);
+
+  // Leaving and loading again must not send the text or ask another site either.
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await expectEmptyScreen(app);
+  await expectNothingStored(page, context);
+
+  expectOnlyTheApp(requests, "casa");
 });

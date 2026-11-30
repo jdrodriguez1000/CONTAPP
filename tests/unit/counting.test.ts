@@ -75,3 +75,46 @@ describe("countCharacters: vowels and consonants", () => {
     });
   }
 });
+
+// DT-010: four edges of the count that had no unit test. The input filter keeps the first
+// three away from the screen, so they are only reachable here. They pin today's behavior.
+// Built from their codes on purpose: the marks are invisible in an editor (L-009, L-018).
+const ARABIC_NUMBER_SIGN = "\u{0600}"; // a "prepend" character: it joins what follows
+
+describe("countCharacters: edges of DT-010", () => {
+  test("DT-010 — Prepend + digit is one single other, not a number (C-006, C-007)", () => {
+    expect(countCharacters(`${ARABIC_NUMBER_SIGN}1`)).toEqual({
+      vowel: 0,
+      consonant: 0,
+      digit: 0,
+      other: 1,
+    });
+  });
+
+  test("DT-010 — Prepend + space is not a blank: it counts as one other (C-008)", () => {
+    expect(countCharacters(`${ARABIC_NUMBER_SIGN} `)).toEqual({
+      vowel: 0,
+      consonant: 0,
+      digit: 0,
+      other: 1,
+    });
+  });
+
+  test("DT-010 — space + accent is not a blank: it counts as one other (C-008, C-015)", () => {
+    expect(countCharacters(" \u{0301}")).toEqual({
+      vowel: 0,
+      consonant: 0,
+      digit: 0,
+      other: 1,
+    });
+  });
+
+  test('DT-010 — line break: "la\\ncasa" counts 3/3/0/0 (C-008)', () => {
+    expect(countCharacters("la\ncasa")).toEqual({
+      vowel: 3,
+      consonant: 3,
+      digit: 0,
+      other: 0,
+    });
+  });
+});

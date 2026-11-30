@@ -1,8 +1,11 @@
 import "./styles.css";
+import { findPending, paintPieces, showColoredText } from "./coloredText";
 import { countCharacters } from "./counting";
 import { applyInput, type InputResult } from "./inputFilter";
 
 const textField = document.querySelector<HTMLTextAreaElement>("#text-field")!;
+// The layer that shows the letters of the field, each in the color of its group.
+const coloredText = document.querySelector<HTMLElement>("#text-field + .colored-text")!;
 
 // "auto" goes back to 2 lines (rows="2"); max-height in the CSS stops it at 5 lines.
 function fitHeightToText(field: HTMLTextAreaElement) {
@@ -18,13 +21,23 @@ function showCounts(text: string) {
   }
 }
 
-function refreshScreen() {
-  fitHeightToText(textField);
-  showCounts(textField.value);
+// Past 5 lines the field scrolls inside: the layer goes where the field is.
+function followScroll() {
+  coloredText.scrollTop = textField.scrollTop;
 }
 
 // The last text that went through the filter: what is new is compared against it.
 let acceptedText = textField.value;
+
+// While a letter is being composed, the field has something the accepted text does not: it
+// gets no color, and the cards keep counting the accepted text. Both change when it enters.
+function refreshScreen() {
+  const pending = findPending(acceptedText, textField.value);
+  fitHeightToText(textField);
+  showCounts(pending ? acceptedText : textField.value);
+  showColoredText(coloredText, paintPieces(textField.value, pending));
+  followScroll();
+}
 
 // Once the app has rewritten the field, the browser's undo history no longer matches it:
 // replaying it repeats text.
@@ -85,6 +98,7 @@ textField.addEventListener("input", (event) => {
   else filterChange();
 });
 textField.addEventListener("compositionend", filterChange);
+textField.addEventListener("scroll", followScroll, { passive: true });
 
 // Coming back with "back", the browser can put the old text back: start empty (D-017).
 window.addEventListener("pageshow", () => {

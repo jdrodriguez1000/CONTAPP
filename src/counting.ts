@@ -18,12 +18,23 @@ function classify(character: string): CharacterGroup {
   return "other";
 }
 
+export type ClassifiedCharacter = { text: string; group: CharacterGroup | null };
+
+// The group of each character of the text as it arrives. Spaces have none (C-008).
+export function classifyCharacters(text: string): ClassifiedCharacter[] {
+  return Array.from(graphemes.segment(text), ({ segment }) => ({
+    text: segment,
+    // NFC joins a two-piece letter (letter + mark) into one piece (C-014).
+    group: ONLY_WHITE_SPACE.test(segment)
+      ? null
+      : classify(segment.normalize("NFC").toLowerCase()),
+  }));
+}
+
 export function countCharacters(text: string): CharacterCounts {
   const counts: CharacterCounts = { vowel: 0, consonant: 0, digit: 0, other: 0 };
-  // NFC joins a two-piece letter (letter + mark) into one piece (C-014).
-  for (const { segment } of graphemes.segment(text.normalize("NFC"))) {
-    if (ONLY_WHITE_SPACE.test(segment)) continue; // Spaces are not counted (C-008).
-    counts[classify(segment.toLowerCase())] += 1;
+  for (const { group } of classifyCharacters(text.normalize("NFC"))) {
+    if (group !== null) counts[group] += 1;
   }
   return counts;
 }

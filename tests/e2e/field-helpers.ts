@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { expectModeLooks, expectSameDocument, readPainted, type Scheme } from "./color-helpers";
 
 // Shared by the E2E specs (plan VS-001 §5.1, plan VS-002 §5.3).
 // Counts are written as "vowel/consonant/digit/other".
@@ -116,9 +117,25 @@ export async function selectionOf(field: Locator) {
   });
 }
 
+// The visible text of the page, in one line, without the layer of colors: that layer
+// repeats on purpose what was typed (plan VS-003 §5.1). It is hidden and put back inside
+// one evaluation. `visibility`, not `display`, so the scroll of the layer is not lost.
+export async function readVisibleText(page: Page) {
+  const text = await page.evaluate(() => {
+    const layer = document.querySelector<HTMLElement>('[data-testid="colored-text"]');
+    const style = layer?.getAttribute("style") ?? null;
+    layer?.style.setProperty("visibility", "hidden", "important");
+    const visible = document.body.innerText;
+    if (style === null) layer?.removeAttribute("style");
+    else layer?.setAttribute("style", style);
+    return visible;
+  });
+  return text.replace(/\s+/g, " ").trim();
+}
+
 // The only visible text is title, label, names and numbers: no notice of any kind.
 export async function expectNoNotice({ page, dialogs }: App) {
-  const visibleText = (await page.locator("body").innerText()).replace(/\s+/g, " ").trim();
+  const visibleText = await readVisibleText(page);
   expect(visibleText.replace(/\d+/g, "#"), "visible text (no notice)").toBe(
     "Contapp Escribe una palabra o frase Vocales # Consonantes # Números # Otros #",
   );
@@ -134,6 +151,30 @@ export async function expectState(app: App, value: string, counts: string, curso
   if (cursor !== undefined) {
     expect(await selectionOf(app.field), "cursor").toEqual([cursor, cursor]);
   }
+  await expectNoNotice(app);
+}
+
+// What a change of mode must leave as it was.
+async function whatIsWritten(app: App) {
+  return {
+    value: await app.field.inputValue(),
+    selection: await selectionOf(app.field),
+    painted: await readPainted(app.page),
+    layerText: await app.page.getByTestId("colored-text").evaluate((el) => el.textContent),
+    counts: await readCounts(app.page),
+  };
+}
+
+// The phone changes its mode with the app open (CA-28, TC-078): the colors change, nothing
+// else does, and the page is the same one. Needs markDocument() before.
+export async function changeMode(app: App, scheme: Scheme, what: string) {
+  const before = await whatIsWritten(app);
+
+  await app.page.emulateMedia({ colorScheme: scheme });
+
+  await expectModeLooks(app.page, before.painted, scheme);
+  expect(await whatIsWritten(app), `${what}: text, cursor, colors and counts`).toEqual(before);
+  await expectSameDocument(app.page, what);
   await expectNoNotice(app);
 }
 
@@ -161,12 +202,30 @@ async function looks(page: Page) {
     );
 }
 
-// Silent rejection (§5.1): text, cursor, counts and looks stay as before; no notice.
+// The painted letters: their group, the text of the layer and the color of each one
+// (CA-26, plan VS-003 §5.3).
+async function letterColors(page: Page) {
+  const painted = await readPainted(page);
+  const layer = await page.evaluate(() => {
+    const colors = document.querySelector('[data-testid="colored-text"]');
+    return {
+      text: colors?.textContent ?? null,
+      letters: [...(colors?.querySelectorAll("span") ?? [])].map(
+        (span) => `${span.textContent}|${getComputedStyle(span).color}`,
+      ),
+    };
+  });
+  return { painted, ...layer };
+}
+
+// Silent rejection (§5.1): text, cursor, counts, looks and the color of each letter stay
+// as before; no notice.
 export async function expectRejected(app: App, attempt: () => Promise<void>, what: string) {
   const value = await app.field.inputValue();
   const cursor = await selectionOf(app.field);
   const counts = await readCounts(app.page);
   const looksBefore = await looks(app.page);
+  const colorsBefore = await letterColors(app.page);
 
   await attempt();
 
@@ -174,5 +233,8 @@ export async function expectRejected(app: App, attempt: () => Promise<void>, wha
   expect(await selectionOf(app.field), `cursor after ${what}`).toEqual(cursor);
   expect(await readCounts(app.page), `counts after ${what}`).toBe(counts);
   expect(await looks(app.page), `looks after ${what}`).toEqual(looksBefore);
+  expect(await letterColors(app.page), `colors of the letters after ${what}`).toEqual(
+    colorsBefore,
+  );
   await expectNoNotice(app);
 }
