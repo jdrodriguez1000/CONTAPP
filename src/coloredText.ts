@@ -22,6 +22,20 @@ function paintFor(character: string, group: CharacterGroup | null): PaintClass |
   return `char--${group}`;
 }
 
+// A painted piece is a span with its class; a piece with no color is plain text. textContent,
+// never innerHTML: what a person types is shown as text, never read as markup.
+function toNode({ text, paint }: PaintedPiece): Node {
+  if (paint === null) return document.createTextNode(text);
+  const span = document.createElement("span");
+  span.className = paint;
+  span.textContent = text;
+  return span;
+}
+
+export function showColoredText(target: HTMLElement, pieces: PaintedPiece[]): void {
+  target.replaceChildren(...pieces.map(toNode));
+}
+
 // One piece per character, with the color of the same rules that count it.
 export function paintPieces(fieldText: string): PaintedPiece[] {
   return classifyCharacters(fieldText).map(({ text, group }) => ({

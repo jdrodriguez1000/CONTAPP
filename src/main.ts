@@ -1,8 +1,11 @@
 import "./styles.css";
+import { paintPieces, showColoredText } from "./coloredText";
 import { countCharacters } from "./counting";
 import { applyInput, type InputResult } from "./inputFilter";
 
 const textField = document.querySelector<HTMLTextAreaElement>("#text-field")!;
+// The layer that shows the letters of the field, each in the color of its group.
+const coloredText = document.querySelector<HTMLElement>("#text-field + .colored-text")!;
 
 // "auto" goes back to 2 lines (rows="2"); max-height in the CSS stops it at 5 lines.
 function fitHeightToText(field: HTMLTextAreaElement) {
@@ -21,6 +24,7 @@ function showCounts(text: string) {
 function refreshScreen() {
   fitHeightToText(textField);
   showCounts(textField.value);
+  showColoredText(coloredText, paintPieces(textField.value));
 }
 
 // The last text that went through the filter: what is new is compared against it.
