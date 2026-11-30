@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-11-30
-**Último ID usado:** D-029
+**Último ID usado:** D-031
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -39,6 +39,8 @@
 - D-027 — Diseño de VS-003: color en el propio campo; espacios sin color, otros en morado, emojis (también 1️⃣) con sus colores; solo color, sin marca (excepción del principio 4 solo en el campo); cursor en `--color-text`
 - D-028 — Plan de VS-003 aprobado (8 pasos, 4 lotes): "capa de colores" encima del `<textarea>`, sin dependencias; ajuste solo del iPhone aprobado de antemano; los conteos esperan a la letra a medio componer
 - D-029 — Ajustes al plan de VS-003 en la construcción: `font-kerning: none` en campo y capa; TC-070 E2E en el lote 3; el lote 3 arrancó antes de las fotos; `findPending` da `undefined` si solo se borró
+- D-030 — Ficha de evaluación (skill `change-triage`): todo cambio que un agente propone o encuentra se pesa por impacto, probabilidad, costo y urgencia antes de decidir; "rompe un criterio" no basta. VS-003 ronda 1: BRK-U-1 ahora, BRK-U-2 si sale con él, BRK-C-1 deuda (DT-021)
+- D-031 — El ícono que abre la app sin barra de Safari se hace en VS-006, sin adelantarla; tener en cuenta el interruptor "Abrir como app web" de iOS 26
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -244,3 +246,17 @@
 - **Alternativas descartadas:** (1) aflojar la tolerancia de alineación; (3) esperar las fotos con el lote 3 detenido; (4) mostrar los conteos de antes con los colores del texto nuevo (no cuadran).
 - **Estado:** Vigente
 - **Relacionada con:** D-028, `_project/slices/VS-003/plan.md`, reportes del tester (lotes 2 y 3)
+
+### D-030 — 2026-11-30 — Ficha de evaluación de todo cambio propuesto (skill `change-triage`)
+- **Decisión:** antes de pedir al usuario una decisión sobre algo que un agente propone o encuentra (hallazgo de breaker, reviewer, security o designer; pregunta que cambia una regla; script, herramienta, checklist, hook o `DT-propuesta`), el Manager llena la ficha de `.claude/skills/change-triage/SKILL.md`: impacto, probabilidad, costo y riesgo (escalas fijas), urgencia y veredicto por 5 reglas en orden (Ahora · Deuda o borde con disparador · Descartar). "Rompe un criterio escrito" cuenta como impacto, no basta para corregir ahora. Aplicada a VS-003 ronda 1: BRK-U-1 **Ahora**; BRK-U-2 **Ahora solo si sale con BRK-U-1**; BRK-C-1 **Deuda** (DT-021): se retiran sus pruebas, TC-083 queda como estaba y el plan no cambia.
+- **Razón:** el usuario notó que lo que proponen los agentes casi siempre se termina haciendo sin evaluar impacto, riesgo, importancia ni urgencia; ese mismo día el Manager recomendó "corregir ahora" para BRK-U-2 y BRK-C-1, de impacto y probabilidad bajos. El usuario pidió que fuera una skill para que se trabaje siempre igual.
+- **Alternativas descartadas:** una regla solo en el manual del Manager (se olvida); mantener la gravedad sola (no pesa probabilidad ni costo).
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/skills/change-triage/SKILL.md`, manual del Manager §5 y §10, `VS-003/reports/clasificacion-9c.md`, DT-021, L-073 → VEGU
+
+### D-031 — 2026-11-30 — La app sin barra de Safari espera a VS-006
+- **Decisión:** que el ícono de inicio abra Contapp sin la barra de dirección (manifiesto de app web) se construye en VS-006 (F-008), sin adelantarla. Mientras tanto, en iOS 26 basta con dejar encendido "Abrir como app web" al agregar a inicio.
+- **Razón:** el usuario lo preguntó al usar la app; prefirió no desviar VS-003 ni adelantar VS-006. Resuelve la decisión pendiente (b) de `progress.md`.
+- **Alternativas descartadas:** meterlo en VS-003 (fuera del alcance aprobado); adelantar VS-006 después de VS-003.
+- **Estado:** Vigente
+- **Relacionada con:** D-002, D-008, VS-006, F-008

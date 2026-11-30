@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-11-30
-**Último ID usado:** L-072
+**Último ID usado:** L-078
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -31,6 +31,8 @@
 - L-065 — Partir un texto en un `span` por letra le quita el kerning: dos capas que deben coincidir llevan `font-kerning: none` en ambas, y se mide con frases reales en varios anchos → VEGU
 - L-071 — Si el resultado depende del ancho de la letra (cuántas líneas ocupa un texto), el diseño dice "puede" y describe los dos casos → VEGU
 - L-072 — Una prueba de deshacer o rehacer necesita un caso en que el texto sí cambie: si el deshacer está congelado, "todo estado es válido" pasa sin repintar → VEGU
+- L-074 — Una capa con un `span` por carácter puede partir la línea en otro sitio que el campo (guion seguido de número): las pruebas de alineación llevan frases reales con signos en el punto de corte y comparan el texto de cada línea, no solo alturas → VEGU
+- L-078 — Si el diseño describe una transición ("sin parpadeo"), dice también qué la comprueba: las capturas de antes y después no la muestran → VEGU
 - L-059 — Antes de poner una política de seguridad de contenido (CSP), inventariar las fuentes de imagen, también las `data:` dentro del CSS: una CSP estricta borra los dibujos sin error
 
 ### Herramienta
@@ -62,6 +64,8 @@
 - L-067 — Un `vite preview` que quedó vivo en el puerto 4173 hace que Playwright pruebe la compilación vieja (`reuseExistingServer`): antes de una E2E local, puerto libre o `npm run build`; el Manager detiene los servidores de sus corridas → VEGU
 - L-068 — Una tolerancia en píxeles se calcula con los estilos medidos en la misma prueba, no con lo que se vio en una máquina: quedar a 1 px del límite en local anuncia el rojo en la CI (repite L-044) → VEGU
 - L-069 — Playwright oculta el cursor en las capturas: lo que el diseño fija del cursor se respalda con el estilo calculado (`caret-color`) y una foto del dispositivo → VEGU
+- L-075 — Una prueba de un estado intermedio no fija "el valor de antes" sin comprobar que cuadra con lo que se ve en ese momento: TC-083 daba por bueno el defecto BRK-C-1 → VEGU
+- L-076 — En este equipo, la E2E completa con 8 procesos agota tiempos (19 de 305) que con 1 proceso pasan: un rojo local por tiempo en la corrida completa se confirma en la CI o con `--workers=1` antes de investigar
 
 ### Datos y supuestos
 
@@ -69,6 +73,7 @@
 - L-066 — El tester corre sus E2E de pantalla contra una implementación de referencia inyectada y retirada antes del coder: así encontró la propiedad que le faltaba al plan (`font-kerning`) (acierto, amplía L-045) → VEGU
 - L-070 — Si el paquete pide un paso que la guarda del agente no permite (compilar, revisar un puerto, borrar un archivo), el Manager lo hace antes o se ajusta la guarda: el coder llegó a editar `playwright.config.ts` de forma temporal para rodearlo → VEGU
 - L-064 — Dos agentes que editan el mismo archivo van uno detrás del otro, y un pane se cierra solo con su etapa aprobada → VEGU
+- L-077 — Al breaker se le da un tope por sonda (≈ 5 min): un barrido de 4 pruebas con 500 s cada una ocupó media hora y se descartó → VEGU
 - L-050 — El rojo de una prueba publicada deja capturas de la versión vieja en la evidencia: solo se guardan las de un verde completo → VEGU
 - L-053 — La espera del Manager busca solo el prefijo del título de la sección ("# Lote 3"), no el título completo: una tilde de diferencia la deja esperando sin fin → VEGU
 - L-045 — El tester prueba sus pruebas antes del coder: inyecta y retira el CSS del plan (deben pasar) y lo daña a propósito (deben fallar por su razón) → VEGU
@@ -816,3 +821,63 @@
 - **Cómo aplicarla:** el tester lo revisa al copiar casos de deshacer de otra slice.
 - **Estado:** Vigente
 - **Relacionada con:** L-025, DT-003 → VEGU
+
+### L-073 — 2026-11-30 — "Rompe un criterio escrito" no basta para corregir ahora
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** en la 9c de VS-003 el Manager recomendó "corregir ahora" para los 3 hallazgos porque cada uno rompía un criterio escrito. Dos (BRK-U-2, texto sin sentido; BRK-C-1, un instante al componer sobre una selección) tenían impacto y probabilidad bajos, y BRK-C-1 obligaba a cambiar una regla aprobada del plan. El usuario señaló que lo que proponen los agentes casi siempre se termina haciendo sin evaluar impacto ni urgencia.
+- **Lección:** todo cambio propuesto se pesa con impacto, probabilidad, costo y urgencia antes de pedir la decisión; romper un criterio cuenta como impacto, no decide solo.
+- **Por qué importa:** sin esa evaluación, cada ronda crece con correcciones que cuestan más de lo que valen.
+- **Cómo aplicarla:** skill `change-triage` (D-030).
+- **Estado:** Promovida a D-030
+- **Relacionada con:** `VS-003/reports/clasificacion-9c.md` → VEGU
+
+### L-074 — 2026-11-30 — Una capa partida en letras corta las líneas en otro sitio
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** BRK-U-1: con `El teléfono de mamá es 300-555-1234.`, el `<textarea>` corta en `300-` / `555-1234.` y la capa (un `span` por carácter) corta antes de `300`. El cursor y la selección caen en otra letra. Ninguna frase de las pruebas ni de la lista del iPhone tenía un guion con números; las alturas coincidían en varios casos.
+- **Lección:** dos capas que deben coincidir se comparan **línea por línea** (qué texto queda en cada una), con frases reales que traigan signos en el punto de corte y una cadena larga que corte con cualquier letra.
+- **Por qué importa:** el kerning (L-065) no es lo único que cambia al partir un texto; los cortes de línea también.
+- **Cómo aplicarla:** ayuda `readLines` del tester; el architect incluye en los TC de una capa casos de signos donde se parte la línea.
+- **Estado:** Vigente
+- **Relacionada con:** L-063, L-065, BRK-U-1 → VEGU
+
+### L-075 — 2026-11-30 — Un estado intermedio se prueba contra lo que se ve
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** TC-083 ("componer sobre una letra seleccionada") exigía las fichas de antes de componer (2/2) con solo `CV_V` pintado: daba por bueno el defecto BRK-C-1. El tester lo notó al escribir la ronda 1.
+- **Lección:** una prueba de un estado de paso comprueba que el valor esperado cuadra con lo que se ve en ese momento, no solo que "no cambió".
+- **Por qué importa:** una prueba así protege el defecto en vez de detectarlo.
+- **Cómo aplicarla:** checklist del tester al escribir casos de composición o de espera.
+- **Estado:** Vigente
+- **Relacionada con:** TC-083, DT-021 → VEGU
+
+### L-076 — 2026-11-30 — Rojos por tiempo agotado con 8 procesos en este equipo
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 4, la E2E completa del tester con 8 procesos dio 19 rojos por tiempo agotado en archivos de lotes anteriores; con `--workers=1` esos archivos pasaron 136/136 y la CI del mismo commit dio 305/305.
+- **Lección:** un rojo local por tiempo agotado en la corrida completa se confirma en la CI o con `--workers=1` antes de investigar o de proponer el debugger.
+- **Por qué importa:** evita perseguir defectos que solo son carga del equipo.
+- **Cómo aplicarla:** el Manager mira la CI del commit; si se repite en la CI, aplica `debugging-method`.
+- **Estado:** Vigente
+- **Relacionada con:** L-067
+
+### L-077 — 2026-11-30 — Tope de tiempo para las sondas de los breakers
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** el breaker-user lanzó un barrido de 4 pruebas con 500 s cada una; ocupó cerca de media hora, agotó tiempos y lo descartó porque su comparación marcaba textos normales. Su reporte tardó casi una hora.
+- **Lección:** el paquete del breaker fija un tope por sonda (≈ 5 min) y pide reducir el barrido antes de alargarlo.
+- **Por qué importa:** el tiempo de la revisión de cierre se va en sondas que no terminan en hallazgo.
+- **Cómo aplicarla:** agregarlo al paquete del breaker (manual del Manager §4) en la próxima revisión.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-003/reports/breaker-user.md` → VEGU
+
+### L-078 — 2026-11-30 — Una transición necesita su propia evidencia
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** el estado 8 de F-004 pide que el cambio de modo sea "sin parpadeo"; las 8 capturas de antes y después cumplían todo, pero no podían mostrar el momento del cambio. Se agregó a la lista del iPhone (P-8, punto 7) y salió bien.
+- **Lección:** cuando un estado del diseño describe una transición, el diseño dice qué la comprueba (estilo leído justo después del cambio, foto o video del dispositivo).
+- **Por qué importa:** si no, queda sin evidencia algo que parece revisado.
+- **Cómo aplicarla:** el designer lo anota en la tabla de estados al diseñar.
+- **Estado:** Vigente
+- **Relacionada con:** L-069, `VS-003/reports/designer.md` (lote 4) → VEGU
