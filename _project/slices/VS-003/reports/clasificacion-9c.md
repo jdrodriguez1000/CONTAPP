@@ -30,3 +30,25 @@ El usuario aprobó la ficha y pidió aplicarla a esta ronda **antes de lanzar al
 **Consecuencias:** se retiran las pruebas de BRK-C-1; TC-083 vuelve a su esperado anterior, con un comentario que apunta a esta deuda; el plan no cambia. La pregunta 2 del tester ("pa" + tilde que se une) queda dentro de la misma deuda. `DT-propuesta` para registrar en `_project/tech-debt.md` (en `main`) al cerrar la slice.
 
 **Sospechas sin confirmar (sin acción por ahora):** composición que pierde el foco sin `compositionend` y composición que solo acorta el texto (breaker-user, solo simuladas). El cambio de ancho con texto escrito es de "otros tamaños" (D-025).
+
+### Decisión del usuario sobre BRK-U-1 y BRK-U-2 — 2026-11-30
+El coder intentó corregir BRK-U-1 solo con CSS (`line-break: strict`, `word-break: keep-all` —arregla BRK-U-1 pero descuadra `…m` y BRK-U-2 sigue con 6 rojos—, `-webkit-line-break: after-white-space`, `line-break: normal`) durante ~25 min sin resolverlo; lo más probable es que la corrección exija cambiar cómo se arma la capa (técnica del plan §2.3). El Manager lo detuvo a pedido del usuario y descartó su cambio sin commit. **El usuario decidió no corregir BRK-U-1 ni BRK-U-2 en VS-003: quedan como deuda técnica** (disparador: un texto real de clase que lo muestre en el iPhone). Sus pruebas quedaron en `test.fixme` (`480d081`, y `ce12bd3` para todo el grupo letra por letra tras 5 rojos de la CI 46482141092 en Linux por la letra, L-044). CI 46485364685 sobre `ce12bd3` en verde (325 E2E, 27 saltadas).
+
+## Nivel de riesgo — entrega de la ronda 1
+| Entrega | Base del diff | Nivel | Archivos que lo deciden | Aprobado por el usuario |
+|---|---|---|---|---|
+| Ronda 1 (sin cambios en la app) | `d66ac2e...ce12bd3` | **Normal** | Solo `tests/e2e/colored-text.spec.ts`, `tests/e2e/color-helpers.ts` y documentos | Sí, 2026-11-30. Reviewer ∥ security corrieron como revisión inicial de la slice en Alto |
+
+## Etapa 10 — propuestas del reviewer y security, con la ficha (D-030) — 2026-11-30
+Reviewer: 0 bloqueantes; security: 0 hallazgos del cambio. **Aprobado por el usuario el 2026-11-30: las 6 como deuda**, a registrar en `_project/tech-debt.md` (en `main`) al cerrar la slice.
+
+| Cambio | Impacto | Probabilidad | Costo y riesgo | Urgencia | Veredicto | Regla |
+|---|---|---|---|---|---|---|
+| Reviewer 1: pruebas copiadas (contraste WCAG, `HISTORY_WAYS`, "casa", bloques de `published.spec.ts`) + 3 sugerencias de estilo | Bajo | Baja | Bajo (solo pruebas) | No | Deuda (lote de mantenimiento de pruebas, con DT-017/019/020) | 5 |
+| Reviewer: sumar `src/coloredText.ts` a la mutación (cambia D-020) | Bajo | Baja | Medio (configuración, Alto) | No | Deuda (antes de BRK-C-1 o de la slice que toque la composición) | 5 |
+| Reviewer 2 y 4: comentario de `-0`; TC-083 fija BRK-C-1 como esperado | Bajo | Media | Bajo (documentos) | No | Deuda: notas en las filas de BRK-U y BRK-C-1 | 5 |
+| Reviewer 3: controles del barrido y BRK-U-2 reducido dependen de la letra | Bajo | Baja | Bajo | No | Deuda: misma nota; si fallan en la CI, se marcan sin otra ronda | 5 |
+| Reviewer 5: DT-017, DT-019, DT-020 con "cuándo" vencido | Bajo | — | Bajo | No | Deuda: disparador → el lote de mantenimiento de pruebas | 5 |
+| Security: DT-001 dice 8 avisos, hoy son 12 | Bajo | — | Bajo | No | Deuda: se corrige la cifra al registrar | 5 |
+
+P-8: se da por cumplido con el informe del usuario (sin fotos), según `evidence/iphone-manual.md`.
