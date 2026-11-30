@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-11-30
-**Último ID usado:** D-031
+**Último ID usado:** D-032
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -41,6 +41,7 @@
 - D-029 — Ajustes al plan de VS-003 en la construcción: `font-kerning: none` en campo y capa; TC-070 E2E en el lote 3; el lote 3 arrancó antes de las fotos; `findPending` da `undefined` si solo se borró
 - D-030 — Ficha de evaluación (skill `change-triage`): todo cambio que un agente propone o encuentra se pesa por impacto, probabilidad, costo y urgencia antes de decidir; "rompe un criterio" no basta. VS-003 ronda 1: BRK-U-1 ahora, BRK-U-2 si sale con él, BRK-C-1 deuda (DT-021)
 - D-031 — El ícono que abre la app sin barra de Safari se hace en VS-006, sin adelantarla; tener en cuenta el interruptor "Abrir como app web" de iOS 26
+- D-032 — VS-003 cierra sin corregir BRK-U-1/BRK-U-2 (deuda DT-023): sus pruebas en `test.fixme` para todo el grupo expuesto; las 6 propuestas del reviewer y security, como deuda (DT-022, DT-024 y notas)
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -260,3 +261,10 @@
 - **Alternativas descartadas:** meterlo en VS-003 (fuera del alcance aprobado); adelantar VS-006 después de VS-003.
 - **Estado:** Vigente
 - **Relacionada con:** D-002, D-008, VS-006, F-008
+
+### D-032 — 2026-11-30 — VS-003 cierra con BRK-U-1 y BRK-U-2 como deuda
+- **Decisión:** BRK-U-1 (guion + número al final de una línea: la capa parte la línea en otro sitio que el campo) y BRK-U-2 (signos y emojis mezclados) no se corrigen en VS-003; quedan como DT-023, con disparador "un texto real de clase que lo muestre en el iPhone". Sus pruebas pasan a `test.fixme` en todo el grupo expuesto (las frases letra por letra y la de varias líneas a los dos anchos), no solo las rojas de una máquina. Las 6 propuestas del reviewer y security de la etapa 10 quedan como deuda (DT-022, DT-024 y notas en DT-001, DT-017, DT-019, DT-020, DT-021, DT-023).
+- **Razón:** el coder llevaba ~25 min probando solo CSS sin resolverlo; la corrección probable cambia la técnica de la capa (plan §2.3). Urgencia no (no estaba en producción), probabilidad media y sin comprobar en el iPhone; el usuario prefirió publicar VS-003 ya. El grupo entero en fixme porque en Linux fallaron otras frases (CI 46482141092, L-044).
+- **Alternativas descartadas:** seguir con el coder o rehacer la capa (otro lote y cambio del plan); probar antes en el iPhone (propuesta del Manager, el usuario no la quiso); marcar solo los rojos de Windows (la CI en Linux falló con otras frases).
+- **Estado:** Vigente
+- **Relacionada con:** D-028, D-030, DT-021, DT-023, `VS-003/reports/clasificacion-9c.md`

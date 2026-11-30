@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-11-30
-**Último ID usado:** L-078
+**Último ID usado:** L-082
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -36,6 +36,7 @@
 - L-059 — Antes de poner una política de seguridad de contenido (CSP), inventariar las fuentes de imagen, también las `data:` dentro del CSS: una CSP estricta borra los dibujos sin error
 
 ### Herramienta
+- L-079 — Al dejar como deuda un defecto de corte de línea, se marca el grupo entero expuesto → VEGU
 - L-048 — La barra de Vercel de las previews guarda claves en `sessionStorage` y pide a `vercel.live`: la prueba de "nada se guarda" falla por ella; se apaga en las previews, la prueba no se relaja
 - L-049 — Un estilo calculado (`mask-image`) dice qué dibujo se pidió, no que se pinte: en la versión publicada se leen los píxeles → VEGU
 - L-051 — Varias `expect.soft` con `toHaveCSS` suman sus esperas y pueden agotar el tiempo de la prueba: los valores fijos de estilo se leen juntos y se comparan una vez → VEGU
@@ -70,6 +71,9 @@
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-080 — Una prueba que fija un defecto vigente lo dice en su título → VEGU
+- L-081 — Un archivo nuevo con lógica de reglas: el plan decide si entra en la mutación → VEGU
+- L-082 — Una corrección de comportamiento del navegador empieza por un diagnóstico, con tope de tiempo → VEGU
 - L-066 — El tester corre sus E2E de pantalla contra una implementación de referencia inyectada y retirada antes del coder: así encontró la propiedad que le faltaba al plan (`font-kerning`) (acierto, amplía L-045) → VEGU
 - L-070 — Si el paquete pide un paso que la guarda del agente no permite (compilar, revisar un puerto, borrar un archivo), el Manager lo hace antes o se ajusta la guarda: el coder llegó a editar `playwright.config.ts` de forma temporal para rodearlo → VEGU
 - L-064 — Dos agentes que editan el mismo archivo van uno detrás del otro, y un pane se cierra solo con su etapa aprobada → VEGU
@@ -881,3 +885,43 @@
 - **Cómo aplicarla:** el designer lo anota en la tabla de estados al diseñar.
 - **Estado:** Vigente
 - **Relacionada con:** L-069, `VS-003/reports/designer.md` (lote 4) → VEGU
+
+### L-079 — 2026-11-30 — Al dejar como deuda un defecto de corte de línea, se marca el grupo entero expuesto
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** Al pasar BRK-U-1 a deuda, el tester marcó `test.fixme` solo las 19 pruebas rojas en Windows; la CI en Linux, con otra letra, falló en 5 frases que en Windows eran "control verde" (CI 46482141092). Hubo que marcar el grupo completo (27) y correr la CI otra vez.
+- **Lección:** Si el resultado de una prueba depende de dónde cae el corte de línea (la letra de la máquina), sus verdes no sirven como control de un defecto dejado como deuda: se marca todo el grupo expuesto.
+- **Por qué importa:** Cada marca parcial cuesta una corrida de la CI y una vuelta al tester.
+- **Cómo aplicarla:** Al pasar a deuda un defecto visual de cortes, el paquete del tester pide marcar el grupo entero; complementa L-044.
+- **Estado:** Vigente
+- **Relacionada con:** L-044, L-074, D-032 → VEGU
+
+### L-080 — 2026-11-30 — Una prueba que fija un defecto vigente lo dice en su título
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** TC-083 "componer sobre una letra seleccionada" exige el comportamiento de BRK-C-1 (deuda DT-021); solo un comentario lo aclara y el título lo presenta como regla (reviewer VS-003, hallazgo 4).
+- **Lección:** El título de una prueba que fija un defecto aceptado como deuda dice "comportamiento vigente, deuda DT-XXX".
+- **Por qué importa:** Al pagar la deuda, su rojo puede leerse como una regresión y alguien "arreglar" el código hacia el defecto.
+- **Cómo aplicarla:** El tester lo pone al escribir o ajustar la prueba; la fila de la DT nombra la prueba que cambia.
+- **Estado:** Vigente
+- **Relacionada con:** DT-021 → VEGU
+
+### L-081 — 2026-11-30 — Un archivo nuevo con lógica de reglas: el plan decide si entra en la mutación
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** `src/coloredText.ts` (límites de `findPending` que deciden CA-33 y CA-23) quedó fuera de Stryker porque la configuración es una lista fija (D-020) y nadie lo decidió (reviewer VS-003).
+- **Lección:** Cuando una slice agrega un archivo con lógica, el plan dice si entra en la mutación.
+- **Por qué importa:** Un borde sin prueba en esa lógica pasa sin que nadie lo mida.
+- **Cómo aplicarla:** El planner lo pregunta en §2 del plan; el cambio a `stryker.config.json` lo aprueba el usuario.
+- **Estado:** Vigente
+- **Relacionada con:** D-020, DT-024 → VEGU
+
+### L-082 — 2026-11-30 — Una corrección de comportamiento del navegador empieza por un diagnóstico, con tope de tiempo
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** En la ronda 1 de VS-003, el coder probó cuatro valores de CSS durante ~25 min para BRK-U-1 sin hallar la causa; el usuario preguntó por la demora y decidió dejarlo como deuda. Los intentos no quedaron en su reporte (el Manager los leyó en su pane).
+- **Lección:** Si la causa de un hallazgo depende de cómo el navegador hace algo (cortes de línea, composición), el paquete del coder pide primero el diagnóstico y la propuesta (`STATUS: BLOCKED` con causa, opciones y costo) antes de experimentar, y un tope de tiempo.
+- **Por qué importa:** Sin eso se gasta tiempo y cuota del agente en ensayos, y el usuario decide sin la ficha completa (costo real).
+- **Cómo aplicarla:** En el paquete del coder para hallazgos de breakers: "diagnóstico primero; máximo 20 min de ensayos; anota cada intento y su resultado en el reporte".
+- **Estado:** Vigente
+- **Relacionada con:** D-030, D-032, `change-triage` → VEGU

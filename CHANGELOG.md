@@ -3,6 +3,13 @@
 Versionado `X.YYY.ZZZ`: **X** mayor (cambio que rompe lo anterior: plataforma o metodología) · **YYY** menor (funcionalidad nueva compatible) · **ZZZ** parche (correcciones y ajustes). Al subir un número, los de la derecha vuelven a cero. `0.YYY.ZZZ` = en construcción; `1.000.000` = la app se usa con los niños en el celular, con los 4 grupos y sus imágenes.
 Solo versionan los cambios al producto (catálogo, reglas o app); los cambios a la memoria del agente no. Cada versión lleva etiqueta git `vX.YYY.ZZZ`. Lo más reciente va arriba.
 
+## [0.006.000] — 2026-11-30
+### Agregado
+- VS-003 "Ver cada letra en su grupo" en producción: mientras se escribe, cada carácter se pinta en el mismo campo con el color de su grupo (vocales, consonantes, números y otros); los espacios sin color y los emojis con sus propios colores (F-004).
+### Conocido
+- Con un guion junto a un número (teléfonos, restas) o con signos y emojis mezclados, al final de una línea los colores y el cursor pueden quedar corridos (DT-023).
+- Al componer una letra sobre una selección, las fichas se atrasan un instante (DT-021).
+
 ## [0.005.000] — 2026-11-27
 ### Agregado
 - VS-002 "Imágenes y diseño para niños" en producción: cada grupo con su dibujo al lado del número (boca que canta, rompecabezas, mano que cuenta, carita feliz) y su color, en modo claro y oscuro (F-002).

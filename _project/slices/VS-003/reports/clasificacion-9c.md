@@ -52,3 +52,13 @@ Reviewer: 0 bloqueantes; security: 0 hallazgos del cambio. **Aprobado por el usu
 | Security: DT-001 dice 8 avisos, hoy son 12 | Bajo | — | Bajo | No | Deuda: se corrige la cifra al registrar | 5 |
 
 P-8: se da por cumplido con el informe del usuario (sin fotos), según `evidence/iphone-manual.md`.
+
+## Métricas de la slice
+| Rondas | Nivel por entrega | Breakers (corregidos · bordes · descartados) | Reviewer bloqueantes | Security Crítica/Alta | Designer bloqueantes | Mutación | Debugger |
+|---|---|---|---|---|---|---|---|
+| 1 | Alto · Normal | 0 · 3 como deuda (BRK-U-1, BRK-U-2 → DT-023; BRK-C-1 → DT-021) · 0 | 0 | 0 / 0 | 0 (lotes 1 a 4) | 131/136 muertos en `counting.ts` + `inputFilter.ts` (5 sobrevivientes preexistentes); `coloredText.ts` fuera (DT-024) | Ninguno |
+
+- **Ficha (D-030), primera slice que la usa:** 9 cambios evaluados → Ahora 1 (BRK-U-1, luego pasado a Deuda por decisión del usuario tras ~25 min sin solución con CSS) · Deuda 8 (BRK-U-2, BRK-C-1 y las 6 propuestas de reviewer/security) · Descartar 0.
+- **Duración:** primer commit de la slice `0c1476e` (2026-11-29 16:20) → producción `4cf1675` (2026-11-30): unos 2 días de calendario, en 4 sesiones.
+- **Suite E2E en la CI:** lote 4 `70984fa` 305 E2E · cierre `ce12bd3` 325 en verde + 27 `test.fixme` en 2,5 min. Los tiempos por lote no se reunieron en esta slice.
+- **Comparado con VS-002:** menos rondas (1 frente a 2) y ningún hallazgo corregido: con la ficha, los tres de los breakers quedaron como deuda. La CI en Linux volvió a mostrar que una prueba de cortes de línea depende de la letra de la máquina (L-044): 1 corrida extra.
