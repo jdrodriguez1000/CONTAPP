@@ -116,9 +116,25 @@ export async function selectionOf(field: Locator) {
   });
 }
 
+// The visible text of the page, in one line, without the layer of colors: that layer
+// repeats on purpose what was typed (plan VS-003 §5.1). It is hidden and put back inside
+// one evaluation. `visibility`, not `display`, so the scroll of the layer is not lost.
+export async function readVisibleText(page: Page) {
+  const text = await page.evaluate(() => {
+    const layer = document.querySelector<HTMLElement>('[data-testid="colored-text"]');
+    const style = layer?.getAttribute("style") ?? null;
+    layer?.style.setProperty("visibility", "hidden", "important");
+    const visible = document.body.innerText;
+    if (style === null) layer?.removeAttribute("style");
+    else layer?.setAttribute("style", style);
+    return visible;
+  });
+  return text.replace(/\s+/g, " ").trim();
+}
+
 // The only visible text is title, label, names and numbers: no notice of any kind.
 export async function expectNoNotice({ page, dialogs }: App) {
-  const visibleText = (await page.locator("body").innerText()).replace(/\s+/g, " ").trim();
+  const visibleText = await readVisibleText(page);
   expect(visibleText.replace(/\d+/g, "#"), "visible text (no notice)").toBe(
     "Contapp Escribe una palabra o frase Vocales # Consonantes # Números # Otros #",
   );

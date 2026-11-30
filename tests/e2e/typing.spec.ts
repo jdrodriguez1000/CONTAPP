@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectNothingStored } from "./field-helpers";
+import { expectNothingStored, readVisibleText } from "./field-helpers";
 
 // P-6 (plan VS-001 §3 and §5.1; F-001 CA-2, CA-3, CA-7, CA-8): counting while typing.
 // Counts are written as "vowel/consonant/digit/other".
@@ -195,7 +195,7 @@ test('TC-027 — escribir "cas" y esperar: el texto sigue "cas" y la app no prop
 
   await expect(field).toHaveValue("cas");
   // Only title, label, names and numbers on screen: no proposed word or notice.
-  const visibleText = (await page.locator("body").innerText()).replace(/\s+/g, " ").trim();
+  const visibleText = await readVisibleText(page);
   expect(visibleText.replace(/\d+/g, "#")).toBe(
     "Contapp Escribe una palabra o frase Vocales # Consonantes # Números # Otros #",
   );

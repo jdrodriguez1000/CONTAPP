@@ -102,3 +102,99 @@ Ninguno.
 - Cuando una unitaria importa un módulo que aún no existe, el rojo es un solo error de importación y `check` no llega al lint. Una corrida temporal con constantes `undefined` tipadas muestra el rojo de cada prueba y revisa el lint antes del coder. Complementa L-035 y L-045.
 
 STATUS: DONE
+
+# Lote 2 — Trabajo A — VS-003
+**Fecha:** 2026-11-30
+
+## Resumen
+Escribí las pruebas de P-3 sin leer `src/` y sin hacer commits: 52 E2E nuevas (**49 en rojo y 3 controles en verde**) y 28 capturas (en rojo). Lo existente sigue en verde: 180 E2E y 416 unitarias. Con una capa de referencia temporal, ya retirada, las 52 pasan.
+**Aviso para el coder:** con la geometría que lista el plan no basta; hace falta `font-kerning: none` en las dos capas (ver "Para el coder").
+
+## Archivos
+| Archivo | Cambio |
+|---|---|
+| `tests/e2e/field-helpers.ts` | Nueva `readVisibleText` (lee la página con la capa oculta con `visibility`, para no perder su desplazamiento); `expectNoNotice` la usa |
+| `tests/e2e/didactic-screen.spec.ts` (TC-060) | Usa `readVisibleText`. Los textos esperados no cambian |
+| `tests/e2e/typing.spec.ts` (TC-027) | Ídem |
+| `tests/e2e/color-helpers.ts` | Nuevo: `readPainted`, `expectPainted`, `countsOf`, `recordChanges`, `recordedChanges`, `expectColorsAligned`, `expectFieldTextHidden` |
+| `tests/e2e/colored-text.spec.ts` | Nuevo: 52 pruebas |
+| `tests/e2e/captures.spec.ts` | Reescrito con los estados de F-004 del lote 2 |
+| `_project/slices/VS-003/evidence/lote-2-tester.md` | Nuevo (evidencia) |
+
+**Archivo `*-later`:** ninguno. No escribí nada de P-4 en adelante; `looks` y `expectRejected` no cambian (lote 3).
+
+## Cobertura
+| Caso | Prueba (`colored-text.spec.ts`) | Tipo | Restricción | Resultado y razón del rojo |
+|---|---|---|---|---|
+| TC-074 (y TC-065 E2E) | "casa" letra por letra y frase pegada: colores y conteos registrados al terminar cada `input` (2) | E2E | C-001, C-006 a C-008 | Rojo: no hay capa |
+| TC-074 | Color de cada letra igual al de su ficha; emoji en `--color-text`; se mira también `-webkit-text-fill-color`, claro y oscuro (2) | E2E | C-007 | Rojo: no hay capa |
+| TC-074 | Cursor, texto transparente, color y fondo del campo, claro y oscuro (2) | E2E | — | Rojo: el texto del campo no es transparente. **El cursor ya coincide hoy** (`auto` toma el color del texto): esa parte es control |
+| TC-074 | Contrato §5.1 a 390 y 320: caja, geometría igual, `pointer-events`, toque que llega al campo, sin animación y sin `::selection` (2) | E2E | — | Rojo: no hay capa |
+| TC-074 | Alineación a 390 y 320: frase mezclada, frase de 50 (**agregada**) y 100 "m" (6) | E2E | A-001 | Rojo: no hay capa |
+| TC-074 (control de la herramienta) | Capa corrida 2 px a un lado y hacia abajo: la medida debe fallar (2) | E2E | — | Rojo: no hay capa. En verde cuando exista |
+| TC-067 | 6 palabras pegadas | E2E | C-001, C-005 | Rojo: no hay capa |
+| TC-068 | 7 palabras | E2E | C-002 a C-004 | Rojo: no hay capa |
+| TC-069 | 7: dígitos, signos, ©®™ sin y con selector, familia, bandera | E2E | C-006, C-007 | Rojo: no hay capa |
+| TC-071 | á y ñ en dos piezas, "MAÑÁ" en dos piezas, ²½ªº´, 1️⃣, y "٣" en el campo vacío y con "a1" (6) | E2E | C-014, C-015 | Rojo: no hay capa. En "٣" el rechazo ya funciona hoy; falla al leer los colores |
+| TC-079 | Contraste ≥ 4,5:1 medido en los `span` de los 4 grupos, claro y oscuro (2) | E2E | — | Rojo: no hay capa |
+| TC-080 (a) **control** | Atributos del campo con texto | E2E | C-009 | **Verde** a propósito |
+| TC-080 (b) | `aria-hidden` y texto de la capa igual al del campo | E2E | C-013 | Rojo: no hay capa |
+| TC-080 borde (R-11) | `<b>a</b> &` se pinta como texto, sin crear elementos | E2E | — | Rojo: no hay capa |
+| TC-080 (c) | Árbol accesible: el texto una sola vez y sin nombres de colores. Exige antes la capa pintada, porque sin ella pasaría sin probar nada | E2E | C-013 | Rojo: no hay capa |
+| TC-080 (d) | El campo no dibuja letras propias, claro y oscuro (2) | E2E | — | Rojo: 938 píxeles dibujados por el campo |
+| TC-080 (e) **control** | Textos visibles aprobados, sin avisos ni propuestas | E2E | C-009, C-013 | **Verde** |
+| TC-080 (f) **control** | Peticiones solo a la app, ninguna con el texto, nada guardado | E2E | C-010 | **Verde** |
+| TC-081 | Pruebas existentes sin cambios de F-003 | E2E | C-012 | **Verde** (control). En `didactic-screen.spec.ts` solo cambió TC-060 |
+
+**Por qué hay verdes antes del código (PI-5):** TC-080 (a), (e) y (f) y TC-081 son los controles que fija el plan. Las 180 E2E que ya existían siguen en verde con la función compartida, como se esperaba.
+
+**Que se pueden cumplir y que muerden (L-045):** inyecté desde la prueba una capa de referencia hecha solo con el plan. Con ella pasan las 52 E2E y las 28 capturas. La capa corrida 2 px difiere 52 a 60 % (límite 3 %) y la bien puesta, 0 %. Detalle en la evidencia.
+
+## Cómo medí (diferencias con §5.3)
+- `expectColorsAligned`: como dice el plan, tolerancia sin cambios (±1 px y 3 %). Se usa solo en modo claro (tinta negra). Antes de medir exige que exista la capa y que el texto del campo sea transparente: sin eso, hoy **pasaría en falso**, porque compararía el texto del campo consigo mismo. No mide el borde ni las esquinas redondas.
+- `expectFieldTextHidden`: en vez de comparar con una captura del campo vacío, exige **0 píxeles distintos del fondo** dentro del campo con la capa oculta. Comprueba lo mismo sin tocar el valor del campo.
+- Los estilos de medición se ponen desde el código (no con `<style>`), para que sirvan en P-7 con las cabeceras de la versión publicada. **No lo probé** contra una publicada.
+
+## Capturas (28)
+`npx playwright test --project=captures --output=_project/slices/VS-003/evidence/capturas/lote-2`
+
+En claro y oscuro, a 390 × 844 y 320 × 568: `estado-1-vacio`, `estado-2-pinguino` (foco), `estado-2b-frase-50` (foco), `estado-3-con-texto`, `estado-6-limite-100` y `estado-7-rechazo-c-cedilla`. Además, `estado-2-teclado-pinguino` y `estado-2b-teclado-frase-50` a 390 × 427.
+- Cada captura exige antes el valor, los conteos y las letras pintadas que cuadran con ellos. Por eso hoy fallan todas.
+- El estado 6 usa la frase de 100 de la maqueta y se toma **arriba del todo**. La maqueta muestra a 320 una vista desplazada al final, que depende de P-5.
+- No las corrí con `--output`: la carpeta `evidence/capturas/lote-2/` la genera el coder.
+
+## Para el coder
+- La interfaz es la de §5.1: `data-testid="colored-text"`, hermano siguiente de `text-field`, dentro de `.field-box`; cada `span` con **solo** una clase `char--*` y **un** grafema; espacios como nodos de texto. `readPainted` marca con `?` cualquier hijo fuera del contrato.
+- **Kerning** (el ajuste de espacio entre ciertas parejas de letras): en el campo el texto va seguido y en la capa cada letra va en su `span`, así que la capa lo pierde. Con mi referencia, la frase de 50 a 320 px difiere 4,8 % y la prueba falla; a 390 px difiere 0,6 % y pasa. Con `font-kerning: none` en el selector compartido `.field, .colored-text` queda en 0 %. No hizo falta apagar las ligaduras. Está medido con mi referencia en WebKit de Windows, no con su código, ni en la CI ni en el iPhone.
+- 100 "m" pasan de 5 líneas. Hasta P-5 la prueba pone el `scrollTop` del campo en 0 antes de medir.
+
+## Resultados de la ejecución
+- Pruebas del coder: `npm run test:unit` da 416 en verde (incluye las mías del lote 1; no se separan)
+- Pruebas del tester: `colored-text.spec.ts` 3 en verde / 49 en rojo; capturas 0 / 28; E2E existentes 180 en verde
+- `npm run check`: verde
+- Regresión: la CI (la verifica el Manager). Estará en rojo hasta que el coder entregue P-3. `expectColorsAligned` **no se ha corrido en la CI** (L-044): hay que mirarlo allí antes de dar por bueno el verde
+- Evidencia: `_project/slices/VS-003/evidence/lote-2-tester.md`
+
+## Fallos
+| # | Caso | Clasificación | Cómo reproducirlo | Evidencia |
+|---|---|---|---|---|
+| — | Ninguno: el único rojo es el esperado antes del coder | — | — | — |
+
+No leí uno por uno los 49 mensajes, porque la terminal recorta la salida. Lo que sí leí está en la evidencia, y las 52 pasan con la referencia.
+
+## Preguntas para el usuario o el Manager
+- **No bloquea. TC-070 E2E:** el paquete dice "E2E de TC-067 a TC-071" y §4 repite el rango en el lote 2, pero §3 (P-3 y P-5), la fila del lote 3 y §6 ponen TC-070 E2E en P-5. **No la escribí.** Recomendación: dejarla en el lote 3.
+- **No bloquea. `font-kerning: none`:** el plan §2.3 y §5.1 no lo incluyen en la geometría compartida. Apagarlo cambia muy poco el espacio entre algunas letras frente a la app de hoy (en la frase de 50 a 390 px vi 1 px al final de la línea). Recomendación: aceptarlo, sumarlo al selector compartido y al plan, y confirmarlo con las fotos de §2.5. No lo exijo como propiedad en la prueba de estilos: lo vigila la de alineación.
+- **No bloquea. Alineación más allá de la línea 5:** en este lote solo se miden las 5 líneas visibles desde arriba. El resto lo cubre TC-084 en el lote 3.
+- R-3 (el campo podría dibujar el emoji aun con el texto transparente): **sin verificar**. El texto de TC-080 (d) no lleva emoji, como fija el plan.
+- Sigue en pie la pregunta del lote 1 sobre las unitarias de `findPending` y `paintPieces(texto, pending)` para el lote 3.
+
+## Fallo sin explicar
+Ninguno. El único fallo inesperado de la calibración (4,8 %) quedó explicado: desaparece al apagar el kerning.
+
+## Lecciones propuestas
+- Antes del coder, probar las E2E de pantalla contra una implementación de referencia inyectada desde la prueba y luego retirarla: el rojo "no existe el elemento" no demuestra que la prueba se pueda cumplir ni que su medida muerda. Aquí además mostró que al plan le faltaba una propiedad de estilo. Complementa L-045.
+- Partir un texto en un `span` por letra le quita el kerning: dos capas que deben coincidir necesitan `font-kerning: none` en ambas. La diferencia solo se vio en una de las 6 combinaciones de texto y ancho, así que conviene medir con frases reales y en varios anchos.
+- Una comparación entre "solo A" y "solo B" debe exigir primero que B exista: sin la capa, la medida de alineación habría pasado en falso.
+
+STATUS: DONE
