@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-11-30
-**Último ID usado:** D-032
+**Último ID usado:** D-035
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -42,6 +42,9 @@
 - D-030 — Ficha de evaluación (skill `change-triage`): todo cambio que un agente propone o encuentra se pesa por impacto, probabilidad, costo y urgencia antes de decidir; "rompe un criterio" no basta. VS-003 ronda 1: BRK-U-1 ahora, BRK-U-2 si sale con él, BRK-C-1 deuda (DT-021)
 - D-031 — El ícono que abre la app sin barra de Safari se hace en VS-006, sin adelantarla; tener en cuenta el interruptor "Abrir como app web" de iOS 26
 - D-032 — VS-003 cierra sin corregir BRK-U-1/BRK-U-2 (deuda DT-023): sus pruebas en `test.fixme` para todo el grupo expuesto; las 6 propuestas del reviewer y security, como deuda (DT-022, DT-024 y notas)
+- D-033 — Alcance de VS-004: toda letra o acento de otro idioma (también en el carácter 101, en dos piezas y casos raros) avisa y borra todo; lo que no es letra sigue en silencio; el aviso se queda sus 5 s aunque el niño escriba y otra letra lo reinicia; el teclado sigue abierto (aclara D-006 y D-007)
+- D-034 — Diseño de VS-004: "¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊", debajo del campo encima de Vocales/Consonantes, sin botón ni animación, VoiceOver lee el emoji; token `--size-card-min-height`
+- D-035 — Plan de VS-004 aprobado (9 pasos, 3 lotes): `hasForeignLetter` reutiliza la condición del filtro, borrado en `applyInput` con `notice: true`, región `role="status"` siempre presente, tiempo con `page.clock`, `src/notice.ts` fuera de la mutación; incluye prueba del cambio de modo con el aviso
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -268,3 +271,24 @@
 - **Alternativas descartadas:** seguir con el coder o rehacer la capa (otro lote y cambio del plan); probar antes en el iPhone (propuesta del Manager, el usuario no la quiso); marcar solo los rojos de Windows (la CI en Linux falló con otras frases).
 - **Estado:** Vigente
 - **Relacionada con:** D-028, D-030, DT-021, DT-023, `VS-003/reports/clasificacion-9c.md`
+
+### D-033 — 2026-11-30 — Alcance de VS-004: qué dispara el aviso y cómo convive con lo demás
+- **Decisión:** disparan el aviso (y el borrado de todo) solo las letras y acentos de otros idiomas (C-011): al escribir, pegar o terminar de componer, también en el carácter 101 o en la parte de un pegado que no cabría, una letra en dos piezas ("è" = e + tilde grave) y casos raros (letra con signo de tecla, letra de otro alfabeto delante de un emoji, İ, ı, ſ, "á" con segunda tilde). Siguen en silencio: números de otros alfabetos (٣), invisibles, tilde combinable suelta (también detrás de una letra ya escrita), tilde sobre espacio o número (D-018) y el carácter 101 que no es de otro idioma (D-007). Las tildes de teclado ´ ¨ ` ^ entran como otros. Con el aviso a la vista las letras del español entran y se cuentan; el aviso se queda hasta su tiempo (A-002); otra letra ajena borra de nuevo y reinicia el tiempo, un solo aviso. Al aparecer el aviso el teclado sigue abierto y el cursor queda en el campo vacío.
+- **Razón:** una sola regla ("si trae una letra de otro idioma, hay aviso") es la que el niño debe aprender y la más fácil de explicar y probar.
+- **Alternativas descartadas:** silencio en el 101 (dos reglas); el aviso se va con la primera letra; cerrar el teclado.
+- **Estado:** Vigente
+- **Relacionada con:** D-006, D-007, D-018, C-011, C-014, C-015, C-016, A-002, F-006
+
+### D-034 — 2026-11-30 — Diseño de VS-004 (F-006)
+- **Decisión:** componente `Notice` ("aviso para el niño"): tarjeta con borde `--color-primary` y fondo `--color-bg`, debajo del campo y encima de Vocales y Consonantes, sin ocupar alto (baja si el campo crece), sin botón ni animación, 5 s (A-002). Texto exacto: `¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊`. El lector de pantalla lo anuncia una vez, emoji incluido. Token nuevo `--size-card-min-height` (104 px). Maqueta: `_project/design/F-006/mockup-a.html`.
+- **Razón:** siempre se ve con el teclado abierto (≈ 140 px de margen) y es la frase del usuario; lo que se oye es igual a lo que se ve (CA-42).
+- **Alternativas descartadas:** aviso encima de Números y Otros (opción B: a ≈ 23 px del teclado, se esconde con 3 líneas); variantes 2 y 3 del texto (la 3, decir cuál letra fue, queda como mejora futura); que VoiceOver no lea el emoji.
+- **Estado:** Vigente
+- **Relacionada con:** D-010, D-022, D-027, `design-system.md` §5, §6, §8, §9
+
+### D-035 — 2026-11-30 — Plan de VS-004 aprobado
+- **Decisión:** 9 pasos del esbozo en 3 lotes (1: P-1 a P-3, Alto; 2: P-4, P-5, Alto; 3: P-6 a P-9, Normal), ~85 líneas de app, sin dependencias nuevas. La regla del aviso es `hasForeignLetter` en `src/inputFilter.ts`, con la misma condición del filtro; el borrado va en `applyInput` (`{ text: "", cursor: 0, notice: true }`); el aviso es una región `role="status"` siempre presente y vacía, sin `display: none`; el tiempo se prueba con el reloj simulado de Playwright (`page.clock`); `src/notice.ts` queda fuera de Stryker. Respuestas del usuario: "a" + signo de tecla (U+20E3) avisa; DT-011 (a) entra en P-1 y (b) va al próximo lote de mantenimiento; se agrega en P-6 la prueba del cambio de modo claro/oscuro con el aviso a la vista.
+- **Razón:** una sola condición evita que filtro y aviso discrepen; el reloj simulado evita esperas reales frágiles (L-076).
+- **Alternativas descartadas:** esperas reales de 5 s en las E2E; mutar `src/notice.ts` (se prueba con E2E).
+- **Estado:** Vigente
+- **Relacionada con:** D-033, D-034, L-042, L-076, L-081, DT-011

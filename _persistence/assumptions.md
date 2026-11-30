@@ -1,6 +1,6 @@
 # Supuestos del proyecto
-**Última actualización:** 2026-11-26
-**Último ID usado:** A-001
+**Última actualización:** 2026-11-30
+**Último ID usado:** A-002
 
 > **Reglas del archivo:**
 > - Un supuesto es un **valor del dominio** que se usa sin estar confirmado (una tasa, un límite, un plazo). Las decisiones de diseño o técnicas van en `decisions.md`.
@@ -15,3 +15,4 @@
 | ID | Supuesto | Valor | Unidad | Fuente | Fecha | Estado | Confianza | Revisar el | Dónde se usa |
 |---|---|---|---|---|---|---|---|---|---|
 | A-001 | Largo máximo del texto que se puede escribir, para que el resultado quepa en la pantalla del celular | 100 | caracteres (un emoji cuenta como 1; los espacios **sí** ocupan lugar; al pegar de más entra el comienzo hasta 100, sin aviso — D-007) | Propuesta del Manager, aceptada por el usuario; confirmada en su iPhone el 2026-11-26 (una frase de 100 caracteres ocupa 4 líneas del campo y nada se corta) | 2026-11-26 | Validado | Alta | Al ver las fichas con imagen de VS-002 en el celular | `edge-cases` §3, F-001 |
+| A-002 | Tiempo que el aviso para el niño se ve en pantalla antes de irse solo | 5 | segundos (máximo fijado por el usuario: 5) | Propuesta del architect dentro del máximo del usuario; el usuario no la objetó (2026-11-30) | 2026-11-30 | Propuesto | Media | Al hacer TC-099 en el iPhone (VS-004, P-9) | F-006 (CA-39, TC-091), D-033, D-034 |

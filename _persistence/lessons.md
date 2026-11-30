@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-11-30
-**Último ID usado:** L-082
+**Último ID usado:** L-083
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -67,6 +67,7 @@
 - L-069 — Playwright oculta el cursor en las capturas: lo que el diseño fija del cursor se respalda con el estilo calculado (`caret-color`) y una foto del dispositivo → VEGU
 - L-075 — Una prueba de un estado intermedio no fija "el valor de antes" sin comprobar que cuadra con lo que se ve en ese momento: TC-083 daba por bueno el defecto BRK-C-1 → VEGU
 - L-076 — En este equipo, la E2E completa con 8 procesos agota tiempos (19 de 305) que con 1 proceso pasan: un rojo local por tiempo en la corrida completa se confirma en la CI o con `--workers=1` antes de investigar
+- L-083 — La espera del reporte busca un título ASCII exacto con `grep -F`, dicho en el paquete; nunca `.` en lugar de una ñ o una tilde → VEGU
 
 ### Datos y supuestos
 
@@ -925,3 +926,13 @@
 - **Cómo aplicarla:** En el paquete del coder para hallazgos de breakers: "diagnóstico primero; máximo 20 min de ensayos; anota cada intento y su resultado en el reporte".
 - **Estado:** Vigente
 - **Relacionada con:** D-030, D-032, `change-triage` → VEGU
+
+### L-083 — 2026-11-30 — La espera del reporte busca un título ASCII exacto
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** En la definición de VS-004 el paquete del designer pidió el título "# Diseno de F-006" y la espera buscaba `^# Dise.o de F-006` con `grep -E`. El designer escribió "# Diseño de F-006": la "ñ" ocupa 2 bytes en UTF-8 y el `.` de grep en Git Bash cubre 1, así que la espera nunca vio el reporte terminado; el usuario tuvo que pedir "revisa". Con el architect el mismo patrón funcionó por suerte de no tener ñ.
+- **Lección:** el título que busca la espera va en ASCII y se le exige literal al agente ("abre tu sección con el título exacto `# Lote-2 VS-004`"), y la espera usa `grep -F` con ese texto; si el título lleva tildes, se busca solo la parte ASCII inicial con `-F` (p. ej. `# Limpieza tras la aprobaci`).
+- **Por qué importa:** la espera es lo que permite al Manager retomar solo; si falla en silencio, el usuario cree que el agente sigue trabajando.
+- **Cómo aplicarla:** en cada paquete, título de sección sin tildes ni ñ y "cópialo tal cual"; en la espera, `grep -qF` con un prefijo ASCII.
+- **Estado:** Vigente
+- **Relacionada con:** `orchestrator-playbook` §3 paso 5 → VEGU
