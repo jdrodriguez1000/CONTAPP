@@ -1,0 +1,89 @@
+import { describe, expect, test } from "vitest";
+import { applyInput, hasForeignLetter } from "../../src/inputFilter";
+
+// Characters built from their codes (L-009, L-018).
+const VS16 = String.fromCodePoint(0xfe0f); // variation selector 16: INVISIBLE removes it
+const CGJ = String.fromCodePoint(0x034f); // combining grapheme joiner (invisible, Mn)
+const VS17 = String.fromCodePoint(0xe0100); // variation selector 17 (invisible, Mn)
+const VS256 = String.fromCodePoint(0xe01ef); // variation selector 256 (invisible, Mn)
+const MONGOLIAN_FVS1 = String.fromCodePoint(0x180b); // free variation selector 1 (invisible, Mn)
+
+describe("BRK-C-1 — an invisible glued to a Spanish letter clears the whole text with the notice", () => {
+  // Control: with variation selector 16 the invisible goes away and the "a" gets in, silently.
+  test("control: casa + a + VS16 keeps casaa, no notice", () => {
+    expect(applyInput("casa", `casaa${VS16}`, 6)).toStrictEqual({ text: "casaa", cursor: 5 });
+  });
+
+  test.each([
+    { name: "combining grapheme joiner U+034F", invisible: CGJ },
+    { name: "variation selector 17 U+E0100", invisible: VS17 },
+    { name: "variation selector 256 U+E01EF", invisible: VS256 },
+    { name: "Mongolian free variation selector U+180B", invisible: MONGOLIAN_FVS1 },
+  ])("BRK-C-1 — casa + a + $name keeps casaa like VS16, no notice", ({ invisible }) => {
+    const next = `casaa${invisible}`;
+    expect(applyInput("casa", next, next.length)).toStrictEqual({ text: "casaa", cursor: 5 });
+    expect(hasForeignLetter(`a${invisible}`)).toBe(false);
+  });
+});
+
+// Probes that resisted (they pass): kept to show what was checked.
+describe("probes that resisted", () => {
+  test("the information emoji (U+2139 is a lowercase letter and a pictograph) gets in, no notice", () => {
+    const info = `${String.fromCodePoint(0x2139)}${VS16}`;
+    expect(hasForeignLetter(info)).toBe(false);
+    expect(applyInput("casa", `casa${info}`, 6)).toStrictEqual({ text: `casa${info}`, cursor: 6 });
+  });
+
+  test("a foreign letter can never stay in 'before' or 'after': redo far from the cursor clears", () => {
+    expect(applyInput("casa", "\u{00E7}casa", 5)).toStrictEqual({ text: "", cursor: 0, notice: true });
+    expect(applyInput("casa", "cas\u{00E7}a", 0)).toStrictEqual({ text: "", cursor: 0, notice: true });
+  });
+
+  test("ZWJ inside a letter + grave is judged as è (foreign), like the filter", () => {
+    expect(hasForeignLetter(`e\u{200D}\u{0300}`)).toBe(true);
+    expect(applyInput("casa", `casae\u{200D}\u{0300}`, 8)).toStrictEqual({ text: "", cursor: 0, notice: true });
+  });
+
+  test("a + ZWJ + acute is á, gets in silently", () => {
+    expect(applyInput("casa", `casaa\u{200D}\u{0301}`, 8)).toStrictEqual({ text: "casa\u{00E1}", cursor: 5 });
+  });
+
+  test("ordinals with the number: 1.\u{00AA} and 2.\u{00BA} get in, no notice", () => {
+    expect(applyInput("", "1.\u{00AA} 2.\u{00BA}", 7)).toStrictEqual({ text: "1.\u{00AA} 2.\u{00BA}", cursor: 7 });
+  });
+
+  test("deleting the whole text after a notice is not a notice", () => {
+    expect(applyInput("casa", "", 0)).toStrictEqual({ text: "", cursor: 0 });
+  });
+
+  test("a huge paste with the foreign letter at the very end clears fast", () => {
+    const big = `${"a".repeat(200_000)}\u{00E7}`;
+    const started = performance.now();
+    expect(applyInput("", big, big.length)).toStrictEqual({ text: "", cursor: 0, notice: true });
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+});
+
+// Observations (they pass): what the code does today on rules the contract does not cover.
+describe("observations", () => {
+  test("a Thai letter (U+0E33, a spacing mark) after a digit asks for the notice", () => {
+    expect(hasForeignLetter("1\u{0E33}")).toBe(true);
+  });
+
+  test("the same Thai letter glued after an emoji is dropped silently", () => {
+    const smile = String.fromCodePoint(0x1f600);
+    expect(hasForeignLetter(`${smile}\u{0E33}`)).toBe(false);
+    expect(applyInput("", `${smile}\u{0E33}`, 3)).toStrictEqual({ text: smile, cursor: 2 });
+  });
+
+  test("the fi ligature of a PDF (U+FB01) asks for the notice", () => {
+    expect(applyInput("", "\u{FB01}esta", 5)).toStrictEqual({ text: "", cursor: 0, notice: true });
+  });
+
+  test("a letter typed with the cursor inside a number key leaves a + keycap in the text", () => {
+    const keyOne = `1${VS16}\u{20E3}`;
+    // Cursor between U+FE0F and U+20E3 (inside one character).
+    const next = `1${VS16}a\u{20E3}`;
+    expect(applyInput(keyOne, next, 3)).toStrictEqual({ text: "1a\u{20E3}", cursor: 2 });
+  });
+});
