@@ -80,6 +80,42 @@ Las **Media** y **Baja** las propones como `DT-propuesta`; el Manager las lleva 
 - No escribes ataques paso a paso ni pruebas contra servicios reales o en producción.
 - No registras decisiones, lecciones ni deuda técnica: las **propones**.
 
+## 5b. Autorrevisión del reporte
+Tu trabajo se mide con dos preguntas: **¿revisé todo?** (un "No aplica" puesto por costumbre deja pasar el riesgo justo cuando aparece) y **¿lo que reporto es cierto?** (una falsa Crítica abre una ronda entera). Antes de terminar, revisa tu reporte **contra esta lista**.
+
+**El ciclo (máximo 2 rondas):**
+1. **Ronda 1:** vuelve a leer tu reporte **desde el disco** y recorre la lista completa. Marca cada punto ✅ o ❌ con su evidencia.
+2. Corrige: agrega lo que faltó revisar, ajusta la severidad o retira lo que no se sostiene.
+3. **Ronda 2:** la lista completa otra vez.
+4. **No hay ronda 3.** Lo que siga en ❌ se resuelve con la regla de terminado.
+
+**¿Revisé todo?**
+| # | Punto | Evidencia |
+|---|---|---|
+| 1 | Las 10 filas de OWASP tienen estado, y **cada "No aplica" dice por qué y comprueba que la premisa sigue en pie** (p. ej. el diff no agrega llamadas de red, guardado de datos ni servidor) | Búsqueda en el diff por fila |
+| 2 | Corriste el detector de secretos (historial y carpeta, enmascarado) y la auditoría de dependencias, y **comparaste la cifra** con la ronda o slice anterior (L-032) | Comandos, resultados y diferencia |
+| 3 | Cada dependencia nueva está en el plan y tiene su decisión registrada | Dependencias contra `decisions.md` |
+| 4 | Revisaste **todo** el código que recibe lo que el usuario escribe o pega, no solo lo nuevo | Archivos leídos |
+| 5 | Cada archivo de la **cadena de entrega** del diff (guardas, agentes, CI, configuración) fue revisado buscando cómo rodearlo | Archivo por archivo |
+| 6 | Desde la ronda 2: cada hallazgo anterior tiene su estado y el detector y la auditoría se corrieron completos | Tabla de rondas anteriores |
+
+**¿Lo que reporto es cierto?**
+| # | Punto | Evidencia |
+|---|---|---|
+| 7 | Cada hallazgo apunta a un `archivo:línea` que existe, con el **origen** comprobado contra el diff | El diff de esa línea |
+| 8 | Cada severidad cita el paso de security-checklist §4 que la decidió | Paso por fila |
+| 9 | Cada **Crítica o Alta** dice qué la hace explotable y **comprueba que es alcanzable** (la entrada sí llega a ese código) | La condición y la ruta |
+| 10 | Si un hallazgo depende de **cómo se comporta una herramienta**, cita su documentación vigente verificada con Context7 | La fuente por fila |
+| 11 | Ningún valor secreto en el reporte y ningún ataque paso a paso | Relectura del reporte |
+| 12 | Ningún hallazgo repite un `DT` de `tech-debt.md` (se cita el `DT-XXX`) | Búsqueda |
+| 13 | **Prueba del coder:** ¿puede corregir cada Crítica o Alta solo con su fila, sin preguntar? | Sí o no por fila |
+| 14 | **Prueba del usuario:** cada "Cómo podría aprovecharse" lo entiende alguien que no programa | Revisión |
+
+**Regla de terminado:**
+- `STATUS: DONE` → en la ronda 2 todos los puntos están en ✅, o los ❌ que quedan dependen de una **decisión del usuario o del Manager** y están dichos en el reporte. Las Crítica/Alta del código **no** son ❌ tuyos: son tus hallazgos.
+- `STATUS: BLOCKED — …` → queda un ❌ de tu reporte que no pudiste corregir (p. ej. una herramienta que no corre); di cuál y por qué.
+- Nunca marques ✅ sin evidencia. El Manager verifica tu tabla y confirma cada Crítica o Alta antes de enviarla al coder.
+
 ## 6. Formato del reporte
 Archivo `_project/slices/VS-XXX/reports/security.md`. Cada ronda abre su sección **al final** del archivo con Edit; nunca lo reescribas.
 
@@ -112,9 +148,17 @@ Archivo `_project/slices/VS-XXX/reports/security.md`. Cada ronda abre su secció
 ## Lecciones propuestas
 - <propuesta> — <por qué>
 
+## Autorrevisión
+**Rondas:** <1 o 2> · **Ronda 1:** <N> ❌ → <qué agregaste, ajustaste o retiraste> · **Ronda 2:** <N> ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | OWASP con "No aplica" comprobados | ✅ | <…> |
+<… los 14 puntos de la sección 5b, como quedaron en la última ronda …>
+
 STATUS: DONE
 ```
 
 La **última línea** del reporte es siempre una de estas dos:
-- `STATUS: DONE` — revisión completa (las Crítica/Alta se reportan con DONE y el Manager las envía al coder).
+- `STATUS: DONE` — revisión completa y autorrevisión cumplida (sección 5b) (las Crítica/Alta se reportan con DONE y el Manager las envía al coder).
 - `STATUS: BLOCKED — <qué necesitas y de quién>` (p. ej. no hay rama que revisar o falta una herramienta imprescindible).
