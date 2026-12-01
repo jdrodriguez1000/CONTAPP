@@ -3,6 +3,14 @@
 Versionado `X.YYY.ZZZ`: **X** mayor (cambio que rompe lo anterior: plataforma o metodología) · **YYY** menor (funcionalidad nueva compatible) · **ZZZ** parche (correcciones y ajustes). Al subir un número, los de la derecha vuelven a cero. `0.YYY.ZZZ` = en construcción; `1.000.000` = la app se usa con los niños en el celular, con los 4 grupos y sus imágenes.
 Solo versionan los cambios al producto (catálogo, reglas o app); los cambios a la memoria del agente no. Cada versión lleva etiqueta git `vX.YYY.ZZZ`. Lo más reciente va arriba.
 
+## [0.007.000] — 2026-12-01
+### Agregado
+- VS-004 "Aviso amable" en producción: si llega una letra o un acento de otro idioma (ç, è, ß, α…), escrito, pegado o compuesto, la app borra todo y muestra debajo del campo "¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊" durante 5 segundos; VoiceOver lo lee (F-006).
+### Cambiado
+- Antes, solo la letra de otro idioma no entraba y lo demás se quedaba, sin aviso (C-016, D-005); ahora se borra todo (D-006, D-033). Lo que no es letra (٣, invisibles, tildes sueltas, el carácter 101) sigue sin entrar en silencio.
+### Conocido
+- Pegar una letra con ciertos caracteres invisibles raros, o con el cuadrito de tono de piel suelto, también borra todo y muestra el aviso (DT-026, DT-027).
+
 ## [0.006.000] — 2026-11-30
 ### Agregado
 - VS-003 "Ver cada letra en su grupo" en producción: mientras se escribe, cada carácter se pinta en el mismo campo con el color de su grupo (vocales, consonantes, números y otros); los espacios sin color y los emojis con sus propios colores (F-004).

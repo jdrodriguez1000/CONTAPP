@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-12-01
-**Último ID usado:** D-046
+**Último ID usado:** D-047
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -47,6 +47,7 @@
 - D-035 — Plan de VS-004 aprobado (9 pasos, 3 lotes): `hasForeignLetter` reutiliza la condición del filtro, borrado en `applyInput` con `notice: true`, región `role="status"` siempre presente, tiempo con `page.clock`, `src/notice.ts` fuera de la mutación; incluye prueba del cambio de modo con el aviso
 - D-036 a D-045 — Autorrevisión de los 10 agentes (lista con evidencia por punto, máx. 2 rondas, regla de terminado) verificada completa por el Manager; ciclo largo de estimación del planner; retrospectiva de agentes en cada cierre de slice; los agentes no editan su propia definición → VEGU
 - D-046 — Plan de VS-004 corregido tras la prueba en seco del planner: referencia de estimación por lote, `contrast` y `KEYBOARD_LIMIT` compartidas (corte 0.04045), manda la tabla de §5.2 (ª y º no avisan); `cross-spawn` como deuda DT-025
+- D-047 — VS-004 cierra en una ronda sin correcciones: BRK-C-1/BRK-U-2, BRK-U-1 y el borde perdido de TC-047 como deuda (DT-026 a DT-028); C-016 reemplazada por C-018; aceptada sin fotos
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -371,3 +372,10 @@
 - **Alternativas descartadas:** exportar las ayudas desde donde estaban y dejar la duplicación como deuda; quitar `cross-spawn` antes del lote 1 en un cambio aparte.
 - **Estado:** Vigente
 - **Relacionada con:** D-035, D-038, D-030, L-042, commits 52fcee7 (main) y 50040f7 (rama), DT-025
+
+### D-047 — 2026-12-01 — Cierre de VS-004: hallazgos a deuda y C-016 reemplazada
+- **Decisión:** VS-004 se fusiona (PR #5, `cf84411`, v0.007.000) después de 1 ronda y sin correcciones: BRK-C-1 = BRK-U-2 (invisible raro pegado a una letra) → DT-026; BRK-U-1 (tono de piel suelto) → DT-027, con la regla por definir; H1 del reviewer (borde perdido de TC-047) → DT-028; H2 se suma a DT-022. C-016 sale y la reemplaza C-018 (letra ajena → no entra nada, aviso y se borra todo); C-011 cambia su "Cómo se aplica". A-002 (5 s) queda validado. La aceptación es del commit `b7d598c`, sin fotos del iPhone (las respuestas del usuario punto por punto son la evidencia).
+- **Razón:** fichas D-030: impacto alto o bajo, probabilidad baja y costo medio o bajo, sin urgencia (reglas 4 y 5). Los hallazgos ya existían en `main` como pérdida de una letra en silencio. C-016 tenía `Revisar el: Al construir VS-004` (D-006, D-033).
+- **Alternativas descartadas:** corregir BRK-C-1 en una ronda 2 (~1 línea en `inputFilter.ts`, riesgo Alto) antes del reviewer.
+- **Estado:** Vigente
+- **Relacionada con:** D-030, D-032, D-033, D-006, C-016, C-018, DT-026, DT-027, DT-028, `VS-004/reports/clasificacion-9c.md`

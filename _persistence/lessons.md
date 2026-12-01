@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-01
-**Último ID usado:** L-095
+**Último ID usado:** L-099
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -18,6 +18,7 @@
 - L-030 — Toda expresión regular anclada (`^…$`) que juzga un grafema necesita una prueba con un carácter Prepend delante, y el pase completo define el Prepend para cada forma (emoji y tecla)
 - L-023 — Un "pase libre" en un filtro (p. ej. "si trae emoji, entra completo") se define por lo que el carácter es en total, no por una parte
 - L-001 — Una regla dicha en negativo ("nada de X") se confirma: ¿X no se permite o solo no cuenta en su grupo?
+- L-097 — Una regla "solo las letras ajenas avisan; lo demás en silencio" se prueba también con lo que se **une** a una letra sin ser acento (invisibles raros, tono de piel suelto), no solo suelto → VEGU
 
 ### Producto y estructura
 - L-052 — Para llenar "2 líneas" en una prueba sin depender de la letra, agregar palabras hasta que aparezca la 3.ª línea y quitar la última → VEGU
@@ -62,6 +63,7 @@
 - L-093 — Lo que el contrato pide y no se ve en pantalla (temporizador pendiente) se cuenta, y el contador se prueba primero donde sí hay algo que contar
 - L-095 — Las capturas que no deben cambiar entre lotes se comparan por hash: cubre lo que la muestra a ojo del designer no cubre → VEGU
 - L-092 — El reloj de Playwright prueba el borde exacto de un temporizador (4999 y 5000 ms) sin esperas: una medida de ±0,5 s deja pasar un aviso de 5,4 s
+- L-096 — Una lista de caracteres escrita a mano ("invisibles") sale de la propiedad Unicode completa: un hueco inofensivo se vuelve grave cuando el rechazo cambia de consecuencia (de "no entra" a "borra todo")
 
 ### Datos y supuestos
 
@@ -91,6 +93,8 @@
 - L-027 — Un usuario con poca experiencia se pierde entre slices, lotes, pasos y rondas: mapa de ubicación en cada mensaje y página `status.html` con los colores de la app → VEGU
 - L-056 — La lista manual del iPhone nombra la dirección exacta, la tecla exacta ("intro", "123") y pide una respuesta por punto; se revisa cada foto antes de darla por buena → VEGU
 - L-060 — En un campo que crece, probar que el alto vuelve al del campo vacío por cada camino que cambia el texto (borrar, reemplazar, deshacer, volver atrás), no solo que crece → VEGU
+- L-098 — Al reescribir una prueba vieja cuyo resultado pasa a "borra todo", se conserva el borde que vigilaba con un caso que no cambie (un rechazo silencioso); la mutación al cierre lo muestra → VEGU
+- L-099 — El trabajo B del tester en la revisión inicial no tiene tarea si las capturas fueron por lote, el designer ya las revisó y la CI está en verde: se salta y se dice → VEGU
 
 ## Registro completo
 
@@ -1043,3 +1047,43 @@
 - **Cómo aplicarla:** en la etapa 11, el Manager compara por hash las capturas que no tocan el lote y le pasa al designer solo las que cambiaron; candidato a paso del playbook → VEGU.
 - **Estado:** Vigente
 - **Relacionada con:** L-043, D-039
+
+### L-096 — 2026-12-01 — Las listas de caracteres salen de la propiedad Unicode completa
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** el breaker-code de VS-004 encontró que `INVISIBLE` (`src/inputFilter.ts:12`, de VS-001) quita U+FE00–U+FE0F, pero no U+034F, U+180B–U+180D ni U+E0100–U+E01EF. Antes, una "a" con uno de esos se perdía en silencio; con VS-004 se borra todo con un aviso que no es cierto (BRK-C-1, DT-026).
+- **Lección:** una lista escrita a mano se arma desde la propiedad Unicode (p. ej. `Default_Ignorable_Code_Point`), no desde los casos conocidos. Cuando un rechazo cambia de consecuencia, se revisan sus huecos viejos.
+- **Por qué importa:** un hueco que no le hacía daño a nadie pasó a borrar todo el texto del niño.
+- **Cómo aplicarla:** al pagar DT-026, revisar `INVISIBLE` contra la propiedad completa; el architect, al endurecer una consecuencia, pide revisar las listas de las que depende.
+- **Estado:** Vigente
+- **Relacionada con:** DT-026, BRK-C-1 (`VS-004/reports/breaker-code.md`), L-018
+
+### L-097 — 2026-12-01 — Probar lo que se une a una letra sin ser un acento
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** TC-085 y TC-089 probaron los invisibles y los emojis **sueltos** o junto a un emoji; el breaker-user los pegó **a una letra** (`a`+U+034F, `casa🏽`) y la app borró todo (BRK-U-1, BRK-U-2).
+- **Lección:** cada regla que dice "en silencio" o "sin aviso" lleva un caso de esa pieza unida a algo que sí entra.
+- **Por qué importa:** el segmentador une esas piezas a la letra y la regla las juzga como un solo carácter.
+- **Cómo aplicarla:** propuesta R-1 de la retrospectiva de VS-004 (punto de la lista del architect).
+- **Estado:** Vigente
+- **Relacionada con:** DT-026, DT-027, `VS-004/reports/clasificacion-9c.md` → VEGU
+
+### L-098 — 2026-12-01 — Al reescribir una prueba vieja, conservar su borde
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** TC-047 ("pegar sobre una selección algo que empieza igual") pasó a "borra todo" con la "ç", y ese resultado sale igual aunque `findNewStart` calcule mal: 3 mutantes que en VS-003 morían sobrevivieron (reviewer VS-004, H1, DT-028). El coder sí lo hizo bien en sus unitarias con "٣".
+- **Lección:** si el resultado de una prueba vieja cambia a uno que no depende del cálculo, se agrega un caso con un rechazo que no cambió, para que el borde siga vigilado.
+- **Por qué importa:** la prueba sigue verde con su nombre, pero ya no prueba lo que dice.
+- **Cómo aplicarla:** propuesta R-2 de la retrospectiva (punto de la lista del tester); la mutación del reviewer lo confirma al cierre.
+- **Estado:** Vigente
+- **Relacionada con:** DT-028, `VS-004/reports/reviewer.md` → VEGU
+
+### L-099 — 2026-12-01 — El trabajo B del tester se salta cuando no tiene tarea
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** al empezar la revisión de cierre de VS-004, el Manager iba a lanzar al tester (trabajo B), pero sus tareas (capturas, ronda, fallo de la CI) ya estaban hechas o no aplicaban; se pasó directo a los breakers y se le dijo al usuario.
+- **Lección:** antes de lanzar un agente, revisar que tenga trabajo según su definición; lanzar uno sin tarea gasta una sesión fría.
+- **Por qué importa:** ahorra una etapa sin quitar ninguna revisión.
+- **Cómo aplicarla:** candidato a nota en la etapa 9 del playbook ("si las capturas fueron por lote y la CI está en verde, el trabajo B se salta").
+- **Estado:** Vigente
+- **Relacionada con:** manual §2 etapa 9 → VEGU
