@@ -161,3 +161,79 @@ No toqué ninguna prueba de aceptación.
 - **P-5:** sin la línea del `setTimeout`, falla TC-091 "el aviso sigue a los 4,5 s, a los 5,5 s ya no está". Sin el `clearTimeout` de `showNotice`, falla TC-092 'otra "ç" a los 3 s'.
 
 STATUS: DONE
+
+# Lote 3 - VS-004
+**Fecha:** 2026-12-01 · **Rama:** feature/VS-004-aviso-amable
+
+## Pasos construidos
+| Paso | Commits (test → feat → refactor) | Casos de prueba cubiertos | Razón del rojo |
+|---|---|---|---|
+| P-6 | `2a8d956` (aceptación del tester) → `ae048ab` | TC-098, cambio de modo con el aviso a la vista | 7 E2E en rojo. 6 (390, 360 y 320, claro y oscuro) en `calculated min-height`: esperaban `notice: "104px"` y llegó `"0px"`. 1 en `the token in :root`: esperaba `"104px"` y llegó `""`. Capturas: 14 en rojo por `calculated min-height` (leí las que mostró la salida, que llegó recortada: `"0px"`) |
+| P-7 | `2a8d956` (aceptación del tester) → `9479b05` | TC-094, TC-095 (con el aviso a la vista) | 4 E2E en rojo en `as just opened: right after pageshow`: esperaban `notice: ""` y llegó el mensaje completo. Son `persisted: true` y `persisted: false`, cada uno con el campo vacío y con "sol". Los 2 controles de TC-094 (recargar y volver atrás) pasaban |
+
+Son pasos de pantalla: su rojo es el `test(acceptance)` del tester y no escribí pruebas propias. No hubo nada que refactorizar. El plan nombra `persisted: true` como el rojo de verdad; las de `persisted: false` también estaban en rojo porque disparan el evento sobre la misma página, con el aviso a la vista.
+
+## Explicación para el usuario
+### P-6 — El aviso con el teclado abierto y a 320 px
+El mensaje ahora mide por lo menos 104 px de alto, lo mismo que una ficha, así que tapa completa la primera fila (Vocales y Consonantes). Ese número quedó escrito una sola vez, con un nombre (`--size-card-min-height`), y lo usan las fichas y el mensaje. Si un día cambia el alto, se cambia en un solo lugar. Si el texto necesita más espacio, el mensaje crece hacia abajo. Archivo: `src/styles.css`.
+
+### P-7 — Volver atrás con el mensaje a la vista
+El navegador a veces guarda la página y la vuelve a mostrar tal como estaba. La app ya vaciaba el campo en ese momento; ahora también quita el mensaje y detiene su cronómetro. Así la pantalla queda como recién abierta y un cronómetro viejo no afecta al siguiente mensaje. Archivo: `src/main.ts` (se reutiliza `hideNotice`, que ya existía).
+
+## Estado de las pruebas
+El cierre se corrió después del último commit (`9479b05`), en este orden y una corrida a la vez:
+- Revisión estática (`npm run check`): **ok** (tipos y lint).
+- Unitarias e integración (`npm run test:unit -- --reporter=dot`): **628/628**.
+- E2E completa, que incluye las del lote y las afectadas (`npm run test:e2e -- --reporter=dot --workers=4`): **415 pasan, 27 saltadas, 0 fallan** (442), en 3,2 min. Sin tiempos agotados, así que no hizo falta reintentar con `--workers=1`.
+- Capturas (`npx playwright test --project=captures --output=_project/slices/VS-004/evidence/capturas/lote-3 --reporter=dot --workers=4`): **74/74**, con las 22 de F-006 (estados 1 a 6). Abrí 3: estado 2 (390 × 427, oscuro), estado 3 (390, claro) y estado 4 (320, claro). En las 3 se ve el mensaje completo y no asoman las fichas de la primera fila.
+- Al cerrar cada paso: P-6, unitarias 628/628 y `notice.spec.ts` con 93 pasan y 4 fallan (las de P-7); P-7, `notice.spec.ts` 97/97. En P-7 las unitarias las corrí después de su commit, en el cierre.
+- Criterio "E2E completa en verde" de P-6: se comprobó al cierre del lote (es el caso de L-090).
+
+No toqué ninguna prueba de aceptación. No corrí `published.spec.ts` (P-8) ni hice P-9.
+
+## Variables de entorno nuevas
+- Ninguna.
+
+## Desviaciones del plan
+- Ninguna.
+
+## Notas para el Manager
+- `hideNotice` ya se importa desde `main.ts`, así que lo que anoté en el lote 2 sobre `knip` ya no debería salir. No pude correr `knip`.
+- **Puerto 4173:** no tengo permiso para revisarlo. El servidor lo abre y lo cierra Playwright en cada corrida y no dejé nada en segundo plano. Conviene confirmarlo. Como en local se reutiliza un servidor ya abierto, el paso de rojo a verde después de cada cambio indica que las pruebas usaron el código nuevo.
+- Agregué un comentario de una línea en `src/styles.css` y amplié el de `pageshow` en `src/main.ts`.
+- Los commits van sin la línea `Co-Authored-By` (L-008, L-046).
+- Quedan **sin commit** este reporte y `evidence/capturas/lote-3/`.
+- No subí la rama. Falta lo que no es mío: `knip`, subirla, la CI (las medidas dependen de la letra, L-044), la revisión visual, P-8 y P-9.
+
+## Fallo sin explicar
+Ninguno. Los tiempos agotados que reporté en el lote 2 no aparecieron en la E2E completa de este lote (3,2 min, contra 15,2 min).
+
+## Lecciones propuestas
+- Ninguna nueva.
+
+## Autorrevisión
+**Rondas:** 2 · **Ronda 1:** 0 ❌ (no hubo commits de refactor) · **Ronda 2:** 0 ❌, sobre los mismos commits · **Líneas en `src/` e `index.html`:** +8 / −3, todas en `src/` (estimación del plan: ~10)
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TDD visible | ✅ | `git log`: `2a8d956` test(acceptance) → `ae048ab` feat(P-6) → `9479b05` feat(P-7) |
+| 2 | Rojo leído | ✅ | Corrí el rojo antes del código: 7 + 4 E2E y 14 capturas. Columna "Razón del rojo" |
+| 3 | Verde fresco | ✅ | El cierre es posterior a `9479b05`. `notice.spec.ts` pasó de 11 en rojo a 4 con P-6 y a 0 con P-7, sin compilar a mano |
+| 4 | Ninguna prueba ablandada | ✅ | `git log --stat 2a8d956..HEAD`: solo `src/styles.css` y `src/main.ts` |
+| 5 | Sin "solo esta" ni "saltar" | ✅ | Buscar `.only(` y `.skip(` en `src/`: 0 resultados. No toqué pruebas |
+| 6 | Alcance | ✅ | `ae048ab` solo `src/styles.css` y `9479b05` solo `src/main.ts`, como en los mapas de P-6 y P-7 |
+| 7 | Sin tocar configuración | ✅ | El mismo `--stat` no tiene archivos de configuración |
+| 8 | Interfaces exactas | ✅ | `--size-card-min-height: 104px` en `:root`, junto a `--size-group-image`; lo usan `.count` y `.notice:not(:empty)`; `pageshow` llama `hideNotice(noticeRegion)` |
+| 9 | Escapes y banderas | ✅ | El diff no agrega caracteres especiales ni expresiones regulares |
+| 10 | Pantalla, design-system §9, filas 1 a 7 | ✅ | 1 estructura y 2 textos: sin cambios. 3 estados 1 a 6: capturas. 4 formato de valores: no aplica. 5 tokens: `104px` queda solo en la definición del token (buscar en `src/`), que está en `design-system.md` §4. 6 accesibilidad: sin cambios de colores, controles ni etiquetas. 7 anchos: TC-098 a 390, 360 y 320, con "nada se corta", en verde |
+| 11 | Refactor acotado | ✅ | No aplica: no hubo commits `refactor` |
+| 12 | Sin restos | ✅ | Buscar `console.log` y `TODO` en `src/`: 0 resultados; lint ok; `hideNotice` se usa |
+| 13 | Tamaño | ✅ | `git diff --shortstat 2a8d956 HEAD -- src/ index.html`: +8 / −3 (≤ ~200) |
+| 14 | Saboteador | ✅ | Líneas de abajo |
+| 15 | Prueba del usuario | ✅ | "Explicación para el usuario". No hay funciones nuevas |
+
+**Saboteador** (razonado sobre el rojo que vi, que era el código sin esas líneas)
+- **P-6:** sin `min-height` en `.notice:not(:empty)`, falla TC-098 "el aviso mide al menos 104 px…" (6 casos).
+- **P-7:** sin `hideNotice(noticeRegion)` en `pageshow`, falla TC-094 "restaurada de la memoria del navegador (pageshow persisted: true)".
+
+STATUS: DONE
