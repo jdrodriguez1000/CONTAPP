@@ -31,6 +31,7 @@ function insert(previousText: string, added: string, start = previousText.length
 const accepted = (text: string, cursor = text.length) => ({ text, cursor });
 // A letter of another language empties the field and asks for the notice (D-006).
 const CLEARED = { text: "", cursor: 0, notice: true };
+const C_CEDILLA = "\u{00E7}";
 
 describe("applyInput: only Spanish letters and digits 0-9 get in (P-7)", () => {
   test("TC-029: pasting façade clears everything", () => {
@@ -178,9 +179,9 @@ describe("applyInput: the cursor and what was already written (P-7)", () => {
   });
 
   test("P-2: a letter of another language clears from any place, with or without selection", () => {
-    expect(insert("casa", "ç", 2)).toStrictEqual(CLEARED);
-    expect(insert("casa", "ç", 0)).toStrictEqual(CLEARED);
-    expect(insert("casa", "ç", 1, 3)).toStrictEqual(CLEARED);
+    expect(insert("casa", C_CEDILLA, 2)).toStrictEqual(CLEARED);
+    expect(insert("casa", C_CEDILLA, 0)).toStrictEqual(CLEARED);
+    expect(insert("casa", C_CEDILLA, 1, 3)).toStrictEqual(CLEARED);
   });
 
   test("P-7: deleting is accepted as it is", () => {
@@ -289,8 +290,8 @@ describe("applyInput: 100 characters at most (P-8)", () => {
   });
 
   test("P-2: a letter of another language clears even where it would not fit (A-001)", () => {
-    expect(insert(a(100), "ç")).toStrictEqual(CLEARED);
-    expect(insert(a(99), "bç")).toStrictEqual(CLEARED);
+    expect(insert(a(100), C_CEDILLA)).toStrictEqual(CLEARED);
+    expect(insert(a(99), `b${C_CEDILLA}`)).toStrictEqual(CLEARED);
   });
 
   test("P-8: 101 two-piece letters keep 100 whole ones", () => {
