@@ -1,5 +1,5 @@
 # Plan de trabajo — VS-004 "Aviso amable"
-**Aprobación del plan:** Aprobado — usuario, 2026-11-30 (con la prueba del cambio de modo en P-6)
+**Aprobación del plan:** Aprobado — usuario, 2026-11-30 (con la prueba del cambio de modo en P-6) · Corrección aprobada — usuario, 2026-12-01 (referencia de estimación por lote; `contrast` y `KEYBOARD_LIMIT` como ayudas compartidas, tras la prueba en seco de la autorrevisión)
 
 **Fecha:** 2026-11-30 · **Autor:** planner · **Feature:** F-006 (aprobada, alcance + diseño, 2026-11-30, commit `1807c24`) · **Esbozo:** `_project/slices/VS-004.md` §8 (aprobado 2026-11-30, commit `d5252c0`) · **Diseño:** `_project/design/F-006/mockup-a.html` (la B está descartada), `_project/design-system.md` · **Stack:** D-011, sin cambios · **Navegador mínimo:** iOS / Safari 16.4 (D-026)
 
@@ -327,8 +327,13 @@ Las comprobaciones tempranas no detienen el lote siguiente (como en VS-003, camb
 
 - **Tamaño (líneas de app, estimado):**
   - **Lote 1, ~30:** `hasForeignLetter` y la función privada compartida ~18, tipo y retorno en `applyInput` ~5, condición en `applyChange` ~3.
+    `Estimación: ~30 líneas · referencia: selección en applyChange, VS-001 P-7, a6f81c6 (+28/−2) y tildes en filterGrapheme, VS-001 P-7, dfb5ba4 (+8/−5)`
   - **Lote 2, ~45:** `index.html` +1; `src/notice.ts` ~22 (texto, mostrar, quitar, temporizador); `src/main.ts` ~4; CSS ~18.
+    `Estimación: ~45 líneas · referencia: capa de colores, VS-003 P-3, de855b0 (index.html + CSS + main.ts, +74/−8); el aviso es más chico porque no pinta letra por letra`
   - **Lote 3, ~10:** CSS ~4 (token, `.count`, `.notice`); `pageshow` ~1. P-8 y P-9 no tienen código de app.
+    `Estimación: ~10 líneas · referencia: manejador de pageshow, VS-001 P-6, 812bfc8 (+7)`
+
+  Medidas tomadas por el Manager con `git show --shortstat`, solo `src/` e `index.html`, sin pruebas (2026-12-01). Las "Métricas de la slice" de VS-001 a VS-003 (`reports/clasificacion-9c.md`) **todavía no registran** líneas estimadas ni reales: no hay desvío con el que corregir estas estimaciones.
 
   **No hubo que partir ningún paso.** El lote 1 es el más pesado **para el tester**: reescribe unas 20 pruebas viejas (§7) y escribe las nuevas. El código del coder es poco. Ojo: desde P-2 **también** pegar borra todo (todo pasa por `applyInput`), así que las pruebas viejas de pegar se reescriben en el trabajo A del lote 1, antes del coder, y no en una sesión aparte. Si la sesión pesa, se cierra con lo que esté en verde y con commit, y se sigue en otra (PI-4).
 - **Revisión visual del designer (trabajo C):** después de los lotes 2 y 3, con su carpeta de capturas.
@@ -421,6 +426,12 @@ Lo de VS-001 a VS-003 (plan VS-003 §5.1) **sigue igual**: `app-title`, `text-fi
   - `expectNoNotice(app)` (cambia en P-4): **una** región de anuncio, `notice`, con texto `""`; el texto visible sin aviso; un control; ningún diálogo. Es la **única** función que comprueba "sin aviso": `screen.spec.ts` (TC-001) y `typing.spec.ts` (TC-027) la usan en vez de su copia (L-042).
   - `openAppPaused(page)`: `page.clock.install({ time })` **antes** de `openApp` y `page.clock.pauseAt(time + 1 s)` después. Las pruebas adelantan el tiempo con `page.clock.runFor(ms)`. No esperan `requestAnimationFrame` (con el reloj pausado no corre).
   - `expectRejected` y `expectState` siguen igual (siguen llamando `expectNoNotice`).
+- **Ayudas que pasan a ser compartidas** (L-042; aprobado por el usuario, 2026-12-01). Se mueven sin cambiar lo que calculan, y las copias viejas pasan a importarlas en el mismo trabajo A:
+  - `contrast(first: string, second: string): number` — contraste WCAG 2.x de dos colores opacos `"rgb(r, g, b)"`. Pasa a `export` en `tests/e2e/color-helpers.ts`. Lote 2, trabajo A del tester, en P-4 (TC-086). `notice.spec.ts` la importa; `group-look.spec.ts:77` y `colored-text.spec.ts:435` borran su copia y la importan. Sus controles de hoy (21:1 y 1:1, `group-look.spec.ts:203-204`, `colored-text.spec.ts:445-446`) siguen igual.
+    - Con `contrast` se mueve su función privada `luminance` (`group-look.spec.ts:67-75`, `colored-text.spec.ts:425-433`), que **no** se exporta.
+    - Las dos copias difieren en el corte de la curva sRGB: `0.04045` en `group-look.spec.ts:72` y `0.03928` en `colored-text.spec.ts:430`. Queda **`0.04045`** (el valor de la norma sRGB). Con canales enteros de 0 a 255 dan el mismo resultado, porque ningún `n / 255` cae entre los dos: 10/255 ≈ 0,0392 y 11/255 ≈ 0,0431. Ninguna prueba cambia de resultado.
+  - `KEYBOARD_LIMIT = 417` — borde de abajo de lo visible con el teclado abierto (aproximación de VS-002, viewport 390 × 427). Pasa a `export const` en `tests/e2e/field-helpers.ts`. Lote 3, trabajo A del tester, en P-6 (TC-098). `notice.spec.ts` la importa; `didactic-screen.spec.ts:396` borra su copia y la importa.
+  - Después de moverlas se corre `npx knip` (L-058).
 - **Composición simulada (TC-096):** `CompositionEvent` y `InputEvent` con `isComposing: true`, disparados con `page.evaluate` sobre `text-field`, como TC-083 de VS-003 (plan VS-003 §5.3).
 - **Sin parpadeo y un solo anuncio (TC-093 e, TC-095):** un `MutationObserver` sobre `notice` (`childList: true, characterData: true, subtree: true`) instalado con `page.evaluate` antes de la acción, que guarda el `textContent` de la región después de cada mutación. Se leen sus registros después de la acción.
 - **Restaurar la página (TC-094):** `page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })))`.
@@ -482,6 +493,10 @@ Lista final, tomada de `VS-004.md` §7 y comprobada contra la técnica elegida. 
 | `screen.spec.ts:76-78` (TC-001) — **nueva** | **Sí** | Cuenta 0 regiones de anuncio por su cuenta: usa la función compartida | 2 (P-4) |
 | `typing.spec.ts:202-206` (TC-027) — **nueva** | **Sí** | Igual; conserva `listbox` y `datalist` en 0 | 2 (P-4) |
 | `color-helpers.ts:132-139` (`expectReadOnce`) — **nueva, a vigilar** | **Probablemente no** | `toMatchAriaSnapshot` compara por partes; la región vacía puede salir como `- status` sin texto. El tester lo confirma en el rojo de P-4 y, si falla, la ajusta para aceptar la región vacía | 2 (P-4) |
+| `color-helpers.ts` (`contrast`) — **nueva** | **Sí** | Recibe y exporta `contrast` (con su `luminance` privada y el corte `0.04045`, §5.3). Con colores `rgb` enteros da los mismos resultados que las dos copias | 2 (P-4) |
+| `group-look.spec.ts:77` y `colored-text.spec.ts:435` (`contrast`) — **nueva** | **Sí** | Borran su copia de `contrast` y la importan de `color-helpers.ts` (L-042). Sus pruebas no cambian | 2 (P-4) |
+| `field-helpers.ts` (`KEYBOARD_LIMIT`) — **nueva** | **Sí** | Recibe y exporta `KEYBOARD_LIMIT = 417` (§5.3) | 3 (P-6) |
+| `didactic-screen.spec.ts:396` (`KEYBOARD_LIMIT`) — **nueva** | **Sí** | Borra su copia y la importa de `field-helpers.ts` (L-042). Sus pruebas (`:393-460`) no cambian | 3 (P-6) |
 | `published.spec.ts:59` (`EVIDENCE`) | **Sí** | Carpeta de VS-004 | 3 (P-8) |
 | `field-helpers.ts:222-239` (`expectRejected`) | **No** | Sigue siendo el rechazo silencioso; llama la `expectNoNotice` nueva | — |
 

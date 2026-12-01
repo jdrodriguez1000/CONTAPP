@@ -137,3 +137,68 @@ STATUS: BLOCKED — respuestas del usuario a P1, P2, P3, P5 y P6 (decisiones de 
 - Reemplazar **C-016**, ajustar **C-011**, agregar el término **`notice`** al glosario y actualizar las filas de la skill `edge-cases`, como dice la sección "Supuestos, decisiones o lecciones propuestas".
 
 STATUS: DONE
+
+# Correccion F-006 cambio de modo — 2026-12-01
+
+## Resumen
+Corrección aprobada por el usuario. En F-006 §3 (Fuera de alcance), el cambio de modo claro u oscuro con el aviso a la vista ya no aparece entre los bordes que quedan fuera, porque D-035 lo metió en P-6. Ahora la línea dice lo mismo que `VS-004.md` §6 (fila 1: "Entra en VS-004, P-6") y D-035 ("se agrega en P-6 la prueba del cambio de modo claro/oscuro con el aviso a la vista").
+
+## Archivo modificado
+- `_project/features/F-006.md` — **solo la línea 49**:
+  - **Antes:** "Bordes de `VS-004.md` §6: cambio de modo con el aviso a la vista, celular girado o letra agrandada, dictado por voz, lectura completa con VoiceOver."
+  - **Después:** "Bordes de `VS-004.md` §6: celular girado o letra agrandada, dictado por voz, lectura completa con VoiceOver. El cambio de modo claro u oscuro con el aviso a la vista **sí entra** en VS-004, P-6 (decisión del usuario, 2026-11-30, D-035)."
+- No se tocó nada más de F-006 (tampoco la §5 de diseño ni la línea "Última actualización" del encabezado) ni de `VS-004.md`.
+
+## Otras frases que chocan con D-035 en este punto (solo se reportan, no se tocaron)
+Búsqueda con Grep de `cambio de modo|cambiar de modo|modo claro|claro u oscuro|claro y oscuro|modo anterior` en los dos archivos:
+1. **`VS-004.md` línea 112 (§8):** "**¿Qué puede esperar a la siguiente slice?** Candidato: la parte de 'cambiar de modo con el aviso a la vista' (sección 6)." **Contradice D-035**: lo propone como candidato a esperar, pero ya entró en P-6. Recomiendo cambiarlo por algo como "Nada: el cambio de modo, que era el candidato, entró en P-6 (D-035)". Hace falta la autorización del Manager o del usuario porque el esbozo está aprobado.
+2. **`F-006.md` línea 166 (§5.5, diseño):** "El planner dice si su prueba es barata." **Quedó desactualizada, pero no se contradice**: el planner ya lo decidió y D-035 lo incluye en P-6. Es zona del designer; si se quiere, se puede cambiar por "Su prueba entra en P-6 (D-035)".
+3. **`VS-004.md` línea 105 (§8, fila del paso 6):** la columna "Qué deja verificable" no menciona el cambio de modo, aunque la línea 111 y la §6 dicen que entra en P-6. **No es una contradicción, es una omisión.** El detalle del paso está en el plan (D-035), así que no es necesario tocarla.
+- Sin otras coincidencias: las demás menciones de "claro y oscuro" (F-006 líneas 78, 88, 183, 221, 227, 240 y 259; VS-004 líneas 103 y 108) hablan de ver la app en cada modo, no de cambiar de modo con el aviso a la vista.
+
+## Autorrevisión
+**Rondas:** 1 · **Ronda 1:** 0 ❌ (se releyó la línea 49 desde el disco).
+
+Puntos que **aplican** a este cambio (tocan una línea de texto del alcance):
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 2 | Sin palabras vagas | ✅ | La línea nueva no usa "rápido", "fácil", "adecuado", "correcto", "bien", "intuitivo" ni "etc." |
+| 6 | Sin tecnología | ✅ | La línea nueva solo nombra `VS-004.md` §6, P-6 y D-035; ninguna librería, archivo de código ni nombre del stack |
+| 7 | Nombres del glosario | ✅ | No hay términos nuevos; "aviso" y "modo claro u oscuro" son los que ya usan VS-004 §6 y F-006 |
+| 15 | Alcance solo el de la fila y del pedido | ✅ | Se cambió una sola línea; el alcance de la slice no cambia, solo se alinea F-006 con lo ya decidido (D-035). "¿Qué puede esperar?": nada de este cambio |
+
+Puntos que **no aplican**, y por qué: los puntos 1, 3, 4, 5, 9, 10 y 16 no aplican porque no se crearon ni cambiaron `CA`, `TC`, IDs ni bordes. El 8 tampoco, porque la línea no usa valores del dominio. El 11 y el 14 no aplican porque no se tocaron el esbozo ni el nivel de riesgo. El 12 tampoco, porque no cambia ningún comportamiento de la app (es un documento). El 13 no aplica porque la §5 no se tocó, por instrucción del Manager.
+
+STATUS: DONE
+
+# Correccion VS-004 linea 112 — 2026-12-01
+
+## Resumen
+Corrección autorizada por el usuario (2026-12-01). En `VS-004.md` §8, la línea 112 decía que el cambio de modo con el aviso a la vista era candidato para esperar a otra slice. Ahora dice que ya entró en P-6 (D-035), igual que la §6 (fila 1), la línea 111 y F-006 §3 (línea 49).
+
+## Archivo modificado
+- `_project/slices/VS-004.md` — **solo la línea 112**:
+  - **Antes:** "**¿Qué puede esperar a la siguiente slice?** Candidato: la parte de 'cambiar de modo con el aviso a la vista' (sección 6). Los pasos 6 y 7 no pueden esperar: el aviso con el teclado abierto es el uso normal, y volver atrás y deshacer son D-017 y TC-044."
+  - **Después:** "**¿Qué puede esperar a la siguiente slice?** Nada: el candidato, 'cambiar de modo con el aviso a la vista' (sección 6), entró en P-6 por decisión del usuario (2026-11-30, D-035). Los pasos 6 y 7 no pueden esperar: el aviso con el teclado abierto es el uso normal, y volver atrás y deshacer son D-017 y TC-044."
+- No se tocó nada más de `VS-004.md`: la fila del paso 6 (línea 105), el estado de aprobación del esbozo y la fecha del encabezado siguen igual. `F-006.md` línea 166 se deja como está (el usuario lo descartó).
+
+## Autorrevisión
+**Rondas:** 1 · **Ronda 1:** 0 ❌ (se releyeron las líneas 111 y 112 desde el disco).
+
+Puntos que **aplican**:
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 2 | Sin palabras vagas | ✅ | La línea nueva no usa "rápido", "fácil", "adecuado", "correcto", "bien", "intuitivo" ni "etc." |
+| 6 | Sin tecnología | ✅ | Solo nombra la sección 6, P-6, D-035, D-017 y TC-044; ningún nombre del stack |
+| 7 | Nombres del glosario | ✅ | No hay términos nuevos |
+| 11 | Esbozo de 8 a 10 pasos | ✅ | La tabla sigue con 9 pasos sin cambios; solo cambió la nota de debajo |
+| 15 | Alcance y "¿qué puede esperar?" | ✅ | La respuesta ahora concuerda con D-035, la §6 y la línea 111: nada espera |
+
+Puntos que **no aplican**, y por qué:
+- **1, 3, 4, 5, 9, 10 y 16:** no se crearon ni cambiaron `CA`, `TC`, IDs ni bordes.
+- **8:** la línea no usa valores del dominio.
+- **12:** no cambia el comportamiento de la app.
+- **13:** no se tocó ninguna sección de diseño.
+- **14:** el nivel de riesgo no cambió.
+
+STATUS: DONE
