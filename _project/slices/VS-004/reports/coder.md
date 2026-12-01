@@ -78,3 +78,86 @@ Ninguno.
 - **P-3:** sin `!result.notice &&` en `applyChange`, falla TC-088 "seleccionar TODO «casa» y pegar «façade»".
 
 STATUS: DONE
+
+# Lote 2 - VS-004
+**Fecha:** 2026-12-01 · **Rama:** feature/VS-004-aviso-amable
+
+## Pasos construidos
+| Paso | Commits (test → feat → refactor) | Casos de prueba cubiertos | Razón del rojo |
+|---|---|---|---|
+| P-4 | `7868d92` (aceptación del tester) → `02d5477` | TC-086 (completo), TC-093 | Corrí TC-086 antes del código: 9 de 9 en rojo porque no existía la región del aviso. 8 en `live regions of the page: the notice after typing c with cedilla` (esperaba la región `notice` con el texto, llegó `[]`) y 1 en `after typing` (llegó `input: (no region)`). El rojo de TC-093 no lo volví a correr antes del código: está en el reporte del tester |
+| P-5 | `7868d92` (aceptación del tester) → `6fff300` | TC-091, TC-092 | Ya con P-4, las 7 pruebas de TC-091 y TC-092 fallaron en `live regions of the page: no notice`: esperaban `text: ""` y llegó el mensaje, porque nunca se iba |
+
+Son pasos de pantalla: su rojo es el `test(acceptance)` del tester y no escribí E2E propias. `src/notice.ts` no tiene unitarias (usa el DOM y Vitest no lo carga; plan §2.4). No hubo nada que refactorizar.
+
+## Explicación para el usuario
+### P-4 — El mensaje para el niño
+La página ahora tiene, debajo del campo, un espacio reservado para el mensaje. Siempre está ahí, pero vacío no se ve; así el lector de pantalla ya lo conoce cuando le llega texto. Cuando la app borra todo por una letra de otro idioma, primero actualiza los conteos y luego escribe en ese espacio "¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊". El mensaje va puesto **encima** de la primera fila de fichas, como una tarjeta sobre la mesa, así que no empuja nada. Archivos: `index.html`, `src/notice.ts` (nuevo), `src/main.ts` y `src/styles.css`.
+
+### P-5 — El mensaje se va solo
+Cada vez que aparece el mensaje, la app arranca un cronómetro de 5 segundos y, cuando termina, lo deja vacío. Si llega otra letra de otro idioma, cancela el cronómetro anterior y empieza uno nuevo; así siempre hay uno solo. Escribir letras del español no toca el cronómetro. Las pruebas no esperan 5 segundos de verdad: adelantan un reloj de mentiras. Archivo: `src/notice.ts`.
+
+## Estado de las pruebas
+Todo lo del cierre se corrió después del último commit (`6fff300`):
+- Revisión estática (`npm run check`): **ok** (tipos y lint).
+- Unitarias e integración (`npx vitest run --reporter=dot`): **628/628**.
+- E2E completa, que incluye las del lote y las afectadas (`npm run test:e2e -- --reporter=dot --workers=4`): **386 pasan, 4 fallan, 27 saltadas** (417), en 15,2 min. **Esta corrida no quedó en verde.** Los 4 fallos son `Test timeout of 30000ms exceeded`: TC-087 (3 casos) y TC-063 a 390 en modo claro.
+  - Confirmación con `--workers=1` (L-076): `--grep "TC-087"` en `notice.spec.ts`, **4/4**; `--grep "TC-063"` en `didactic-screen.spec.ts`, **4/4**.
+- Capturas (`npx playwright test --project=captures --output=_project/slices/VS-004/evidence/capturas/lote-2 --reporter=dot --workers=4`): **74/74**, con las 22 de F-006 (estados 1 a 6). Abrí 3: estado 2 (390 × 427, claro), estado 3 (320, oscuro) y estado 6 (390, claro).
+- Mientras corría cada E2E no lancé ninguna otra corrida. No sé qué más estaba corriendo en el equipo.
+
+No toqué ninguna prueba de aceptación.
+
+## Variables de entorno nuevas
+- Ninguna.
+
+## Desviaciones del plan
+- Ninguna.
+- **Criterio de terminado de P-4:** pide la E2E completa en verde, pero TC-091 y TC-092 son de P-5. Al cerrar P-4 la corrida dio **380 pasan, 10 fallan, 27 saltadas**: 7 eran TC-091 y TC-092 (el rojo de P-5) y 3 eran tiempos agotados (TC-063 en oscuro, un TC-017 y un TC-087). Con `--workers=1` pasaron TC-017 y TC-087 (**7/7**) y TC-063 (**4/4**).
+
+## Notas para el Manager
+- **El mensaje todavía no tapa del todo la primera fila** (se ve en las capturas): con la letra de Windows, a 390 ocupa 2 líneas y por debajo asoman "Vocales" y "Consonantes"; a 320 asoma el borde de abajo de esas fichas. El alto mínimo de 104 px es de **P-6** (lote 3). Conviene decírselo al designer en la revisión visual y al usuario antes de su comprobación en el iPhone.
+- **`knip`:** `hideNotice` queda exportada, como piden el plan P-4 y §5.2, pero fuera de `notice.ts` nadie la importa hasta P-7 (`pageshow`). `knip` puede marcarla. No lo pude correr.
+- Volver atrás con el mensaje a la vista todavía no lo quita de forma explícita: es P-7.
+- `git diff 7868d92..HEAD -- src/main.ts` agrega la importación, la región y la llamada a `showNotice`; además, la línea que ya llamaba a `applyChange` ahora toma también `notice`.
+- Los commits van sin la línea `Co-Authored-By` (L-008, L-046).
+- Quedan **sin commit** este reporte y `evidence/capturas/lote-2/`.
+- Falta lo que no es mío: `knip`, subir la rama, la CI y pedir la comprobación temprana del lote 2 en el iPhone (plan §2.5, incluido VoiceOver).
+
+## Fallo sin explicar
+**Tiempos agotados repetidos en la E2E completa con 4 procesos.** Los atribuyo a la carga del equipo, pero no lo demostré más allá de la corrida con un proceso.
+- Comando: `npm run test:e2e -- --reporter=dot --workers=4`. Al cerrar P-4 fallaron por tiempo **3 de 417**; en el cierre del lote, **4 de 417**. Los casos cambian entre corridas, dentro de TC-087, TC-017 y TC-063. Con `--workers=1` pasaron todos.
+- La duración subió: 10,7 min y 15,2 min. El tester anotó 5,3 min en su corrida en rojo, y en una con su referencia vio tiempos agotados en estas mismas pruebas.
+- Margen: con `--workers=1`, la corrida de los 4 casos de TC-087 (3 largos y 1 control corto) tardó 1,4 min, con un tope de 30 s por prueba. No medí cada caso por separado, pero parecen estar cerca del tope; el tester midió de 9 a 17 s. No comparé la duración contra el código anterior. TC-063 no hace aparecer el mensaje.
+- Evidencia: no pude copiarla (mi guarda no deja copiar archivos) y `test-results/` se reescribe en cada corrida. Las salidas completas quedaron en la carpeta temporal de la sesión: `tasks\bddmyntpr.output` (P-4) y `tasks\biy0r26ek.output` (cierre), dentro de `C:\Users\USUARIO\AppData\Local\Temp\claude\0f9b80245a4327d8\40d80181-bd50-41e5-90ec-ae300cc4235e\`.
+
+## Lecciones propuestas
+- TC-087 repite 13 letras en una sola prueba y quedó cerca del tope de 30 s en este equipo. Conviene que el tester la parta (él mismo lo propuso en su pregunta 6) si la CI o el equipo la vuelven a marcar.
+- Es la misma de la lección del lote 1: cuando el tester deja en rojo todo el lote en un commit, la "E2E completa en verde" solo se puede pedir al cierre del lote.
+
+## Autorrevisión
+**Rondas:** 2 · **Ronda 1:** 0 ❌ (no hubo commits de refactor) · **Ronda 2:** 0 ❌, sobre los mismos commits y seguida de la suite de cierre · **Líneas en `src/` e `index.html`:** +55 / −1 (estimación del plan: ~45). De ellas, `src/` es +54 / −1. La diferencia está sobre todo en el CSS (30 líneas con comentarios y líneas en blanco, contra ~18).
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TDD visible | ✅ | `git log`: `7868d92` test(acceptance) → `02d5477` feat(P-4) → `6fff300` feat(P-5) |
+| 2 | Rojo leído | ✅ | Columna "Razón del rojo", con la aserción y lo recibido. TC-093: solo lo leí en el reporte del tester |
+| 3 | Verde fresco | ✅ | El cierre es posterior a `6fff300`. Las pruebas pasaron de rojo a verde después de cada cambio sin compilar a mano, así que el servidor tomó el código nuevo. No puedo revisar el puerto 4173 |
+| 4 | Ninguna prueba ablandada | ✅ | `git log --stat 7868d92..HEAD`: solo `index.html`, `src/main.ts`, `src/notice.ts` y `src/styles.css` |
+| 5 | Sin "solo esta" ni "saltar" | ✅ | Buscar `.only(` y `.skip(` en `src/`: 0 resultados. No toqué pruebas |
+| 6 | Alcance | ✅ | Los 4 archivos de P-4 y, en P-5, solo `src/notice.ts`. Buscar `size-card-min-height` en `src/`: 0 resultados; `pageshow` sigue sin cambios en el diff |
+| 7 | Sin tocar configuración | ✅ | El mismo `--stat` no tiene archivos de configuración |
+| 8 | Interfaces exactas | ✅ | `<p class="notice" data-testid="notice" role="status" aria-atomic="true">` después de `colored-text`; `showNotice` y `hideNotice` con `region: HTMLElement`; texto y duración sin exportar; `replaceChildren`, sin `innerHTML`, `focus()` ni `blur()` |
+| 9 | Escapes y banderas | ✅ | El texto lleva `\u{00A1}` y `\u{1F60A}`. En `notice.ts` el único carácter no ASCII es el "§" de un comentario. No hay expresiones regulares nuevas |
+| 10 | Pantalla, design-system §9, filas 1 a 7 | ✅ | 1 estructura: región dentro de `.field-box`, fuera del `<dl>`. 2 texto: TC-086 letra por letra. 3 estados 1 a 6: 22 capturas. 4 formato de valores: no aplica. 5 tokens: colores, letra, espacios, borde y radio salen de tokens; `1.3`, `z-index: 1` y los ceros vienen del plan §5.1. 6 contraste: TC-086; no es un control. 7 anchos: TC-086 comprueba estilos a 320, 359, 360 y 390, y en la captura de 320 que abrí el mensaje se ve completo (la comprobación automática de "nada se corta" es de P-6). Que tape la fila completa es de P-6 (ver Notas) |
+| 11 | Refactor acotado | ✅ | No aplica: no hubo commits `refactor` |
+| 12 | Sin restos | ✅ | Buscar `console.log` y `TODO` en `src/`: 0 resultados; lint ok. Sobre `hideNotice` exportada, ver Notas |
+| 13 | Tamaño | ✅ | `git diff --shortstat 7868d92..HEAD -- src index.html`: +55 / −1 (≤ ~200) |
+| 14 | Saboteador | ✅ | Líneas de abajo |
+| 15 | Prueba del usuario | ✅ | "Explicación para el usuario" |
+
+**Saboteador** (razonado sobre las aserciones; no borré las líneas para correrlo)
+- **P-4:** sin `if (notice) showNotice(noticeRegion);` en `main.ts`, falla TC-086 'con "casa" pintada, escribir "ç" borra todo' (la región queda con `""`).
+- **P-5:** sin la línea del `setTimeout`, falla TC-091 "el aviso sigue a los 4,5 s, a los 5,5 s ya no está". Sin el `clearTimeout` de `showNotice`, falla TC-092 'otra "ç" a los 3 s'.
+
+STATUS: DONE
