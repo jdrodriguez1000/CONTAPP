@@ -225,7 +225,7 @@ describe("hasForeignLetter: only a letter of another language asks for the notic
 
   test.each([
     { name: "the empty text", text: "" },
-    { name: "Spanish letters, two-piece ones too", text: `pingu${DIAERESIS}ino ni${"\u{00F1}"}o` },
+    { name: "Spanish letters, two-piece ones too", text: `pingu${DIAERESIS}ino ni\u{00F1}o` },
     { name: "the ordinals", text: "\u{00AA}\u{00BA}" },
     { name: "an Arabic digit, an invisible and a lone accent", text: `\u{0663}${ZERO_WIDTH_SPACE} ${ACUTE}` },
     { name: "a number key and a family", text: KEYCAP_ONE + FAMILY },
