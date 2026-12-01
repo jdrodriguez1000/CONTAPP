@@ -29,22 +29,24 @@ function insert(previousText: string, added: string, start = previousText.length
 }
 
 const accepted = (text: string, cursor = text.length) => ({ text, cursor });
+// A letter of another language empties the field and asks for the notice (D-006).
+const CLEARED = { text: "", cursor: 0, notice: true };
 
 describe("applyInput: only Spanish letters and digits 0-9 get in (P-7)", () => {
-  test("TC-029: pasting façade keeps faade", () => {
-    expect(insert("", "façade")).toEqual(accepted("faade"));
+  test("TC-029: pasting façade clears everything", () => {
+    expect(insert("", "façade")).toStrictEqual(CLEARED);
   });
 
-  test("TC-029: pasting façade in the middle leaves the cursor after what got in", () => {
-    expect(insert("casa", "façade", 2)).toEqual(accepted("cafaadesa", 7));
+  test("TC-029: pasting façade in the middle clears what was written too", () => {
+    expect(insert("casa", "façade", 2)).toStrictEqual(CLEARED);
   });
 
-  test("TC-041: a + combining grave is rejected entirely", () => {
-    expect(insert("casa", `a${GRAVE}`)).toEqual(accepted("casa"));
+  test("TC-041: a + combining grave clears everything", () => {
+    expect(insert("casa", `a${GRAVE}`)).toStrictEqual(CLEARED);
   });
 
-  test("TC-041: pasting ca + grave + sa keeps csa", () => {
-    expect(insert("", `ca${GRAVE}sa`)).toEqual(accepted("csa"));
+  test("TC-041: pasting ca + grave + sa clears everything", () => {
+    expect(insert("", `ca${GRAVE}sa`)).toStrictEqual(CLEARED);
   });
 
   test.each([
@@ -54,6 +56,11 @@ describe("applyInput: only Spanish letters and digits 0-9 get in (P-7)", () => {
     { name: "q + acute, which has no single piece", added: `q${ACUTE}` },
     { name: "a Greek letter", added: "α" },
     { name: "a full width capital A", added: String.fromCharCode(0xff21) },
+  ])("P-2: $name clears everything", ({ added }) => {
+    expect(insert("casa", added)).toStrictEqual(CLEARED);
+  });
+
+  test.each([
     { name: "an Arabic digit", added: "٣" },
     { name: "a full width digit", added: String.fromCharCode(0xff13) },
     { name: "a lone acute after a written letter", added: ACUTE },
@@ -62,7 +69,7 @@ describe("applyInput: only Spanish letters and digits 0-9 get in (P-7)", () => {
     { name: "a lone variation selector", added: VARIATION_SELECTOR },
     { name: "a lone control character", added: String.fromCharCode(0x0007) },
   ])("P-7: rejects $name", ({ added }) => {
-    expect(insert("casa", added)).toEqual(accepted("casa"));
+    expect(insert("casa", added)).toStrictEqual(accepted("casa"));
   });
 
   test.each([
@@ -88,10 +95,10 @@ describe("applyInput: only Spanish letters and digits 0-9 get in (P-7)", () => {
 
 describe("applyInput: letters are compared exactly (P-7, round 1)", () => {
   // Ignoring case, the long s folds to "s", but it is not a Spanish letter.
-  test("TC-046: pasting casa written with a long s keeps caa", () => {
+  test("TC-046: pasting casa written with a long s clears everything", () => {
     const longS = String.fromCharCode(0x017f);
 
-    expect(insert("", `ca${longS}a`)).toEqual(accepted("caa"));
+    expect(insert("", `ca${longS}a`)).toStrictEqual(CLEARED);
   });
 });
 
@@ -125,9 +132,18 @@ describe("applyInput: only an exact number key or an emoji passes whole (P-7, ro
   const SMILE = String.fromCodePoint(0x1f600);
   const SKIN_TONE_THUMB = THUMB_UP + String.fromCodePoint(0x1f3fd);
 
-  test.each(["ç", "α", "ж", "٣", "a"])("TC-045: %s + keycap sign does not get in", (base) => {
-    expect(insert("casa", base + KEYCAP_SIGN)).toEqual(accepted("casa"));
-    expect(insert("casa", base + VARIATION_SELECTOR + KEYCAP_SIGN)).toEqual(accepted("casa"));
+  test.each(["ç", "α", "ж", "a"])("TC-045: %s + keycap sign clears everything", (base) => {
+    expect(insert("casa", base + KEYCAP_SIGN)).toStrictEqual(CLEARED);
+    expect(insert("casa", base + VARIATION_SELECTOR + KEYCAP_SIGN)).toStrictEqual(CLEARED);
+  });
+
+  test("TC-045: an Arabic digit + keycap sign does not get in, silently", () => {
+    expect(insert("casa", `\u{0663}${KEYCAP_SIGN}`)).toStrictEqual(accepted("casa"));
+    expect(insert("casa", `\u{0663}${VARIATION_SELECTOR}${KEYCAP_SIGN}`)).toStrictEqual(accepted("casa"));
+  });
+
+  test("TC-045: a prepend letter before an emoji clears everything", () => {
+    expect(insert("", DOT_REPH + SMILE)).toStrictEqual(CLEARED);
   });
 
   test.each([
@@ -139,7 +155,6 @@ describe("applyInput: only an exact number key or an emoji passes whole (P-7, ro
   });
 
   test.each([
-    { name: "TC-045: a prepend letter before an emoji", added: DOT_REPH + SMILE, kept: SMILE },
     { name: "TC-045: a prepend invisible before a flag", added: ARABIC_NUMBER_SIGN + FLAG, kept: FLAG },
     { name: "TC-045: a key with 2000 accents", added: KEYCAP_ONE + ACUTE.repeat(2_000), kept: KEYCAP_ONE },
     { name: "TC-045: a key with a second keycap sign", added: KEYCAP_ONE + KEYCAP_SIGN, kept: KEYCAP_ONE },
@@ -154,12 +169,18 @@ describe("applyInput: only an exact number key or an emoji passes whole (P-7, ro
 
 describe("applyInput: the cursor and what was already written (P-7)", () => {
   test("P-7: rejected input keeps the cursor where it was", () => {
-    expect(insert("casa", "ç", 2)).toEqual(accepted("casa", 2));
-    expect(insert("casa", "ç", 0)).toEqual(accepted("casa", 0));
+    expect(insert("casa", "\u{0663}", 2)).toStrictEqual(accepted("casa", 2));
+    expect(insert("casa", "\u{0663}", 0)).toStrictEqual(accepted("casa", 0));
   });
 
   test("P-7: rejected input over a selection keeps the text, with the cursor at its start", () => {
-    expect(insert("casa", "ç", 1, 3)).toEqual(accepted("casa", 1));
+    expect(insert("casa", "\u{0663}", 1, 3)).toStrictEqual(accepted("casa", 1));
+  });
+
+  test("P-2: a letter of another language clears from any place, with or without selection", () => {
+    expect(insert("casa", "ç", 2)).toStrictEqual(CLEARED);
+    expect(insert("casa", "ç", 0)).toStrictEqual(CLEARED);
+    expect(insert("casa", "ç", 1, 3)).toStrictEqual(CLEARED);
   });
 
   test("P-7: deleting is accepted as it is", () => {
@@ -168,9 +189,9 @@ describe("applyInput: the cursor and what was already written (P-7)", () => {
   });
 
   // Redo or a drop can leave the cursor somewhere other than the end of what changed.
-  test.each([0, 2])("TC-044: a foreign letter away from the cursor (%i) does not get in", (cursor) => {
-    expect(applyInput("casa", "casaç", cursor).text).toBe("casa");
-    expect(applyInput("casa", "çcasa", cursor).text).toBe("casa");
+  test.each([0, 2])("TC-044: a foreign letter away from the cursor (%i) clears everything", (cursor) => {
+    expect(applyInput("casa", "casaç", cursor)).toStrictEqual(CLEARED);
+    expect(applyInput("casa", "çcasa", cursor)).toStrictEqual(CLEARED);
   });
 
   test("TC-044: a change away from the cursor cannot go over the limit", () => {
@@ -262,9 +283,14 @@ describe("applyInput: 100 characters at most (P-8)", () => {
   });
 
   test("P-8: what the filter rejects takes no place", () => {
-    expect(insert("", `${"ç".repeat(10)}${a(99)}${"ß".repeat(10)}bc`)).toEqual(
-      accepted(`${a(99)}b`),
-    );
+    const rejected = "\u{0663}".repeat(10);
+
+    expect(insert("", `${rejected}${a(99)}${rejected}bc`)).toStrictEqual(accepted(`${a(99)}b`));
+  });
+
+  test("P-2: a letter of another language clears even where it would not fit (A-001)", () => {
+    expect(insert(a(100), "ç")).toStrictEqual(CLEARED);
+    expect(insert(a(99), "bç")).toStrictEqual(CLEARED);
   });
 
   test("P-8: 101 two-piece letters keep 100 whole ones", () => {
