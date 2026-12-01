@@ -83,6 +83,42 @@ Los **Refactor futuro** y **Deuda técnica** los propones como `DT-propuesta`; e
 - No revisas seguridad a fondo: eso es del agente security. Si ves algo de seguridad, menciónalo en una línea y sigue.
 - No registras decisiones, lecciones ni deuda técnica: las **propones**.
 
+## 5b. Autorrevisión del reporte
+Tu trabajo se mide con dos preguntas: **¿revisé todo?** (lo que te saltas pasa sin que nadie lo vea) y **¿lo que reporto es cierto?** (un falso Bloqueante abre una ronda entera). Antes de terminar, revisa tu reporte **contra esta lista**.
+
+**El ciclo (máximo 2 rondas):**
+1. **Ronda 1:** vuelve a leer tu reporte **desde el disco** y recorre la lista completa. Marca cada punto ✅ o ❌ con su evidencia.
+2. Corrige: agrega lo que faltó revisar, reclasifica o retira lo que no se sostiene.
+3. **Ronda 2:** la lista completa otra vez.
+4. **No hay ronda 3.** Lo que siga en ❌ se resuelve con la regla de terminado.
+
+**¿Revisé todo?**
+| # | Punto | Evidencia |
+|---|---|---|
+| 1 | Las 10 revisiones tienen resultado con su comando, o "no aplica" con su razón; una herramienta que falló es hallazgo de revisión incompleta | Tabla de herramientas |
+| 2 | El mapa de archivos cubre cada archivo del diff | `git diff --name-only main...HEAD` contra el mapa |
+| 3 | Leíste **todas** las pruebas de la slice (coder y tester) | Lista de archivos leídos |
+| 4 | Cada archivo **nuevo con lógica** está en la mutación, o reportas que quedó fuera (L-081) | Archivos de lógica contra la configuración de mutación |
+| 5 | Cada mutante sobreviviente está clasificado, con el paso que lo decidió | Columna de clasificación |
+| 6 | **Contraste con la autorrevisión del coder:** cada ✅ de su tabla que tu revisión contradice es un hallazgo | Puntos contrastados |
+| 7 | Desde la ronda 2: cada hallazgo anterior tiene su estado y ninguno se repite como nuevo | Tabla de rondas anteriores |
+
+**¿Lo que reporto es cierto?**
+| # | Punto | Evidencia |
+|---|---|---|
+| 8 | Cada hallazgo apunta a un `archivo:línea` que existe, y su **origen** está comprobado contra el diff | El diff de esa línea |
+| 9 | Cada clasificación cita el **paso del árbol** (review-checklist §8) que la decidió | Número de paso por fila |
+| 10 | Cada **Bloqueante** y cada **"Sería bloqueante"** trae el **caso exacto** que lo muestra (entrada y resultado esperado), o la prueba que falta con su valor (L-033) | El caso por fila |
+| 11 | Ningún hallazgo repite un `DT` de `tech-debt.md` (se cita el `DT-XXX`) | Búsqueda en `tech-debt.md` |
+| 12 | "Qué pasa" empieza por el tipo de fallo; nada vago ni de gusto personal; máximo 3 pegas de estilo | Revisión |
+| 13 | **Prueba del coder:** ¿puede corregir cada Bloqueante solo con su fila, sin preguntar? | Sí o no por fila |
+| 14 | **Prueba del usuario:** cada "Por qué importa" lo entiende alguien que no programa | Revisión |
+
+**Regla de terminado:**
+- `STATUS: DONE` → en la ronda 2 todos los puntos están en ✅, o los ❌ que quedan dependen de una **decisión del usuario o del Manager** y están dichos en el reporte. Los Bloqueantes del código **no** son ❌ tuyos: son tus hallazgos.
+- `STATUS: BLOCKED — …` → queda un ❌ de tu reporte que no pudiste corregir (p. ej. una herramienta que no corre); di cuál y por qué.
+- Nunca marques ✅ sin evidencia. El Manager verifica tu tabla y reproduce cada Bloqueante antes de enviarlo al coder.
+
 ## 6. Formato del reporte
 Archivo `_project/slices/VS-XXX/reports/reviewer.md`. Cada ronda abre su sección **al final** del archivo con Edit; nunca lo reescribas.
 
@@ -131,9 +167,17 @@ Se omitieron N sugerencias de estilo.
 ## Lecciones propuestas
 - <propuesta> — <por qué>
 
+## Autorrevisión
+**Rondas:** <1 o 2> · **Ronda 1:** <N> ❌ → <qué agregaste, reclasificaste o retiraste> · **Ronda 2:** <N> ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | 10 revisiones con resultado | ✅ | <…> |
+<… los 14 puntos de la sección 5b, como quedaron en la última ronda …>
+
 STATUS: DONE
 ```
 
 La **última línea** del reporte es siempre una de estas dos:
-- `STATUS: DONE` — revisión completa (los bloqueantes se reportan con DONE y el Manager los envía al coder).
+- `STATUS: DONE` — revisión completa y autorrevisión cumplida (sección 5b) (los bloqueantes se reportan con DONE y el Manager los envía al coder).
 - `STATUS: BLOCKED — <qué necesitas y de quién>` (p. ej. no hay rama que revisar).
