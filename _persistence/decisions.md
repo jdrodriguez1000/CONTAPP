@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-11-30
-**Último ID usado:** D-035
+**Último ID usado:** D-045
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -45,6 +45,7 @@
 - D-033 — Alcance de VS-004: toda letra o acento de otro idioma (también en el carácter 101, en dos piezas y casos raros) avisa y borra todo; lo que no es letra sigue en silencio; el aviso se queda sus 5 s aunque el niño escriba y otra letra lo reinicia; el teclado sigue abierto (aclara D-006 y D-007)
 - D-034 — Diseño de VS-004: "¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊", debajo del campo encima de Vocales/Consonantes, sin botón ni animación, VoiceOver lee el emoji; token `--size-card-min-height`
 - D-035 — Plan de VS-004 aprobado (9 pasos, 3 lotes): `hasForeignLetter` reutiliza la condición del filtro, borrado en `applyInput` con `notice: true`, región `role="status"` siempre presente, tiempo con `page.clock`, `src/notice.ts` fuera de la mutación; incluye prueba del cambio de modo con el aviso
+- D-036 a D-045 — Autorrevisión de los 10 agentes (lista con evidencia por punto, máx. 2 rondas, regla de terminado) verificada completa por el Manager; ciclo largo de estimación del planner; retrospectiva de agentes en cada cierre de slice; los agentes no editan su propia definición → VEGU
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -292,3 +293,73 @@
 - **Alternativas descartadas:** esperas reales de 5 s en las E2E; mutar `src/notice.ts` (se prueba con E2E).
 - **Estado:** Vigente
 - **Relacionada con:** D-033, D-034, L-042, L-076, L-081, DT-011
+
+### D-036 — 2026-11-30 — Autorrevisión del architect
+- **Decisión:** el architect revisa su trabajo contra una lista de 16 puntos (§3b de su definición), con evidencia por punto, máximo 2 rondas (relee desde el disco y recorre la lista completa cada vez) y regla de terminado: `DONE` si todo está en ✅ o lo que queda son preguntas del usuario; `BLOCKED` si queda un error propio. Incluye la "prueba del tester" (¿se puede escribir la prueba de cada `CA` sin preguntar?). El Manager verifica los 16 puntos contra los archivos en la etapa 1a; todos, no al azar (el usuario lo pidió: las slices son pequeñas).
+- **Razón:** la primera versión de un agente no es la mejor; "revisa tu trabajo" sin lista casi siempre responde "está bien". La lista vuelve comprobables las reglas que ya tenía la §3.
+- **Alternativas descartadas:** revisión del Manager al azar (seguridad a medias para ahorrar poco); ciclo sin tope de rondas (pulido sin fin).
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/architect.md` §3b, manual del Manager §2 etapa 1a, commit ce98c2d → VEGU
+
+### D-037 — 2026-11-30 — Autorrevisión del planner y ciclo largo de la estimación
+- **Decisión:** el planner revisa el plan contra 16 puntos (§3b), con la "prueba del tester" y la "prueba del coder"; el punto 13 recoge lo que ya se escapó (L-031, L-042, L-057, L-081). Cada lote anota `Estimación: ~N líneas · referencia`; al cerrar la slice el Manager la compara con las líneas reales de `src/` y el desvío queda en las métricas, que el planner lee en la slice siguiente. Verificación del Manager en la etapa 4a.
+- **Razón:** el tester y el coder trabajan sobre el plan sin poder preguntar; la estimación solo se puede corregir si se mide después.
+- **Alternativas descartadas:** sin ciclo largo (la estimación nunca se calibra).
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/planner.md` §3 y §3b, manual §2 etapa 4a y §9.7, commit ce98c2d → VEGU
+
+### D-038 — 2026-11-30 — Autorrevisión del tester
+- **Decisión:** trabajo A: 15 puntos (§2b) en 2 rondas, corriendo otra vez las pruebas; incluye rojo por la razón correcta, "prueba del coder" y "prueba del saboteador". La prueba de las pruebas (referencia inyectada y dañada, L-045, L-066) solo en pasos de pantalla con valores exactos. Trabajo B: 5 puntos en una ronda (sin ablandar aserciones, evidencia solo de verde completo, rojo por tiempo confirmado). El Manager verifica en la etapa 7a y corre él las pruebas del lote.
+- **Razón:** una prueba mal hecha pasa cuando no debe y nadie se entera; es el agente con más lecciones de pruebas, y corre con un modelo más liviano.
+- **Alternativas descartadas:** prueba de las pruebas en todos los pasos (costo alto donde nunca falló).
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/tester.md` §2b y §3.6, manual §2 etapa 7a, commit ce98c2d → VEGU
+
+### D-039 — 2026-11-30 — Autorrevisión del designer
+- **Decisión:** trabajo B: 16 puntos (§2b) en 2 rondas (estados con disparador, textos exactos, solo tokens, contraste calculado, anchos 320/360/390, "puede" en lo que depende de la letra, transiciones comprobables, "prueba del usuario real"); trabajos A y C: 4 puntos en una ronda (C muestra la matriz completa fila × estado × ancho). El Manager verifica en la etapa 2a y toma las capturas de la maqueta, porque el designer no puede; darle ese comando va aparte (MANT-002, T-008).
+- **Razón:** el trabajo B no tenía ninguna revisión propia, y el designer diseña sin poder ver su maqueta.
+- **Alternativas descartadas:** dar las capturas en el mismo cambio (se prueba cada cosa por su lado).
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/designer.md` §2b, manual §2 etapa 2a, T-008, commit 21d8010 → VEGU
+
+### D-040 — 2026-11-30 — Autorrevisión del coder
+- **Decisión:** al cierre del lote, 15 puntos (§2b) sobre lo que las pruebas no ven (TDD visible, ninguna prueba ablandada, alcance contra el plan, configuración sin tocar, interfaces exactas, escapes, solo tokens, líneas reales contra la estimación, "prueba del saboteador"); correcciones como `refactor(P-X)`, y si cambian el comportamiento, `BLOCKED`. Regla de conducta: tras 2 intentos fallidos de arreglo, detenerse con diagnóstico (L-082). El Manager verifica la tabla con git al cierre de cada lote.
+- **Razón:** el TDD atrapa el código que no funciona, no el código de más ni los atajos.
+- **Alternativas descartadas:** dejarlo todo al reviewer (corregir al final de la slice cuesta más que en cada lote).
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/coder.md` §2b y §5, manual §2 "Cierre de un lote", commit 1e0c34d → VEGU
+
+### D-041 — 2026-11-30 — Autorrevisión del reviewer
+- **Decisión:** 14 puntos (§5b) en dos preguntas: ¿revisé todo? (10 revisiones, mapa completo, todas las pruebas leídas, archivos con lógica en la mutación, contraste con la autorrevisión del coder) y ¿lo que reporto es cierto? (origen comprobado, paso del árbol, caso exacto en cada Bloqueante). El Manager reproduce cada Bloqueante y "Sería bloqueante" antes de enviarlo al coder (L-033).
+- **Razón:** un falso Bloqueante abre una ronda entera; contrastar la tabla del coder mide si su lista funciona.
+- **Alternativas descartadas:** ninguna planteada.
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/reviewer.md` §5b, manual §2 etapa 10, commit c10878a → VEGU
+
+### D-042 — 2026-11-30 — Autorrevisión del security
+- **Decisión:** 14 puntos (§5b); el central: ningún "No aplica" de OWASP sin comprobar que su premisa sigue en pie (la app no tiene servidor ni datos, C-010). Además: cifra de la auditoría comparada (L-032), cadena de entrega revisada buscando cómo rodearla, Crítica/Alta alcanzable y documentación verificada si depende de una herramienta. El Manager confirma cada Crítica/Alta antes de enviarla al coder.
+- **Razón:** en una app sin servidor casi todo sale "No aplica", y uno heredado por costumbre deja pasar el riesgo justo cuando aparece.
+- **Alternativas descartadas:** ninguna planteada.
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/security.md` §5b, manual §2 etapa 10, commit e02ace9 → VEGU
+
+### D-043 — 2026-11-30 — Autorrevisión de los breakers
+- **Decisión:** breaker-user y breaker-code: 12 puntos (§3b) en 2 rondas, corriendo otra vez las reproducciones: matriz de cobertura por categoría, cada variante en prosa corrida (L-034), 3 corridas por reproducción, código completo que corre solo, gravedad razonada con impacto y probabilidad (alimenta la ficha, D-030); un punto propio para cada uno. Tope de ~5 min por intento (L-077). El Manager verifica la matriz en la 9c y revisa impacto y probabilidad como punto de partida, no como resultado.
+- **Razón:** sus hallazgos se vuelven trabajo directo; los errores caros son la reproducción que no muestra lo dicho, la gravedad inflada y el barrido corto.
+- **Alternativas descartadas:** ninguna planteada.
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/breaker-user.md` y `breaker-code.md` §3b, manual §10, commit e494de5 → VEGU
+
+### D-044 — 2026-11-30 — Autorrevisión del debugger
+- **Decisión:** 10 puntos (§2b) en una sola ronda con ~10 % del tiempo máximo reservado; el central: las otras explicaciones se descartan con un experimento. Si un punto queda en ❌ sin tiempo, el veredicto baja un nivel ("confirmada" → "probable"). El Manager corre la prueba en rojo antes de aceptar una causa confirmada. Es preventiva (aún no hay `DBG`): se revisa tras el primero.
+- **Razón:** el error típico de una investigación es quedarse con la primera explicación; un "confirmada" equivocado manda a corregir lo que no es.
+- **Alternativas descartadas:** 2 rondas (se comen el tope de tiempo).
+- **Estado:** Vigente
+- **Relacionada con:** `.claude/agents/debugger.md` §2b, manual §11, commit 2042c36 → VEGU
+
+### D-045 — 2026-11-30 — Retrospectiva de agentes en el cierre de cada slice
+- **Decisión:** los agentes no aprenden solos (el modelo no cambia entre sesiones); mejora lo que leen. En cada cierre de slice (manual §9.8): (1) qué se escapó y qué agente debió atraparlo; (2) qué punto no sirvió (sin ❌ ni escapes en 3 slices → candidato a salir: las listas también se podan); (3) si el cambio anterior funcionó. Los cambios a las definiciones llevan ficha de evaluación y los aprueba el usuario; quitar un punto también. Los agentes nunca editan su propia definición.
+- **Razón:** cerrar el ciclo con evidencia (las métricas de autorrevisión) en vez de solo acumular lecciones y puntos.
+- **Alternativas descartadas:** que cada agente reescriba sus instrucciones (se ablanda a sí mismo y se deforma sin que nadie lo note).
+- **Estado:** Vigente
+- **Relacionada con:** manual §9.7 y §9.8, D-030, commit 33f62ab → VEGU

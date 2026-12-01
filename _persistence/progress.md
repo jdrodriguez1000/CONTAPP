@@ -5,24 +5,25 @@
 
 ## Dónde estamos
 - **Fase 0 ✓ · VS-001 ✓ · MANT-001 ✓ · VS-002 ✓ · VS-003 ✓ · VS-004 ▸ (3 de 6 slices terminadas).** Producción: `https://contapp-tawny.vercel.app` (v0.006.000). Página de avance: `https://claude.ai/artifact/GkYgfLAmdVDan5trEmSDhE` (D-019).
-- **VS-004 "Aviso amable" (T-007):** definición, diseño y plan **aprobados**; falta construir (3 lotes). Rama aún sin crear.
+- **VS-004 "Aviso amable" (T-007):** definición, diseño y plan **aprobados**; falta construir (3 lotes). Rama aún sin crear. Será la **primera slice con autorrevisión** de los agentes.
 
 ## Última sesión
-- **2026-11-30 (16.ª): VS-004 definida, diseñada y planeada** (etapas 1 a 5 del playbook, todo en `main`).
-- Architect: F-006, CA-35 a CA-48, TC-085 a TC-099, esbozo de 9 pasos. El usuario aceptó las 6 recomendaciones (D-033): toda letra/acento de otro idioma avisa y borra todo (también en el 101, en dos piezas y casos raros); lo que no es letra sigue en silencio; el aviso se queda sus 5 s (A-002) aunque el niño escriba; teclado abierto. Commit `d5252c0`.
-- Designer: texto "¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊", debajo del campo (opción A), sin botón ni animación, VoiceOver lee el emoji (D-034). Commit `1807c24`.
-- Planner: 3 lotes, ~85 líneas de app, sin dependencias; `hasForeignLetter`, `applyInput` con `notice: true`, `role="status"` siempre presente, `page.clock` (D-035). Aprobado con la prueba del cambio de modo en P-6. DT-011 (a) entra en P-1, (b) a mantenimiento.
-- L-083: la espera del reporte del designer no vio "# Diseño" (ñ y `.` de grep); el usuario pidió "revisa".
+- **2026-11-30 (17.ª): mejora del método, sin tocar la app.** El usuario preguntó cómo saber si un agente hizo bien su trabajo y cómo darle un ciclo hacer → revisar → corregir.
+- **Autorrevisión de los 10 agentes** (D-036 a D-044): cada uno tiene una lista con evidencia por punto, máx. 2 rondas (el debugger, 1 con tiempo reservado) y regla de terminado; su reporte trae la tabla. El Manager la verifica **completa** (el usuario pidió "toda", no al azar): etapas nuevas 1a (architect), 2a (designer, con capturas de la maqueta), 4a (planner), 7a (tester, corriendo sus pruebas), cierre de lote (coder) y 9c/10/§11 (breakers, reviewer, security, debugger reproduciendo lo que bloquea).
+- **Ciclo largo del planner:** cada lote anota su estimación de líneas; al cerrar la slice se compara con lo real.
+- **Retrospectiva de agentes** (D-045, manual §9.8): qué se escapó y quién debió verlo, qué punto no sirvió (poda tras 3 slices), si el cambio anterior funcionó. Los agentes no editan su propia definición.
+- 24 lecciones pasaron a `Promovida` (ahora son puntos de las listas); nueva L-084. Commits `ce98c2d` a `33f62ab`, todos marcados `→ VEGU`.
 
 ## En curso
 - Nada. Sin agentes ni panes abiertos.
 
 ## Próximos pasos (desde tasks.md)
-1. **Crear la carpeta y la rama** (playbook §8): `git worktree add ../CONTAPP-VS-004 -b feature/VS-004-aviso-amable main`; `npm ci` y `npx playwright install webkit`.
-2. **Lote 1 (P-1 a P-3, riesgo Alto):** tester trabajo A (pruebas del lote 1 en rojo; ~20 pruebas viejas cambian, ver plan §4) → commit del Manager → coder. Al cerrar: 3 fotos del usuario en el iPhone (plan §2.5). Títulos de sección de los reportes en ASCII y espera con `grep -F` (L-083).
-3. Pendientes del Manager: glosario de `project-context` (`notice`, `foreignLetter`/`hasForeignLetter`, más `classifyCharacters`, `paintPieces`, `findPending`, `char--<grupo>`, `colored-text`, `pending`, `readLines`); `edge-cases` §3 y §5 con la regla de VS-004 (C-011/C-016, lo que sigue en silencio) y L-074; **resumir el índice de `lessons.md`** (pasa de 40 líneas); tope por sonda en el paquete del breaker (L-077) y diagnóstico primero en el del coder (L-082). Al cerrar VS-004: reemplazar C-016 y ajustar C-011.
-4. **Propuestas para decidir con el usuario (con ficha, D-030):** checklist del tester por L-068; script `test:e2e:fresh` y `.last-run.json` en `.gitignore` (L-070); `gitleaks-action@v2` con Node 20; F-004 §5.7 "puede pasar de 5 líneas" (L-071); lección "buscar también el selector copiado de una ayuda compartida" si se repite (hallazgo del planner).
-5. **T-004 — VEGU:** en una sesión en la carpeta de VEGU (L-061 a L-083 y la skill `change-triage`).
+1. **Opcional (recomendado):** prueba en seco de la autorrevisión del planner sobre `VS-004/plan.md`, sin cambiar nada: dice si la lista funciona y si al plan le falta algo antes de construir.
+2. **Crear la carpeta y la rama** (playbook §8): `git worktree add ../CONTAPP-VS-004 -b feature/VS-004-aviso-amable main`; `npm ci` y `npx playwright install webkit`.
+3. **Lote 1 (P-1 a P-3, riesgo Alto):** tester trabajo A con su autorrevisión → **etapa 7a** (verificar su tabla y correr las pruebas) → commit en rojo → coder con su autorrevisión → verificar su tabla. Al cerrar: 3 fotos del usuario en el iPhone (plan §2.5). Títulos de sección de los reportes en ASCII y espera con `grep -F` (L-083).
+4. Pendientes del Manager: glosario de `project-context` (`notice`, `foreignLetter`/`hasForeignLetter`, más `classifyCharacters`, `paintPieces`, `findPending`, `char--<grupo>`, `colored-text`, `pending`, `readLines`); `edge-cases` §3 y §5 con la regla de VS-004 (C-011/C-016, lo que sigue en silencio) y L-074; **resumir el índice de `lessons.md`** (bajó de 81 a 58 líneas; el tope es ~40). Al cerrar VS-004: reemplazar C-016 y ajustar C-011; métricas de autorrevisión y estimación (§9.7) y primera retrospectiva de agentes (§9.8).
+5. **Propuestas para decidir con el usuario (con ficha, D-030):** script `test:e2e:fresh` y `.last-run.json` en `.gitignore` (L-070); `gitleaks-action@v2` con Node 20; F-004 §5.7 "puede pasar de 5 líneas" (L-071); lección "buscar también el selector copiado de una ayuda compartida" si se repite (hallazgo del planner).
+6. **T-008 — MANT-002:** el designer toma capturas de su propia maqueta. **T-004 — VEGU:** en una sesión en la carpeta de VEGU (L-061 a L-084, `change-triage`, D-036 a D-045).
 
 ## Bloqueos / pendientes del usuario
 - **A-001 por revisar:** una foto en **producción** con el teclado cerrado y la frase de 100 `El niño Mateo tiene 7 años y lee cuentos largos con su abuela. ¡Hoy contó 25 ovejas antes de dormir!`.

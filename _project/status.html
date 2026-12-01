@@ -95,8 +95,8 @@ dl.gloss dd { margin: 0; min-width: 0; color: var(--muted); }
     <h2 id="here-h">📍 Dónde estás ahora</h2>
     <div class="row"><span class="label">Proyecto</span><span>Fase 0 ✓ · VS-001 ✓ · VS-002 ✓ · VS-003 ✓ · VS-004 ▸ · 3 de 6 slices terminadas</span></div>
     <div class="row"><span class="label">En producción</span><span>Contapp v0.006.000 en contapp-tawny.vercel.app: cada letra con el color de su grupo en el propio campo</span></div>
-    <div class="row"><span class="label">Ahora</span><span>VS-004 "Aviso amable": aprobaste la definición, el diseño (“¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊”, debajo del campo, 5 segundos) y el plan de 3 lotes</span></div>
-    <div class="row"><span class="label">Sigue</span><span>Crear la rama de VS-004 y construir el lote 1: el tester escribe las pruebas y el coder las pone en verde</span></div>
+    <div class="row"><span class="label">Ahora</span><span>Mejoramos el método: cada uno de los 10 agentes revisa su trabajo con una lista antes de entregarlo, yo verifico esa lista completa y, al cerrar cada slice, una retrospectiva mejora las listas. VS-004 tiene aprobados la definición, el diseño y el plan de 3 lotes</span></div>
+    <div class="row"><span class="label">Sigue</span><span>Opcional: probar la lista del planner sobre el plan de VS-004. Luego crear la rama y construir el lote 1, ya con las autorrevisiones</span></div>
   </section>
 
   <section aria-labelledby="slices-h">
@@ -143,6 +143,8 @@ dl.gloss dd { margin: 0; min-width: 0; color: var(--muted); }
       <dt>Paso (P-X)</dt><dd>Una tarea pequeña del plan, por ejemplo P-7 "letras de otros idiomas no entran".</dd>
       <dt>Ronda</dt><dd>Cada vuelta al coder para corregir lo que encontraron las revisiones.</dd>
       <dt>Ficha de evaluación</dt><dd>Antes de decidir un cambio que propone un agente, se mide su impacto, qué tan seguido pasa, cuánto cuesta y su urgencia: sale "ahora", "deuda" o "descartar".</dd>
+      <dt>Autorrevisión</dt><dd>Antes de entregar, cada agente revisa su trabajo contra una lista y muestra la evidencia de cada punto; yo verifico esa lista.</dd>
+      <dt>Retrospectiva de agentes</dt><dd>Al cerrar cada slice: qué error se escapó y qué agente debió verlo, qué punto de las listas no sirvió y si el último cambio funcionó.</dd>
       <dt>Rojo / verde</dt><dd>Rojo: la prueba falla porque falta el código. Verde: ya pasa.</dd>
       <dt>CI</dt><dd>GitHub corre todas las pruebas solo en cada cambio que se sube.</dd>
       <dt>Mantenimiento (MANT)</dt><dd>Un lote pequeño fuera de las slices para ajustar herramientas o pagar deuda, por ejemplo MANT-001.</dd>

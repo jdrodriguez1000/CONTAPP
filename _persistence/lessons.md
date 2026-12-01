@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-11-30
-**Último ID usado:** L-083
+**Último ID usado:** L-084
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -21,18 +21,12 @@
 
 ### Producto y estructura
 - L-052 — Para llenar "2 líneas" en una prueba sin depender de la letra, agregar palabras hasta que aparezca la 3.ª línea y quitar la última → VEGU
-- L-047 — Un ajuste por ancho se calcula en el ancho más angosto de cada tramo (360, no solo 320 y 390) → VEGU
-- L-031 — Si la app reescribe un campo, el plan decide antes qué pasa con deshacer/rehacer y con la selección: una función sin la selección no distingue pegar sobre una selección de escribir
-- L-013 — En las maquetas toda medida va con token o con una medida fija aprobada (D-014), nunca un número suelto
 - L-040 — El espacio con el teclado se mide en la foto convertida a píxeles de la página y se calibra con lo ya construido (SF Pro suma ≈ 10 px)
 - L-020 — Para probar un tope de alto en una captura, medir el alto en el límite y pasado el límite, y comprobar que hay texto escondido → VEGU
 - L-061 — Antes de pintar texto con colores de grupo, revisar los colores que el sistema pone encima (cursor, selección, emojis a color): el cursor azul del iPhone se leía como una consonante
 - L-063 — Una capa que copia la geometría de un campo se prueba comparando píxeles, con una tolerancia calibrada por un corrimiento inyectado que debe hacer fallar la prueba → VEGU
 - L-065 — Partir un texto en un `span` por letra le quita el kerning: dos capas que deben coincidir llevan `font-kerning: none` en ambas, y se mide con frases reales en varios anchos → VEGU
-- L-071 — Si el resultado depende del ancho de la letra (cuántas líneas ocupa un texto), el diseño dice "puede" y describe los dos casos → VEGU
 - L-072 — Una prueba de deshacer o rehacer necesita un caso en que el texto sí cambie: si el deshacer está congelado, "todo estado es válido" pasa sin repintar → VEGU
-- L-074 — Una capa con un `span` por carácter puede partir la línea en otro sitio que el campo (guion seguido de número): las pruebas de alineación llevan frases reales con signos en el punto de corte y comparan el texto de cada línea, no solo alturas → VEGU
-- L-078 — Si el diseño describe una transición ("sin parpadeo"), dice también qué la comprueba: las capturas de antes y después no la muestran → VEGU
 - L-059 — Antes de poner una política de seguridad de contenido (CSP), inventariar las fuentes de imagen, también las `data:` dentro del CSS: una CSP estricta borra los dibujos sin error
 
 ### Herramienta
@@ -49,21 +43,15 @@
 - L-010 — Las capturas simuladas (Windows) no usan SF Pro: lo que cabe se confirma en el iPhone real
 - L-011 — La guarda de Bash del coder bloquea `;` en los mensajes de commit → VEGU
 - L-015 — El espacio con el teclado abierto en el iPhone se mide restando también las barras de Safari (dirección y "⌃ ⌄ Listo"), no solo el teclado
-- L-018 — Caracteres especiales en el código de la app (no solo en pruebas): escribirlos como `\u{...}` y buscar `\p{Mn}`, `\p{Me}`, `\p{Cf}` después (repite L-009)
-- L-024 — No usar la bandera `i` con `u` en una lista cerrada de letras: acepta letras que se pliegan ("ſ" → "s")
 - L-026 — La dirección única de la preview de un commit sale con `vercel ls contapp -m githubCommitSha=<sha completo>`
-- L-019 — Una corrida con muchos rojos se corta en la terminal del agente: correr por grupos con `--grep` para leer la razón de cada fallo → VEGU
 - L-039 — Desde ESLint 10, una carpeta donde un agente escribe puede traer su propio `eslint.config.*`: la configuración se fija con `-c` en el script (DT-015) → VEGU
 - L-041 — En CSS, el ajuste de un componente para pantalla angosta va en un `@media` después del componente: con igual peso gana la regla que va después
 - L-043 — Las maquetas que el designer no puede abrir se verifican con `npx playwright screenshot --browser webkit --full-page` (WebKit, como el iPhone) → VEGU
-- L-044 — Una prueba de ancho tomada del diseño fija su letra (con guarda y un peso que tengan todas las máquinas); "nada se corta" se prueba aparte con la letra de la máquina, y se corre en la CI antes de dar por bueno el rojo y el verde → VEGU
 - L-046 — La guarda de Bash de los agentes no deja escribir la línea `Co-Authored-By` (bloquea `<`, `>` y saltos de línea): sus commits quedan sin atribución → VEGU
 - L-054 — Apagar la barra de Vercel solo vale para lo que se publique después: la preview ya publicada se vuelve a publicar (`vercel redeploy`) y se confirma que no carga `feedback.js`
 - L-055 — El CSS publicado no es el que se revisa: Vite 8 (Lightning CSS) reescribe `@media` y prefijos según `build.target`; la versión mínima del navegador se decide y se escribe (D-026) → VEGU
-- L-062 — Si una unitaria importa un módulo que aún no existe, el rojo es un solo error de importación y el lint no corre: una corrida temporal con constantes `undefined` tipadas muestra el rojo de cada prueba → VEGU
 - L-058 — Al sacar ayudas de prueba a un archivo compartido, exportar solo lo que otro archivo importa y correr `npx knip` antes del commit → VEGU
 - L-067 — Un `vite preview` que quedó vivo en el puerto 4173 hace que Playwright pruebe la compilación vieja (`reuseExistingServer`): antes de una E2E local, puerto libre o `npm run build`; el Manager detiene los servidores de sus corridas → VEGU
-- L-068 — Una tolerancia en píxeles se calcula con los estilos medidos en la misma prueba, no con lo que se vio en una máquina: quedar a 1 px del límite en local anuncia el rojo en la CI (repite L-044) → VEGU
 - L-069 — Playwright oculta el cursor en las capturas: lo que el diseño fija del cursor se respalda con el estilo calculado (`caret-color`) y una foto del dispositivo → VEGU
 - L-075 — Una prueba de un estado intermedio no fija "el valor de antes" sin comprobar que cuadra con lo que se ve en ese momento: TC-083 daba por bueno el defecto BRK-C-1 → VEGU
 - L-076 — En este equipo, la E2E completa con 8 procesos agota tiempos (19 de 305) que con 1 proceso pasan: un rojo local por tiempo en la corrida completa se confirma en la CI o con `--workers=1` antes de investigar
@@ -72,37 +60,26 @@
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-084 — Una lección que el agente solo lee al iniciar no garantiza que se aplique: se vuelve un punto de su autorrevisión, con evidencia, y otro (el Manager) lo verifica → VEGU
 - L-080 — Una prueba que fija un defecto vigente lo dice en su título → VEGU
-- L-081 — Un archivo nuevo con lógica de reglas: el plan decide si entra en la mutación → VEGU
-- L-082 — Una corrección de comportamiento del navegador empieza por un diagnóstico, con tope de tiempo → VEGU
-- L-066 — El tester corre sus E2E de pantalla contra una implementación de referencia inyectada y retirada antes del coder: así encontró la propiedad que le faltaba al plan (`font-kerning`) (acierto, amplía L-045) → VEGU
 - L-070 — Si el paquete pide un paso que la guarda del agente no permite (compilar, revisar un puerto, borrar un archivo), el Manager lo hace antes o se ajusta la guarda: el coder llegó a editar `playwright.config.ts` de forma temporal para rodearlo → VEGU
 - L-064 — Dos agentes que editan el mismo archivo van uno detrás del otro, y un pane se cierra solo con su etapa aprobada → VEGU
-- L-077 — Al breaker se le da un tope por sonda (≈ 5 min): un barrido de 4 pruebas con 500 s cada una ocupó media hora y se descartó → VEGU
-- L-050 — El rojo de una prueba publicada deja capturas de la versión vieja en la evidencia: solo se guardan las de un verde completo → VEGU
 - L-053 — La espera del Manager busca solo el prefijo del título de la sección ("# Lote 3"), no el título completo: una tilde de diferencia la deja esperando sin fin → VEGU
-- L-045 — El tester prueba sus pruebas antes del coder: inyecta y retira el CSS del plan (deben pasar) y lo daña a propósito (deben fallar por su razón) → VEGU
-- L-042 — Un texto esperado de toda la pantalla vive en una sola función compartida; un pseudo-elemento que es contrato de prueba lleva sus propiedades exactas en el plan → VEGU
-- L-035 — El rojo se comprueba leyendo la aserción exacta que falla, no el "fail 1": una prueba propia puede fallar por su propio error → VEGU
 - L-036 — Al permitirle un comando a un agente, se permite el texto exacto: una lista de opciones prohibidas no cierra un comando que pasa opciones a dos programas (npm acepta abreviaturas) → VEGU
 - L-037 — Las guardas de Bash son barandas contra errores, no una jaula: un agente que ejecuta código propio las rodea; se dice como riesgo aceptado → VEGU
 - L-038 — Una prueba de guarda lee los argumentos reales de la definición del agente y comprueba también que sus comandos de trabajo siguen pasando → VEGU
 - L-028 — Antes de encargar un archivo nuevo a un agente, comprobar que está en su zona de escritura → VEGU
 - L-032 — Una dependencia nueva se registra como decisión antes de instalarla, y se corre `npm audit` antes y después → VEGU
-- L-033 — Ante un mutante "sería bloqueante", reproducir el comportamiento actual antes de abrir ronda: puede faltar una prueba sin que haya defecto → VEGU
-- L-034 — Al pasar la reproducción de un breaker a prueba de aceptación, correr cada variante que el reporte describe solo en prosa → VEGU
 - L-021 — El rojo de una prueba sobre la versión publicada se corre contra la versión que muestra la pantalla sin el comportamiento, no por número de lote → VEGU
 - L-022 — Antes de planear la CI, revisar los minutos de GitHub Actions de la cuenta (son compartidos entre repositorios privados) → VEGU
 - L-025 — En una pantalla que reescribe un campo, atacar también "volver atrás" y deshacer/rehacer: escribir y pegar no pasan por el historial del navegador → VEGU
 - L-003 — Todo mensaje al usuario va en español de Colombia, también los que siguen a un reporte de agente en otro idioma → VEGU
-- L-005 — Para elegir el sistema de diseño, pedir varias propuestas (claro y oscuro) y dejar que el usuario combine: salió C2 de C + B → VEGU
 - L-008 — La guarda de Bash de los agentes bloquea `<` y `>`: sus commits salen sin `Co-Authored-By` → VEGU
 - L-014 — Leer la fila de un supuesto en `assumptions.md` antes de citarlo al usuario → VEGU
 - L-016 — Durante una slice, los reportes y documentos de la slice se editan solo en su rama: editarlos también en `main` choca al traer `main` → VEGU
 - L-017 — Al cerrar cada lote, juntar en una sola lista lo que solo el dispositivo real puede confirmar y pedírselo al usuario en una pasada → VEGU
 - L-027 — Un usuario con poca experiencia se pierde entre slices, lotes, pasos y rondas: mapa de ubicación en cada mensaje y página `status.html` con los colores de la app → VEGU
 - L-056 — La lista manual del iPhone nombra la dirección exacta, la tecla exacta ("intro", "123") y pide una respuesta por punto; se revisa cada foto antes de darla por buena → VEGU
-- L-057 — Una deuda que "se atiende junto con otra" se lista en el plan que atiende la primera, o se dice por qué se deja → VEGU
 - L-060 — En un campo que crece, probar que el alto vuelve al del campo vacío por cada camino que cambia el texto (borrar, reemplazar, deshacer, volver atrás), no solo que crece → VEGU
 
 ## Registro completo
@@ -154,7 +131,7 @@
 - **Lección:** para el sistema de diseño inicial, comparar propuestas concretas lado a lado lleva a una decisión rápida y propia del usuario.
 - **Por qué importa:** el sistema de diseño marca todas las slices siguientes.
 - **Cómo aplicarla:** en la primera slice con pantallas, pedir al designer 2–3 propuestas con los mismos tokens y ambos modos antes de escribir `design-system.md`.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-039 (designer §2b, trabajo A punto 4) — 2026-11-30
 - **Relacionada con:** D-010
 
 ### L-006 — 2026-11-26 — Distinguir la protección de Vercel de un fallo de la app
@@ -234,7 +211,7 @@
 - **Lección:** en las maquetas, toda medida va con su token o con un valor de la lista de medidas fijas aprobadas (D-014).
 - **Por qué importa:** la maqueta y el sistema de diseño deben decir lo mismo; si no, el coder adivina.
 - **Cómo aplicarla:** el designer lo revisa antes de entregar una maqueta.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-039 (designer §2b, punto 5) — 2026-11-30
 - **Relacionada con:** D-014, `_project/design/F-001/mockup.html`
 
 ### L-014 — 2026-11-26 — Leer la fila de un supuesto antes de citarlo
@@ -284,7 +261,7 @@
 - **Lección:** todo carácter invisible o combinable en el código (app o pruebas) se escribe con su código (`\u{...}`), y después de escribir se busca `\p{Mn}`, `\p{Me}` y `\p{Cf}` en los archivos tocados.
 - **Por qué importa:** un invisible dentro de una regla de filtro no se ve al revisar; la regla haría otra cosa sin que nadie lo note.
 - **Cómo aplicarla:** como el fallo se repitió, se propone atajarlo en el origen con una regla automática (lint o una prueba que busque esos caracteres en `src/` y `tests/`); queda como decisión pendiente del usuario.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-040 (coder §2b, punto 9) — 2026-11-30
 - **Relacionada con:** L-009, L-002, `src/inputFilter.ts`
 
 ### L-019 — 2026-11-26 — Leer la razón de cada rojo cuando la salida se corta
@@ -294,7 +271,7 @@
 - **Lección:** repetir la corrida por grupos con `--grep` (sin `|`, que la guarda bloquea) para leer la razón de cada fallo.
 - **Por qué importa:** un rojo solo vale si falla por la razón esperada; una razón que no se vio no se da por buena.
 - **Cómo aplicarla:** el tester lo hace cuando la salida se corta; el Manager confirma el total con `--reporter=dot`. → VEGU
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 7) — 2026-11-30
 - **Relacionada con:** PI-5, propuesta del tester (lote 4)
 
 ### L-020 — 2026-11-26 — Cómo probar un tope de alto en una captura
@@ -344,7 +321,7 @@
 - **Lección:** en una lista cerrada de letras se escriben mayúsculas y minúsculas una por una, sin `i`.
 - **Por qué importa:** con `u`, `i` acepta letras de otros alfabetos que se pliegan a las de la lista.
 - **Cómo aplicarla:** el coder no usa `i` en expresiones de letras permitidas; el reviewer lo revisa.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-040 (coder §2b, punto 9) — 2026-11-30
 - **Relacionada con:** C-011, propuesta del breaker-code
 
 ### L-025 — 2026-11-26 — Atacar "volver atrás" y deshacer/rehacer
@@ -414,7 +391,7 @@
 - **Lección:** si la app reescribe un campo, el plan decide qué pasa con deshacer/rehacer y con la selección antes de construir.
 - **Por qué importa:** son comportamientos del navegador que la app rompe sin darse cuenta.
 - **Cómo aplicarla:** el planner los pone en §5 de la interfaz; el tester comprueba que la firma de la función distingue los casos antes de fijar pruebas unitarias.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-037 (planner §3b, punto 13) — 2026-11-30
 - **Relacionada con:** L-025, DT-003, plan VS-001 §5.1–§5.2
 
 ### L-032 — 2026-11-26 — Dependencias: decisión y npm audit
@@ -434,7 +411,7 @@
 - **Lección:** antes de recomendar una ronda por un mutante, ejecutar el comportamiento actual con el caso exacto.
 - **Por qué importa:** una ronda en nivel Alto relanza reviewer y security; no se gasta sin defecto real.
 - **Cómo aplicarla:** el Manager reproduce cada "sería bloqueante" y le dice al usuario si es defecto o prueba faltante, con su riesgo práctico.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-041 (reviewer §5b, punto 10, y manual del Manager etapa 10) — 2026-11-30
 - **Relacionada con:** DT-011 → VEGU
 
 ### L-034 — 2026-11-26 — Reproducciones en prosa
@@ -444,7 +421,7 @@
 - **Lección:** toda variante que un breaker describe solo en prosa se corre antes de fijarla como prueba.
 - **Por qué importa:** si no, queda un rojo supuesto.
 - **Cómo aplicarla:** el tester corre cada variante y anota cuáles no reproducen.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 11) y D-043 (breakers §3b, punto 5) — 2026-11-30
 - **Relacionada con:** BRK-U-2, TC-044 → VEGU
 
 ### L-035 — 2026-11-26 — El rojo se comprueba en la aserción exacta
@@ -454,7 +431,7 @@
 - **Lección:** el rojo se comprueba leyendo la aserción y el valor exactos que fallan; además, el rojo se vuelve a correr contra la versión vieja después de corregir la prueba, y se prueba quitar la pieza nueva para ver que la prueba lo nota.
 - **Por qué importa:** un rojo por la razón equivocada hace pasar por buena una prueba que no prueba nada (PI-5).
 - **Cómo aplicarla:** el Manager y el tester citan en el reporte la línea y el mensaje del rojo (p. ej. `npm run check -- -- -o … (0 !== 2)`).
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 7) y D-040 (coder §2b, punto 2) — 2026-11-30
 - **Relacionada con:** MANT-001, commits 7ebfe6d y bf9b4b1 → VEGU
 
 ### L-036 — 2026-11-26 — Un comando permitido se permite exacto
@@ -524,7 +501,7 @@
 - **Lección:** el texto esperado de toda la pantalla vive en una sola función compartida, y un pseudo-elemento que es contrato de prueba lleva en el plan sus propiedades exactas (tamaño, color, máscara).
 - **Por qué importa:** cada cambio de texto obligaba a tocar muchos archivos; sin contrato, el tester tendría que leer el código.
 - **Cómo aplicarla:** el planner lo pone en "Interfaces públicas"; el reviewer marca como duplicación un texto esperado copiado.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-037 (planner §3b, punto 13) — 2026-11-30
 - **Relacionada con:** DT-008, DT-017 → VEGU
 
 ### L-043 — 2026-11-27 — Verificar maquetas con WebKit (acierto)
@@ -544,7 +521,7 @@
 - **Lección:** lo que exige el criterio ("nada se corta ni se sale") se prueba con la letra de la máquina; las medidas exactas del diseño, con una letra fijada por la prueba, en un peso que tengan todas las máquinas, y con una guarda que compruebe que esa letra se aplicó. Las pruebas de ancho se corren en la CI antes de aceptar su rojo o su verde.
 - **Por qué importa:** la letra cambia de máquina en máquina (L-010); sin esto, la CI se pone en rojo por una letra que el usuario nunca verá, o una prueba relajada deja pasar un diseño roto.
 - **Cómo aplicarla:** el tester lo aplica a toda medida que dependa del ancho del texto; el planner lo pide en "Interfaces públicas" cuando fija anchos del diseño.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 10) — 2026-11-30
 - **Relacionada con:** L-010, `_project/slices/VS-002/reports/tester.md` (Lote 2 — fallo de la CI y corrección), CI 46009483415 → VEGU
 
 ### L-045 — 2026-11-27 — El tester prueba sus pruebas (acierto)
@@ -554,7 +531,7 @@
 - **Lección:** una prueba en rojo se valida dos veces: con lo que pide el contrato inyectado y retirado (debe pasar) y con un daño a propósito (debe fallar por la razón correcta).
 - **Por qué importa:** una prueba que se detiene en su primera aserción esconde errores en las siguientes; complementa L-035.
 - **Cómo aplicarla:** el tester lo hace en todo trabajo A de pantalla y lo reporta en "Prueba de las pruebas"; retira todo lo temporal y lo comprueba con Grep.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 9) — 2026-11-30
 - **Relacionada con:** L-035 → VEGU
 
 ### L-046 — 2026-11-27 — La guarda de los agentes y la línea de atribución
@@ -574,7 +551,7 @@
 - **Lección:** al diseñar un ajuste por ancho, la cuenta de "cabe" se hace en el ancho más angosto de cada tramo (aquí 320 y 360), no solo en los anchos de referencia.
 - **Por qué importa:** el borde de una regla de ancho es justo donde el diseño queda más apretado.
 - **Cómo aplicarla:** el designer lo incluye en la sección de diseño de cada feature con ajustes por ancho; el tester prueba ese borde.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-039 (designer §2b, punto 7) — 2026-11-30
 - **Relacionada con:** L-041, `_project/slices/VS-002.md` §6 → VEGU
 
 ### L-048 — 2026-11-27 — La barra de Vercel en las previews guarda datos
@@ -604,7 +581,7 @@
 - **Lección:** de una prueba publicada solo se guardan las capturas de un verde completo.
 - **Por qué importa:** una captura vieja en la evidencia muestra algo que no es lo aceptado.
 - **Cómo aplicarla:** después del rojo, borrar la carpeta de capturas y guardar solo la salida en texto; hacer commit de la carpeta solo tras el verde.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §3, paso 6, punto 4) — 2026-11-30
 - **Relacionada con:** P-6 de VS-002 → VEGU
 
 ### L-051 — 2026-11-27 — Comprobaciones suaves de estilo que suman tiempo
@@ -674,7 +651,7 @@
 - **Lección:** cuando el plan atiende una DT, busca en `tech-debt.md` las que dicen "junto con" ella y las lista o dice por qué las deja.
 - **Por qué importa:** una deuda sin fecha no se atiende nunca.
 - **Cómo aplicarla:** el planner hace `grep "DT-XXX" _project/tech-debt.md` por cada DT que atiende.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-037 (planner §3b, punto 13) — 2026-11-30
 - **Relacionada con:** DT-017, DT-020, `VS-002/reports/reviewer.md` → VEGU
 
 ### L-058 — 2026-11-27 — Exportar solo lo que otro archivo usa
@@ -724,7 +701,7 @@
 - **Lección:** cambiar por un momento los imports que faltan por constantes `undefined` con el mismo tipo deja correr cada prueba y el lint; después se restauran los imports.
 - **Por qué importa:** PI-5 pide ver que cada prueba falla por la razón correcta, no que el archivo no carga.
 - **Cómo aplicarla:** en el trabajo A del tester, cuando las pruebas apuntan a un módulo nuevo. Complementa L-035 y L-045.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 7) — 2026-11-30
 - **Relacionada con:** `VS-003/reports/tester.md` (lote 1) → VEGU
 
 ### L-063 — 2026-11-29 — Probar la alineación de una capa encima de un campo
@@ -764,7 +741,7 @@
 - **Lección:** antes del coder, las E2E de pantalla se prueban contra una referencia inyectada y retirada: el rojo "no existe el elemento" no demuestra que la prueba se pueda cumplir ni que muerda.
 - **Por qué importa:** un hueco del plan se descubre antes de construir, no en una ronda.
 - **Cómo aplicarla:** mantenerlo en el trabajo A de cada lote con pantalla; amplía L-045.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 9) — 2026-11-30
 - **Relacionada con:** L-045, L-065 → VEGU
 
 ### L-067 — 2026-11-30 — Un servidor viejo en el puerto 4173 da rojos y verdes falsos
@@ -784,7 +761,7 @@
 - **Lección:** una tolerancia en píxeles se calcula con los estilos que la prueba lee; si en local queda a 1 px del límite, fallará en otra máquina. Es la segunda vez del tipo de L-044.
 - **Por qué importa:** un número tomado de una máquina vuelve la CI roja sin defecto y cuesta una vuelta al tester.
 - **Cómo aplicarla:** por ser repetida, se propone atajarla en el origen: un punto del checklist del tester ("toda tolerancia en px sale de estilos medidos; anotar el margen que queda en local").
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 10) — 2026-11-30
 - **Relacionada con:** L-044 → VEGU
 
 ### L-069 — 2026-11-30 — El cursor no sale en las capturas
@@ -814,7 +791,7 @@
 - **Lección:** si el resultado depende del ancho de la letra, el diseño dice "puede" y describe el comportamiento en los dos casos.
 - **Por qué importa:** evita hallazgos falsos en la revisión visual.
 - **Cómo aplicarla:** el designer revisa sus frases con cifras de líneas o anchos de texto; la de F-004 se ajusta con el visto bueno del usuario.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-039 (designer §2b, punto 8) — 2026-11-30
 - **Relacionada con:** L-010 → VEGU
 
 ### L-072 — 2026-11-30 — Una prueba de deshacer necesita un texto que cambie
@@ -844,7 +821,7 @@
 - **Lección:** dos capas que deben coincidir se comparan **línea por línea** (qué texto queda en cada una), con frases reales que traigan signos en el punto de corte y una cadena larga que corte con cualquier letra.
 - **Por qué importa:** el kerning (L-065) no es lo único que cambia al partir un texto; los cortes de línea también.
 - **Cómo aplicarla:** ayuda `readLines` del tester; el architect incluye en los TC de una capa casos de signos donde se parte la línea.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 10) — 2026-11-30
 - **Relacionada con:** L-063, L-065, BRK-U-1 → VEGU
 
 ### L-075 — 2026-11-30 — Un estado intermedio se prueba contra lo que se ve
@@ -874,7 +851,7 @@
 - **Lección:** el paquete del breaker fija un tope por sonda (≈ 5 min) y pide reducir el barrido antes de alargarlo.
 - **Por qué importa:** el tiempo de la revisión de cierre se va en sondas que no terminan en hallazgo.
 - **Cómo aplicarla:** agregarlo al paquete del breaker (manual del Manager §4) en la próxima revisión.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-043 (breakers §3, tope por intento) — 2026-11-30
 - **Relacionada con:** `VS-003/reports/breaker-user.md` → VEGU
 
 ### L-078 — 2026-11-30 — Una transición necesita su propia evidencia
@@ -884,7 +861,7 @@
 - **Lección:** cuando un estado del diseño describe una transición, el diseño dice qué la comprueba (estilo leído justo después del cambio, foto o video del dispositivo).
 - **Por qué importa:** si no, queda sin evidencia algo que parece revisado.
 - **Cómo aplicarla:** el designer lo anota en la tabla de estados al diseñar.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-038 (tester §2b, punto 10) y D-039 (designer §2b, punto 9) — 2026-11-30
 - **Relacionada con:** L-069, `VS-003/reports/designer.md` (lote 4) → VEGU
 
 ### L-079 — 2026-11-30 — Al dejar como deuda un defecto de corte de línea, se marca el grupo entero expuesto
@@ -914,7 +891,7 @@
 - **Lección:** Cuando una slice agrega un archivo con lógica, el plan dice si entra en la mutación.
 - **Por qué importa:** Un borde sin prueba en esa lógica pasa sin que nadie lo mida.
 - **Cómo aplicarla:** El planner lo pregunta en §2 del plan; el cambio a `stryker.config.json` lo aprueba el usuario.
-- **Estado:** Vigente
+- **Estado:** Promovida a D-037 (planner §3b, punto 13) y D-041 (reviewer §5b, punto 4) — 2026-11-30
 - **Relacionada con:** D-020, DT-024 → VEGU
 
 ### L-082 — 2026-11-30 — Una corrección de comportamiento del navegador empieza por un diagnóstico, con tope de tiempo
@@ -924,7 +901,7 @@
 - **Lección:** Si la causa de un hallazgo depende de cómo el navegador hace algo (cortes de línea, composición), el paquete del coder pide primero el diagnóstico y la propuesta (`STATUS: BLOCKED` con causa, opciones y costo) antes de experimentar, y un tope de tiempo.
 - **Por qué importa:** Sin eso se gasta tiempo y cuota del agente en ensayos, y el usuario decide sin la ficha completa (costo real).
 - **Cómo aplicarla:** En el paquete del coder para hallazgos de breakers: "diagnóstico primero; máximo 20 min de ensayos; anota cada intento y su resultado en el reporte".
-- **Estado:** Vigente
+- **Estado:** Promovida a D-040 (coder §5) — 2026-11-30
 - **Relacionada con:** D-030, D-032, `change-triage` → VEGU
 
 ### L-083 — 2026-11-30 — La espera del reporte busca un título ASCII exacto
@@ -936,3 +913,13 @@
 - **Cómo aplicarla:** en cada paquete, título de sección sin tildes ni ñ y "cópialo tal cual"; en la espera, `grep -qF` con un prefijo ASCII.
 - **Estado:** Vigente
 - **Relacionada con:** `orchestrator-playbook` §3 paso 5 → VEGU
+
+### L-084 — 2026-11-30 — Leer una lección no es aplicarla
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** al diseñar la autorrevisión de los 10 agentes se vio que ~24 lecciones vigentes (p. ej. L-035, L-045, L-062 del tester; L-031, L-042 del planner) se "leían" al iniciar, pero nada obligaba a aplicarlas: L-044 se repitió como L-068 y L-009 como L-018.
+- **Lección:** una lección que importa se convierte en un punto de la lista de autorrevisión del agente que debe aplicarla, con la evidencia que lo demuestra, y alguien distinto (el Manager) verifica la tabla.
+- **Por qué importa:** la lista no se puede saltar sin que se note; la lección suelta, sí.
+- **Cómo aplicarla:** en la retrospectiva de agentes (manual §9.8), cada lección nueva que nombre a un agente se evalúa como punto de su lista; al promoverla sale del índice.
+- **Estado:** Vigente
+- **Relacionada con:** D-036 a D-045, regla "Una lección escrita no basta" de este archivo → VEGU
