@@ -1,6 +1,6 @@
 export const MAX_TEXT_LENGTH = 100; // A-001
 
-export type InputResult = { text: string; cursor: number };
+export type InputResult = { text: string; cursor: number; notice?: true };
 
 // The only two free passes, and they are exact (L-023). A number key is just these pieces:
 const NUMBER_KEY = /^[0-9#*]\u{FE0F}?\u{20E3}/u;
@@ -106,6 +106,8 @@ export function applyInput(previousText: string, nextText: string, cursor: numbe
   const start = findNewStart(previousText, nextText, newEnd);
   const added = nextText.slice(start, newEnd);
   if (added === "") return { text: nextText, cursor }; // Something was deleted.
+  // Checked before filtering and cutting at the limit: it counts even if it would not fit.
+  if (hasForeignLetter(added)) return { text: "", cursor: 0, notice: true };
 
   const before = nextText.slice(0, start);
   const after = nextText.slice(newEnd);
