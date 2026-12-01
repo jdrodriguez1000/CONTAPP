@@ -26,6 +26,7 @@
   --radius-card: 20px; --radius-input: 14px; --radius-badge: 12px;
   --border-width-input: 2px;
   --size-group-image: 44px;
+  --size-card-min-height: 104px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -180,6 +181,8 @@ body {
 
 /* Empty, it draws nothing: the box only appears with the message. */
 .notice:not(:empty) {
+  /* As tall as a card at least, so it covers the whole first row. */
+  min-height: var(--size-card-min-height);
   padding: var(--space-2) var(--space-3);
   background: var(--color-bg);
   border: var(--border-width-input) solid var(--color-primary);
@@ -200,7 +203,7 @@ body {
   flex-direction: column-reverse;
   align-items: center;
   justify-content: center;
-  min-height: 104px;
+  min-height: var(--size-card-min-height);
   padding: var(--space-2);
   background: var(--color-surface);
   border: var(--border-width-input) dashed var(--group-color);
