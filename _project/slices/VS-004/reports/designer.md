@@ -93,3 +93,88 @@ STATUS: DONE
 - **Nota para el coder:** en `src/styles.css`, `.count` usa hoy `min-height: 104px`. Al construir `Notice` debe definir `--size-card-min-height: 104px` en `:root` y usarlo en `.count` y `.notice` (F-006 §5.9). Es parte del plan, no de esta limpieza.
 
 STATUS: DONE
+
+# Revisión visual — lote 2
+**Fecha:** 2026-12-01 · **Trabajo:** Revisión visual · **Lote:** 2 (P-4 el mensaje, P-5 se va solo a los 5 s) · **Commit revisado:** 2c1b438
+
+## Resumen
+Las 22 capturas de F-006 coinciden con el diseño aprobado (F-006 §5, `mockup-a.html`): el texto es exacto, el aviso va debajo del campo y encima de la primera fila de fichas, y usa el borde lleno `--color-primary`, el fondo opaco `--color-bg`, las esquinas `--radius-card` y la letra de `--font-size-group` (20 px; 18 px a 320). Todo eso funciona igual en claro y en oscuro. No encontré **ningún bloqueante**. Dejo 1 pega menor (una palabra sola en la última línea a 320 px) y 1 sugerencia. Lo que asoma de "Vocales" y "Consonantes" debajo del aviso es **esperado, P-6** (alto mínimo de 104 px en el lote 3). Las 52 capturas de VS-003 no cambiaron fuera del aviso.
+
+## Archivos revisados
+- `_project/slices/VS-004/evidence/capturas/lote-2/` — las 22 `f006-estado-*` (estados 1, 3, 4, 5 y 6 a 390×844 y 320×568; estado 2 a 390×427; todos en claro y en oscuro).
+- Capturas de VS-003 en `lote-2/`: comparé con sus gemelas de `lote-1/` las de `estado-2-teclado-pinguino-390x427-claro` y `estado-5-ocho-lineas-abajo-320x568-oscuro`. Son idénticas. En las 22 de F-006 también vi el estado vacío y el que tiene "casa" escrito, que son la base de VS-003. **Nota:** comparé a ojo solo una muestra de las 52, no las 52 píxel por píxel. Si el Manager quiere certeza total, conviene que haga una comparación automática de las imágenes (no es trabajo del designer).
+- Lo que se ve del código, solo para la fila 5 (tokens): `src/styles.css` líneas 159–187 (`.notice`), `src/notice.ts` (texto) e `index.html:15` (`role="status" aria-atomic="true"`).
+
+## Cómo revisar
+- Pon una al lado de la otra `f006-estado-2-aviso-teclado-abierto-390x427-claro.png` y la sección 2 de `_project/design/F-006/mockup-a.html`: es el mismo lugar, el mismo borde y el mismo texto.
+- Mira `f006-estado-3-aviso-teclado-cerrado-320x568-claro.png`: el mensaje ocupa 3 líneas y "vez 😊" queda sola en la tercera (pega menor 1).
+
+## Esperado, P-6 (no son hallazgos)
+- **Asoman "Vocales" y "Consonantes", y el borde punteado de la primera fila**, por debajo del aviso, en todas las capturas de los estados 2 a 5. El aviso mide hoy ≈ 70 px de alto a 390 y ≈ 88 px a 320, y le falta el alto mínimo `--size-card-min-height` (104 px). Llega en P-6.
+- **La posición exacta** (12 px bajo el campo, el ancho de la cuadrícula) se mide en el lote 3. A ojo, el aviso empieza donde empezaba la primera fila de fichas (≈ 175 px) y tiene el mismo ancho que la cuadrícula (16 → 374 a 390; 16 → 304 a 320).
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| 1 | Estados 3, 4 y 5 a 320×568, claro y oscuro (p. ej. `f006-estado-3-aviso-teclado-cerrado-320x568-claro.png`) | El mensaje se parte en 3 líneas: "¡Uy! Esa letra es de otro / idioma. Escribe tu palabra otra / vez 😊". "vez 😊" queda sola en la última línea, y el corte "otra / vez" separa una frase corta. El diseño (§5.2 y §5.4) dice que el texto se parte solo según el ancho, sin salto forzado, y que a 320 px ocupa 3 líneas, "a veces 4". **Esto coincide con lo aprobado**, así que no es bloqueante. Hay que verlo otra vez con SF Pro en el iPhone (TC-099), porque la letra de las capturas no es SF Pro y corta distinto. Si en el iPhone también queda una palabra sola, se puede mejorar con `text-wrap: balance` (reparte las líneas parejas), sin cambiar el texto ni las medidas. | Pega menor |
+| 2 | `src/styles.css:168` | `.notice` usa `z-index: 1` (pone el aviso encima de las fichas). No es un color, un tamaño ni un espacio del sistema, así que no rompe la fila 5. Lo anoto para que, si algún día hay más capas apiladas, el orden se defina como token. Hoy no hace falta (PI-2). | Sugerencia |
+
+## Matriz de la revisión (filas 1 a 7 de `design-system` §9, por estado, ancho y modo)
+Leyenda: ✅ coincide · "P-6" = esperado, llega en el lote 3 · "—" = no aplica en ese estado.
+
+| Estado (captura) | Ancho | Modo | 1 Estructura y orden | 2 Textos exactos | 3 Estado construido | 4 Formato de los conteos | 5 Tokens | 6 Accesibilidad | 7 Sin desbordes |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 Sin aviso | 390×844 | claro | ✅ campo, fichas a 12 px, sin recuadro | ✅ textos de F-003 §5.6 | ✅ | ✅ 2/2/0/0 con "casa" | ✅ | ✅ región vacía, no dibuja nada | ✅ |
+| 1 Sin aviso | 390×844 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 1 Sin aviso | 320×568 | claro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 1 Sin aviso | 320×568 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 2 Aviso, teclado abierto | 390×427 | claro | ✅ campo vacío con foco (anillo doble), aviso debajo, Números y Otros en 0 a la vista · P-6 (asoma la 1.ª fila) | ✅ texto exacto, 2 líneas | ✅ | ✅ 0/0 a la vista | ✅ borde `--color-primary` verde, fondo `--color-bg` | ✅ letra oscura sobre blanco (16,7:1 aprobado); no es control | ✅ todo dentro de los 427 px, sobra margen abajo |
+| 2 Aviso, teclado abierto | 390×427 | oscuro | ✅ · P-6 | ✅ | ✅ | ✅ | ✅ borde amarillo; fondo más oscuro que el de las fichas | ✅ 15,4:1 aprobado | ✅ |
+| 3 Aviso, teclado cerrado | 390×844 | claro | ✅ campo sin foco (borde fino) · P-6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 3 Aviso, teclado cerrado | 390×844 | oscuro | ✅ · P-6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 3 Aviso, teclado cerrado | 320×568 | claro | ✅ · P-6 | ✅ 3 líneas (hallazgo 1) | ✅ | ✅ | ✅ letra de 18 px (`--font-size-group` a < 360) | ✅ | ✅ completo, sin desplazamiento horizontal |
+| 3 Aviso, teclado cerrado | 320×568 | oscuro | ✅ · P-6 | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 4 Aviso y "sol" | 390×844 | claro | ✅ "sol" pintado (s y l azul, o rojo), aviso igual · P-6 | ✅ | ✅ | ✅ Números/Otros 0; Vocales y Consonantes tapadas (costo aceptado, §5.3) | ✅ colores de grupo de VS-003 | ✅ | ✅ |
+| 4 Aviso y "sol" | 390×844 | oscuro | ✅ · P-6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 4 Aviso y "sol" | 320×568 | claro | ✅ · P-6 | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 4 Aviso y "sol" | 320×568 | oscuro | ✅ · P-6 | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 5 Otra letra con el aviso | 390×844 | claro | ✅ "sol" borrado, **un solo** aviso en el mismo lugar · P-6 | ✅ | ✅ (que el tiempo vuelve a empezar no se ve en una captura: lo prueba TC-092) | ✅ | ✅ | ✅ | ✅ |
+| 5 Otra letra con el aviso | 390×844 | oscuro | ✅ · P-6 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 5 Otra letra con el aviso | 320×568 | claro | ✅ · P-6 | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 5 Otra letra con el aviso | 320×568 | oscuro | ✅ · P-6 | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 6 Después de que se va | 390×844 | claro | ✅ idéntico a la app vacía: campo en el mismo alto, fichas en su lugar, sin rastro | ✅ | ✅ | ✅ 0/0/0/0 | ✅ | ✅ | ✅ |
+| 6 Después de que se va | 390×844 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 6 Después de que se va | 320×568 | claro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 6 Después de que se va | 320×568 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| VS-003 (muestra de las 52) | 390×427 y 320×568 | claro y oscuro | ✅ iguales a `lote-1/` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+**Detalle de las filas 2, 5 y 6:**
+- **Fila 2:** el texto de `src/notice.ts` es `\u{00A1}Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez \u{1F60A}`, igual letra por letra a §5.4: "¡" de apertura, punto después de "idioma", espacio antes del emoji y sin punto final. Las capturas muestran lo mismo.
+- **Fila 5:** `.notice` usa solo tokens (`--space-3`, `--space-2`, `--color-text`, `--color-bg`, `--color-primary`, `--border-width-input`, `--radius-card`, `--font-size-group`, `--font-weight-group`). Su alto de línea 1,3 está aprobado en `design-system.md` §3 y §4. No hay colores ni medidas sueltas. El `z-index: 1` es la sugerencia 2.
+- **Fila 6:** no hay pares de colores nuevos; los contrastes son los aprobados en §5.5. "Nunca solo color" se cumple, porque el aviso es texto y además tiene borde lleno, distinto del punteado de las fichas. No hay zonas táctiles nuevas. La región existe siempre con `role="status"` y `aria-atomic="true"`, y está vacía cuando no hay aviso, como en §5.8. Sin animación (§5.6): no se ve ninguna en las capturas.
+
+## Lo que la captura no puede mostrar (para el iPhone real, TC-099)
+- **Cuántas líneas ocupa el mensaje con SF Pro**, a 390 y a 320. Las capturas usan otra letra (2 líneas a 390, 3 a 320). Hay que confirmar si "vez 😊" queda sola (hallazgo 1).
+- **El cursor que parpadea** en el campo vacío con el teclado real abierto (CA-41). La captura muestra el foco, pero no el cursor.
+- **Que el teclado real siga abierto** al aparecer el aviso, y que el aviso y la línea donde se escribe se vean sobre él.
+- **Los 5 segundos contados a mano**, y que el tiempo vuelva a empezar con otra letra (estado 5).
+- **Que VoiceOver diga el mensaje una sola vez**, con "cara sonriente con ojos sonrientes" al final.
+- **Cómo se ve el emoji 😊 de Apple** dentro del recuadro, en claro y en oscuro.
+
+## Preguntas para el usuario
+- Ninguna en este lote. Si en el iPhone ves "vez 😊" sola en la última línea a 320 px y te molesta, mi recomendación es repartir las líneas parejas (hallazgo 1). No cambia el texto.
+
+## Decisiones o lecciones propuestas
+- **Lección propuesta:** al revisar un texto que se parte solo según el ancho, las capturas de Playwright en Windows no usan SF Pro y pueden cortar distinto que el iPhone. Por eso el número de líneas se describe con "puede" (L-071) y se confirma en la foto (L-010). — Pasó aquí: 2 líneas en la captura a 390, contra 3 estimadas con SF Pro.
+
+## Autorrevisión
+**Trabajo C — Rondas:** 1 · **Ronda 1:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Revisé cada fila de la tabla de §9 (1 a 7) en cada estado, ancho y modo, y muestro la matriz completa | ✅ | Matriz de arriba: 22 capturas de F-006 × filas 1–7, más la muestra de VS-003 (con su nota de alcance) |
+| 2 | Cada hallazgo cita la captura y lo que dice el diseño aprobado | ✅ | Hallazgo 1 → captura a 320 y F-006 §5.2/§5.4; hallazgo 2 → `styles.css:168` y la fila 5 de §9 |
+| 3 | Ningún "Bloqueante" se basa en algo que no estaba en el diseño aprobado | ✅ | 0 bloqueantes. Lo que llega en P-6 quedó como "esperado, P-6" y no como hallazgo |
+| 4 | Lo que la captura no puede mostrar quedó listado para el iPhone real | ✅ | Sección "Lo que la captura no puede mostrar": 6 puntos para TC-099 |
+
+STATUS: DONE
