@@ -16,8 +16,11 @@
 | 7 | VoiceOver: lee el mensaje; otra "ç" antes de que se vaya → lo vuelve a leer (R-2) | "Lo vuelve a leer." |
 | 8 | El mensaje se lee bien y un niño lo entendería | "Si" |
 
+**Aclaraciones del usuario (2026-12-01):**
+- Punto 1: el mensaje **"aparece"** (no "desaparece").
+- Punto extra P-7 (salir de Safari y volver con el mensaje a la vista): el mensaje **"No esta"**.
+- Pega menor "vez 😊" a 320 px (designer, lotes 2 y 3): **"Bien"**. No se cambia nada; `text-wrap: balance` no se aplica.
+
 **Límites de esta evidencia:**
 - No hay fotos. El plan pedía una foto por punto en claro y en oscuro.
-- En el punto 1, "el mensaje desaparece" se entiende como "aparece y luego se va solo" (punto 4). Pendiente de confirmar con el usuario.
-- Sin respuesta todavía: el punto extra de P-7 (salir de Safari y volver con el mensaje a la vista) y la pega menor "vez 😊" a 320 px (designer, lotes 2 y 3). "Se ve perfecto" (punto 6) no la menciona.
 - **R-2 queda cerrado:** VoiceOver repite el mensaje con una segunda "ç". No hace falta la alternativa de R-2.
