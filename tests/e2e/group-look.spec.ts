@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import {
+  expectCleared,
   expectImageBesideNumber,
   expectNothingStored,
   expectRejected,
@@ -341,7 +342,7 @@ test('TC-053 — escribir "¡Hola, 2026! 😀" da 2/2/4/4 con la imagen y el col
   expect(await cardLooks(page), "looks after deleting everything").toEqual(empty);
 });
 
-test('TC-054 — con "casa", escribir "ç" no entra y la imagen y el color de las fichas no cambian, sin aviso (C-011, D-005)', async ({
+test('TC-054 — con "casa", escribir "ç" deja las fichas en 0 con la misma imagen y el mismo color (C-011, C-012, D-006)', async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
@@ -351,9 +352,10 @@ test('TC-054 — con "casa", escribir "ç" no entra y la imagen y el color de la
   await expectGroupImages(page, MODES[0].colors);
   const before = await cardLooks(page);
 
-  await expectRejected(app, () => type(app, "ç"), "typing a foreign letter");
+  await type(app, "ç");
 
-  expect(await cardLooks(page), "looks after the rejection").toEqual(before);
+  await expectCleared(app, "typing a foreign letter");
+  expect(await cardLooks(page), "looks after clearing").toEqual(before);
 });
 
 test('TC-054 — borde: con 100 caracteres, escribir "b" no entra y la imagen y el color de las fichas no cambian, sin aviso (A-001, D-007)', async ({

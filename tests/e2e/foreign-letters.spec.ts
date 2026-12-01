@@ -1,7 +1,18 @@
 import { test } from "@playwright/test";
-import { expectRejected, expectState, openApp, paste, select, type } from "./field-helpers";
+import {
+  expectCleared,
+  expectEntered,
+  expectRejected,
+  expectState,
+  openApp,
+  paste,
+  select,
+  type,
+  type App,
+} from "./field-helpers";
 
-// P-7 (plan VS-001 §3, §5.1 and §5.2; F-001 CA-5, CA-9, CA-10): foreign letters do not enter.
+// P-7 (plan VS-001 §3, §5.1 and §5.2; F-001 CA-5, CA-9, CA-10): foreign letters do not
+// enter. Since VS-004 they also clear everything (F-006; plan VS-004 §7).
 // Combining marks, invisible characters and composed emojis are built from their codes
 // (L-002, L-009): in the editor they cannot be told apart.
 
@@ -32,83 +43,91 @@ const KEYCAP_ONE = String.fromCodePoint(0x31, 0xfe0f, 0x20e3);
 
 const nfc = (text: string) => text.normalize("NFC");
 
-test('TC-016 — en el campo vacío, escribir "ç" y "Ç" no cambia nada ni muestra aviso (C-011, D-005)', async ({
+// "casa" written again each time, from the empty field.
+async function writeCasa(app: App) {
+  await type(app, "casa");
+  await expectEntered(app, "casa", "CVCV");
+}
+
+test('TC-016 — control: en el campo vacío, escribir "ç" y "Ç" lo deja vacío y listo para escribir (C-011, C-012, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
 
   for (const letter of ["ç", "Ç"]) {
-    await expectRejected(app, () => type(app, letter), `typing ${letter}`);
+    await type(app, letter);
+    await expectCleared(app, `typing ${letter}`);
   }
-  await expectState(app, "", "0/0/0/0", 0);
 
   // The field is not stuck: an allowed letter still enters.
   await type(app, "a");
-  await expectState(app, "a", "1/0/0/0", 1);
+  await expectEntered(app, "a", "V");
 });
 
-test('TC-017 — con "casa", escribir à â ö ß α ж uno a uno no cambia nada (C-011, D-005)', async ({
+test('TC-017 — con "casa", escribir à â ö ß α ж, una cada vez, borra todo (C-011, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
-  await type(app, "casa");
 
   for (const letter of ["à", "â", "ö", "ß", "α", "ж"]) {
-    await expectRejected(app, () => type(app, letter), `typing ${letter}`);
+    await writeCasa(app);
+    await type(app, letter);
+    await expectCleared(app, `typing ${letter}`);
   }
-  await expectState(app, "casa", "2/2/0/0", 4);
 });
 
-test("TC-017 — borde: tampoco entran en mayúscula, de otros alfabetos o de ancho completo (C-011)", async ({
+test("TC-017 — borde: en mayúscula, de otros alfabetos o de ancho completo también borran todo (C-011, D-006)", async ({
   page,
 }) => {
   const app = await openApp(page);
-  await type(app, "casa");
 
   // The last one is the full width capital A.
   for (const letter of ["À", "È", "ï", "Ö", "ã", "Ω", "Ж", "中", String.fromCharCode(0xff21)]) {
-    await expectRejected(app, () => type(app, letter), `typing ${letter}`);
+    await writeCasa(app);
+    await type(app, letter);
+    await expectCleared(app, `typing ${letter}`);
   }
 });
 
-test('TC-017 — borde: con el cursor en medio de "casa", la letra rechazada deja el cursor en su sitio (D-005)', async ({
+test('TC-017 — borde: con el cursor en medio de "casa", la letra ajena borra todo y el cursor queda en 0 (C-011, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
-  await type(app, "casa");
 
   for (const position of [0, 2]) {
+    await writeCasa(app);
     await select(app, position);
-    await expectRejected(app, () => type(app, "ç"), `typing ç at ${position}`);
+    await type(app, "ç");
+    await expectCleared(app, `typing ç at ${position}`);
   }
 
-  // The next allowed letter goes where the cursor was.
+  // The next allowed letter goes into the empty field.
   await type(app, "n");
-  await expectState(app, "cansa", "2/3/0/0", 3);
+  await expectEntered(app, "n", "C");
 });
 
-test('TC-018 — con "casa", pegar "ç" o solo letras de otros idiomas no cambia nada (C-011, D-005)', async ({
+test('TC-018 — con "casa", pegar "ç" o solo letras de otros idiomas borra todo (C-011, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
-  await type(app, "casa");
 
-  await expectRejected(app, () => paste(app, "ç"), "pasting ç");
-  await expectRejected(app, () => paste(app, "çàâöß"), "pasting only foreign letters");
-  await expectState(app, "casa", "2/2/0/0", 4);
+  for (const clip of ["ç", "çàâöß"]) {
+    await writeCasa(app);
+    await paste(app, clip);
+    await expectCleared(app, `pasting ${clip}`);
+  }
 });
 
-test('TC-018 — borde: pegar "ç" sobre una parte seleccionada no borra lo seleccionado (C-011, D-005)', async ({
+test('TC-018 — borde: pegar "ç" sobre una parte seleccionada borra todo, también lo no seleccionado (C-011, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
-  await type(app, "casa");
+  await writeCasa(app);
   await select(app, 1, 3);
 
   await paste(app, "ç");
 
-  // The selection after this is not checked: the plan does not define it (see report).
-  await expectState(app, "casa", "2/2/0/0");
+  await expectCleared(app, "pasting ç over a selection");
 });
 
 test("TC-019 — control: ñ Ñ á É í Ó ú ü Ü sí entran: 7 vocales y 2 consonantes (C-001, C-002, C-011)", async ({
@@ -134,37 +153,36 @@ test("TC-019 — control: entra todo el alfabeto español, con tildes y ü, en m
   await expectState(app, letters, "22/44/0/0", letters.length);
 });
 
-test('TC-029 — pegar "façade" en el campo vacío deja "faade": 3 vocales y 2 consonantes (C-011, C-016)', async ({
+test('TC-029 — pegar "façade" en el campo vacío no deja entrar nada (C-011, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
 
   await paste(app, "façade");
 
-  await expectState(app, "faade", "3/2/0/0", 5);
+  await expectCleared(app, "pasting façade");
 });
 
-test('TC-029 — borde: pegar "façade" en medio de "casa" entra en el cursor y el cursor queda tras lo que entró (C-016)', async ({
+test('TC-029 — borde: pegar "façade" en medio de "casa" borra todo (C-011, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
-  await type(app, "casa");
+  await writeCasa(app);
   await select(app, 2);
 
   await paste(app, "façade");
 
-  await expectState(app, "cafaadesa", "5/4/0/0", 7);
+  await expectCleared(app, "pasting façade in the middle");
 });
 
-test("TC-029 — borde: de un texto mezclado entra lo demás en el mismo orden, con espacios, signos, dígitos y emoji (C-016)", async ({
+test("TC-029 — borde: de un texto mezclado, con espacios, signos, dígitos y emoji, no entra nada (C-011, D-006)", async ({
   page,
 }) => {
   const app = await openApp(page);
-  const kept = `¡Hola, 2026! ${FAMILY}\n\tniño`;
 
   await paste(app, `¡Hoàla, 2026! ç${FAMILY}\n\tniñoß`);
 
-  await expectState(app, kept, "4/4/4/4", kept.length);
+  await expectCleared(app, "pasting the mixed text");
 });
 
 test('TC-033 — pegar "canción" con la "ó" en dos piezas entra completa y en una sola pieza (C-014)', async ({
@@ -303,31 +321,31 @@ test('TC-040 — pegar "niño" con la "ñ" en dos piezas entra completa y en una
   await expectState(app, nfc(twoPieces), "2/2/0/0", 4);
 });
 
-test('TC-041 — con "casa", pegar "à" en dos piezas no cambia nada: tampoco entra la "a" sola (C-014, D-005)', async ({
+test('TC-041 — con "casa", pegar "à" en dos piezas borra todo: tampoco entra la "a" sola (C-014, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
-  await type(app, "casa");
+  await writeCasa(app);
 
-  await expectRejected(app, () => paste(app, `a${GRAVE}`), "pasting a + grave");
-  await expectState(app, "casa", "2/2/0/0", 4);
+  await paste(app, `a${GRAVE}`);
+
+  await expectCleared(app, "pasting a + grave");
 });
 
-test('TC-041 — en el campo vacío, pegar "càsa" con la "à" en dos piezas deja "csa" (C-011, C-014, C-016)', async ({
+test('TC-041 — en el campo vacío, pegar "càsa" con la "à" en dos piezas no deja entrar nada (C-011, C-014, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
 
   await paste(app, `ca${GRAVE}sa`);
 
-  await expectState(app, "csa", "1/2/0/0", 3);
+  await expectCleared(app, "pasting càsa in two pieces");
 });
 
-test('TC-041 — borde: "ç" y "ê" en dos piezas, y una "á" con un segundo signo ajeno, no entran (C-011, C-014)', async ({
+test('TC-041 — borde: "ç" y "ê" en dos piezas, y una "á" con un segundo signo ajeno, borran todo (C-011, C-014, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
-  await type(app, "casa");
 
   const attempts = [
     { what: "c + cedilla", text: `c${CEDILLA}` },
@@ -335,7 +353,9 @@ test('TC-041 — borde: "ç" y "ê" en dos piezas, y una "á" con un segundo sig
     { what: "a + acute + grave", text: `a${ACUTE}${GRAVE}` },
   ];
   for (const { what, text } of attempts) {
-    await expectRejected(app, () => paste(app, text), `pasting ${what}`);
+    await writeCasa(app);
+    await paste(app, text);
+    await expectCleared(app, `pasting ${what}`);
   }
 });
 

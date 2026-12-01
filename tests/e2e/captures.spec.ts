@@ -14,7 +14,9 @@ import {
 import { readCounts, select, selectionOf } from "./field-helpers";
 
 // Screenshots for the designer's visual review: the states of F-004
-// (_project/design/F-004/mockup.html, plan VS-003 §4): 1 to 8.
+// (_project/design/F-004/mockup.html, plan VS-003 §4): 1 to 6 and 8. State 7 (the silent
+// rejection of a foreign letter) no longer exists since VS-004; the states of F-006 come
+// with the notice (plan VS-004 §4, lot 2).
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -177,16 +179,6 @@ for (const { scheme, name } of SCHEMES) {
       await capture(page, testInfo, `estado-5-ocho-lineas-abajo-${suffix}`);
     });
 
-    // Pasting a mixed text: only what is allowed enters, with its colors (C-016).
-    test(`TC-072 — captura estado-7b-pegar-facade-${suffix}`, async ({ page }, testInfo) => {
-      await open(page, size, scheme);
-      const field = page.getByTestId("text-field");
-      await field.focus();
-      await page.keyboard.insertText("fa\u{00E7}ade");
-      await expectScreen(page, "faade", "3/2/0/0");
-      await capture(page, testInfo, `estado-7b-pegar-facade-${suffix}`);
-    });
-
     // Where it passes 5 lines it is shown from the top. State 5 shows a field scrolled.
     test(`TC-074 — captura estado-6-limite-100-${suffix}`, async ({ page }, testInfo) => {
       expect([...HUNDRED]).toHaveLength(100);
@@ -200,17 +192,6 @@ for (const { scheme, name } of SCHEMES) {
       });
       await expectScreen(page, HUNDRED, "35/40/3/3");
       await capture(page, testInfo, `estado-6-limite-100-${suffix}`);
-    });
-
-    // After trying "ç" with "casa": the screen is the same as before and has no notice.
-    test(`TC-074 — captura estado-7-rechazo-c-cedilla-${suffix}`, async ({ page }, testInfo) => {
-      await open(page, size, scheme);
-      const field = page.getByTestId("text-field");
-      await field.pressSequentially("casa");
-      await field.pressSequentially("ç");
-      await expect(field).toBeFocused();
-      await expectScreen(page, "casa", "2/2/0/0");
-      await capture(page, testInfo, `estado-7-rechazo-c-cedilla-${suffix}`);
     });
 
     // State 8: the mode changes with the app open, from the mode of this loop to the

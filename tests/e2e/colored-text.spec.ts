@@ -25,18 +25,22 @@ import {
   type Scheme,
 } from "./color-helpers";
 import {
+  CASA_WRITTEN,
   changeMode,
+  expectCleared,
+  expectColorsOfTheText,
   expectNoNotice,
   expectNothingStored,
   expectRejected,
   expectState,
+  HISTORY_WAYS,
   openApp,
   paste,
   readCounts,
   select,
-
   selectionOf,
   type,
+  written,
   type App,
 } from "./field-helpers";
 import { COLORS, computed } from "./group-helpers";
@@ -622,36 +626,39 @@ for (const { where, cursor } of [
   { where: "en medio", cursor: 2 },
   { where: "al principio", cursor: 0 },
 ]) {
-  test(`TC-072 — con "casa" pintada, escribir o pegar "ç" ${where} no cambia texto, cursor, conteos ni colores, sin aviso (C-011, D-005)`, async ({
+  test(`TC-072 — con "casa" pintada, escribir o pegar "ç" ${where} borra todo y no queda ninguna letra pintada (C-011, C-017, D-006)`, async ({
     page,
   }) => {
     const app = await openApp(page);
-    await type(app, "casa");
-    await select(app, cursor);
-    await expectColoredLetters(page, "CVCV", "light");
 
-    await expectRejected(app, () => type(app, C_CEDILLA), `typing ç ${where}`);
-    await expectRejected(app, () => paste(app, C_CEDILLA), `pasting ç ${where}`);
+    for (const { how, enter } of [
+      { how: "typing", enter: type },
+      { how: "pasting", enter: paste },
+    ]) {
+      await type(app, "casa");
+      await select(app, cursor);
+      await expectColoredLetters(page, "CVCV", "light");
 
-    await expectState(app, "casa", "2/2/0/0", cursor);
-    await expectColoredLetters(page, "CVCV", "light");
+      await enter(app, C_CEDILLA);
+
+      await expectCleared(app, `${how} ç ${where}`);
+    }
   });
 }
 
 for (const { scheme, mode } of SCHEMES) {
-  test(`TC-072 — ${mode}: pegar "façade" en el campo vacío deja "faade" pintado CVVCV, 3/2/0/0 (C-016)`, async ({
+  test(`TC-072 — ${mode}: pegar "façade" en el campo vacío no deja entrar nada ni pinta ninguna letra (C-011, C-017, D-006)`, async ({
     page,
   }) => {
     const app = await openIn(page, scheme);
 
     await paste(app, `fa${C_CEDILLA}ade`);
 
-    await expectState(app, "faade", "3/2/0/0", 5);
-    await expectColoredLetters(page, "CVVCV", scheme);
+    await expectCleared(app, "pasting façade");
   });
 }
 
-test('TC-072 — borde: pegar "aç1" sobre "as" seleccionada en "casa" deja "ca1a" pintado CVNV (C-016)', async ({
+test('TC-072 — borde: pegar "aç1" sobre "as" seleccionada en "casa" borra todo (C-011, C-017, D-006)', async ({
   page,
 }) => {
   const app = await openApp(page);
@@ -660,8 +667,7 @@ test('TC-072 — borde: pegar "aç1" sobre "as" seleccionada en "casa" deja "ca1
 
   await paste(app, `a${C_CEDILLA}1`);
 
-  await expectState(app, "ca1a", "2/1/1/0", 3);
-  await expectColoredLetters(page, "CVNV", "light");
+  await expectCleared(app, "pasting aç1 over a selection");
 });
 
 test('TC-075 — con "la casa", borrar la "s" del medio: "la caa", cada color con su letra y el cursor en 5 (C-001)', async ({
@@ -739,59 +745,10 @@ test('TC-075 — borde: reemplazar una vocal por un emoji y luego una consonante
   await expectColoredLetters(page, "ONE_CVCV", "light");
 });
 
-// TC-076: the four cases of TC-044 (round1.spec.ts) again, looking at the colors.
-type History = "undo" | "redo";
-
-const HISTORY_WAYS = [
-  {
-    way: "con el teclado",
-    run: async (app: App, action: History) => {
-      await app.page.keyboard.press(action === "undo" ? "ControlOrMeta+z" : "ControlOrMeta+Shift+z");
-    },
-  },
-  {
-    way: "con la orden de edición",
-    run: async (app: App, action: History) => {
-      await app.page.evaluate((command) => {
-        document.execCommand(command);
-      }, action);
-    },
-  },
-];
-
-// Every text that undo or redo may leave, with its colors and counts.
-type Written = { value: string; painted: string; counts: string };
-const written = (value: string, painted: string): Written => ({
-  value,
-  painted,
-  counts: countsOf(painted),
-});
-const CASA_WRITTEN = [
-  written("", ""),
-  written("c", "C"),
-  written("ca", "CV"),
-  written("cas", "CVC"),
-  written("casa", "CVCV"),
-];
-const FAADE_WRITTEN = [written("", ""), written("faade", "CVVCV")];
-
-// After one step of undo or redo: what is on screen now, and what was on screen at the end
-// of each change, is a text somebody wrote with its own colors, and the layer repeats the
-// text of the field exactly once.
-async function expectColorsOfTheText(app: App, allowed: Written[], what: string) {
-  const value = await app.field.inputValue();
-  const expected = allowed.find((state) => state.value === value);
-  expect(expected, `"${value}" is a text somebody wrote, after ${what}`).toBeDefined();
-  await expectPainted(app.page, expected!.painted, `colors of the field after ${what}`);
-  expect(await readCounts(app.page), `counts after ${what}`).toBe(expected!.counts);
-
-  const valid = allowed.map((state) => JSON.stringify({ ...state, text: state.value }));
-  const stale = (await recordedChanges(app.page)).filter(
-    ({ value: text, painted, counts, text: layer }) =>
-      !valid.includes(JSON.stringify({ value: text, painted, counts, text: layer })),
-  );
-  expect(stale, `changes with other text or colors, up to ${what}`).toEqual([]);
-}
+// TC-076: the cases of undo and redo after a rejection again, looking at the colors.
+// Since VS-004 the rejection clears everything (TC-095).
+// Nothing of a pasted "façade" ever gets in: only the empty field is possible.
+const NOTHING_WRITTEN = [written("", "")];
 
 for (const { way, run } of HISTORY_WAYS) {
   test(`TC-076 — "casa", escribir "ç", deshacer y rehacer ${way}: los colores son siempre los del texto del campo (C-011)`, async ({
@@ -799,16 +756,14 @@ for (const { way, run } of HISTORY_WAYS) {
   }) => {
     const app = await openApp(page);
     await type(app, "casa");
-    await expectRejected(app, () => type(app, C_CEDILLA), "typing c with cedilla");
+    await type(app, C_CEDILLA);
+    await expectCleared(app, "typing c with cedilla");
     await recordChanges(page);
 
     for (const action of ["undo", "redo"] as const) {
       await run(app, action);
       await expectColorsOfTheText(app, CASA_WRITTEN, action);
     }
-
-    await expectState(app, "casa", "2/2/0/0");
-    await expectColoredLetters(page, "CVCV", "light");
   });
 
   test(`TC-076 — borde: deshacer y rehacer varias veces seguidas ${way}: tras cada paso, los colores son los del texto (C-011)`, async ({
@@ -817,43 +772,39 @@ for (const { way, run } of HISTORY_WAYS) {
     const app = await openApp(page);
     await type(app, "casa");
     await type(app, C_CEDILLA);
+    await expectCleared(app, "typing c with cedilla");
     await recordChanges(page);
 
     for (const action of ["undo", "undo", "undo", "redo", "redo", "redo", "redo", "redo"] as const) {
       await run(app, action);
       await expectColorsOfTheText(app, CASA_WRITTEN, action);
     }
-    await expectNoNotice(app);
   });
 
-  test(`TC-076 — pegar "façade" y rehacer sin haber deshecho ${way}: queda "faade" pintado igual (C-016)`, async ({
+  test(`TC-076 — pegar "façade" y rehacer sin haber deshecho ${way}: el campo sigue sin nada pintado (C-011, D-006)`, async ({
     page,
   }) => {
     const app = await openApp(page);
     await paste(app, `fa${C_CEDILLA}ade`);
+    await expectCleared(app, "pasting façade");
     await recordChanges(page);
 
     await run(app, "redo");
-    await expectColorsOfTheText(app, [written("faade", "CVVCV")], "redo");
-
-    await expectState(app, "faade", "3/2/0/0");
-    await expectColoredLetters(page, "CVVCV", "light");
+    await expectColorsOfTheText(app, NOTHING_WRITTEN, "redo");
   });
 
-  test(`TC-076 — pegar "façade", deshacer y rehacer ${way}: tras cada paso, los colores son los del texto (C-011, C-016)`, async ({
+  test(`TC-076 — pegar "façade", deshacer y rehacer ${way}: tras cada paso, los colores son los del texto (C-011, D-006)`, async ({
     page,
   }) => {
     const app = await openApp(page);
     await paste(app, `fa${C_CEDILLA}ade`);
+    await expectCleared(app, "pasting façade");
     await recordChanges(page);
 
     for (const action of ["undo", "redo"] as const) {
       await run(app, action);
-      await expectColorsOfTheText(app, FAADE_WRITTEN, action);
+      await expectColorsOfTheText(app, NOTHING_WRITTEN, action);
     }
-
-    await expectState(app, "faade", "3/2/0/0");
-    await expectColoredLetters(page, "CVVCV", "light");
   });
 
   // With nothing rejected, undo really changes the text: here the colors have to move.
@@ -1143,7 +1094,7 @@ test("TC-083 — borde: dos letras compuestas seguidas: la segunda no le quita e
   );
 });
 
-test('TC-083 — borde: una "ç" en composición no cuenta y, al terminar, no entra: queda "casa" con sus colores, sin aviso (C-011, D-005)', async ({
+test('TC-083 — borde: una "ç" en composición no cuenta y, al terminar, se borra todo (C-011, D-006)', async ({
   page,
 }) => {
   const app = await startComposing(page, "casa");
@@ -1157,11 +1108,10 @@ test('TC-083 — borde: una "ç" en composición no cuenta y, al terminar, no en
   await expectStep(
     app,
     { kind: "end", data: C_CEDILLA },
-    { value: "casa", painted: "CVCV", counts: "2/2/0/0" },
+    { value: "", painted: "", counts: "0/0/0/0" },
     "when it ends",
   );
-  await expectState(app, "casa", "2/2/0/0");
-  await expectColoredLetters(page, "CVCV", "light");
+  await expectCleared(app, "the end of the composition of ç");
 });
 
 test("TC-083 — borde: componer el carácter 101 no cambia los conteos y al terminar no entra (A-001, D-007)", async ({

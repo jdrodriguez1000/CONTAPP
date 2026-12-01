@@ -376,7 +376,7 @@ Lo de VS-001 a VS-003 (plan VS-003 §5.1) **sigue igual**: `app-title`, `text-fi
 
 **`src/inputFilter.ts`**
 - `export function hasForeignLetter(text: string): boolean`
-  - `true` si **algún** carácter (grafema de `Intl.Segmenter("es-CO")`, del texto en NFC) trae una letra de otro idioma: la parte del carácter que se juzga como texto (todo el carácter, o lo que va **antes** de un emoji; sin invisibles y en NFC) tiene una letra (`\p{L}`) y no es **exactamente** una letra del español (`SPANISH_LETTER`). Una tecla de número (`NUMBER_KEY`, p. ej. 1️⃣) no tiene letra.
+  - `true` si **algún** carácter (grafema de `Intl.Segmenter("es-CO")`, del texto en NFC) trae una letra de otro idioma: la parte del carácter que se juzga como texto (todo el carácter, o lo que va **antes** de un emoji; sin invisibles y en NFC) tiene una letra (`\p{L}`) y no es **exactamente** una letra del español (`SPANISH_LETTER`). Una tecla de número (`NUMBER_KEY`, p. ej. 1️⃣) no tiene letra. **Manda la tabla de abajo, no esta frase al pie de la letra** (aclarado por el Manager, 2026-12-01, pregunta 1 del tester en el lote 1): `ª` y `º` son `\p{L}` pero **no** avisan (C-015), igual que hoy entran; por eso `hasForeignLetter` reutiliza **la misma condición** del filtro de hoy (§2.3, punto 1; R-8), no una regla nueva escrita desde esta frase.
   - No lanza errores. `""` → `false`.
   - Tabla de TC-085 (cada fila, un carácter, con su código):
 

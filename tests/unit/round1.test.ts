@@ -46,24 +46,36 @@ function expectAccepted(
   expect(countsOf(result.text)).toBe(counts);
 }
 
+// A letter of another language: everything is cleared and a notice is asked for (VS-004,
+// plan §5.2). toStrictEqual: exactly these three properties.
+function expectCleared(result: { text: string; cursor: number }) {
+  expect(result).toStrictEqual({ text: "", cursor: 0, notice: true });
+}
+
 describe("TC-045 — keycap sign U+20E3: only the exact number key passes whole (C-011, C-015)", () => {
   test.each([
     ["c with cedilla", C_CEDILLA],
     ["greek alpha", cp(0x03b1)],
     ["cyrillic zhe", cp(0x0436)],
-    ["arabic-indic three", ARABIC_THREE],
     ["two-piece a grave", "a" + GRAVE],
-    // D-018: a letter with a mark left over does not get in.
+    // A Spanish letter with a mark of another language (user, 2026-11-30).
     ["the Spanish letter a", "a"],
-  ])("TC-045 — %s + U+20E3 does not get in, with or without U+FE0F", (_name, base) => {
+  ])("TC-045 — %s + U+20E3 clears everything, with or without U+FE0F", (_name, base) => {
     for (const clip of [base + KEYCAP, base + VS16 + KEYCAP]) {
+      expectCleared(pasteInto("", clip));
+      expectCleared(pasteInto("casa", clip));
+    }
+  });
+
+  test("TC-045 — an arabic-indic three + U+20E3 does not get in, silently, with or without U+FE0F", () => {
+    for (const clip of [ARABIC_THREE + KEYCAP, ARABIC_THREE + VS16 + KEYCAP]) {
       expectAccepted(pasteInto("", clip), "", "0/0/0/0");
       expectAccepted(pasteInto("casa", clip), "casa", "2/2/0/0");
     }
   });
 
-  test("TC-045 — in a mixed paste only the foreign letter with U+20E3 is dropped (C-016)", () => {
-    expectAccepted(pasteInto("", "a" + C_CEDILLA + KEYCAP + "b"), "ab", "1/1/0/0");
+  test("TC-045 — a mixed paste with a foreign letter with U+20E3 clears everything (C-011)", () => {
+    expectCleared(pasteInto("", "a" + C_CEDILLA + KEYCAP + "b"));
   });
 
   test('TC-045 — with "c" written, pasting U+0327 + U+20E3 leaves "c"', () => {
@@ -122,19 +134,22 @@ describe("TC-045 — keycap sign U+20E3: only the exact number key passes whole 
 });
 
 describe("TC-045 — a prepend character before an emoji does not ride in with it", () => {
-  for (const [prefixName, prefix] of [
-    ["U+0D4E", DOT_REPH],
-    ["U+0600", ARABIC_NUMBER_SIGN],
-  ]) {
-    test.each([
-      ["a face", SMILE],
-      ["a family", FAMILY],
-      ["a flag", FLAG],
-    ])(`TC-045 — ${prefixName} before %s: only the emoji gets in`, (_name, emoji) => {
-      expectAccepted(pasteInto("", prefix + emoji), emoji, "0/0/0/1");
-      expectAccepted(pasteInto("casa", prefix + emoji), "casa" + emoji, "2/2/0/1");
-    });
-  }
+  const EMOJIS = [
+    ["a face", SMILE],
+    ["a family", FAMILY],
+    ["a flag", FLAG],
+  ];
+
+  // U+0D4E is a letter of another alphabet (VS-004); U+0600 is not a letter.
+  test.each(EMOJIS)("TC-045 — U+0D4E before %s clears everything", (_name, emoji) => {
+    expectCleared(pasteInto("", DOT_REPH + emoji));
+    expectCleared(pasteInto("casa", DOT_REPH + emoji));
+  });
+
+  test.each(EMOJIS)("TC-045 — U+0600 before %s: only the emoji gets in", (_name, emoji) => {
+    expectAccepted(pasteInto("", ARABIC_NUMBER_SIGN + emoji), emoji, "0/0/0/1");
+    expectAccepted(pasteInto("casa", ARABIC_NUMBER_SIGN + emoji), "casa" + emoji, "2/2/0/1");
+  });
 
   test("TC-045 — control: a face, a family and a flag still get in whole", () => {
     for (const emoji of [SMILE, FAMILY, FLAG]) {
@@ -143,43 +158,40 @@ describe("TC-045 — a prepend character before an emoji does not ride in with i
   });
 });
 
-describe("TC-046 — the long s, U+017F, is not a Spanish letter (C-011, C-016)", () => {
-  test('TC-046 — typing it into "casa" is rejected', () => {
-    expectAccepted(pasteInto("casa", LONG_S), "casa", "2/2/0/0");
+describe("TC-046 — the long s, U+017F, is not a Spanish letter (C-011, D-006)", () => {
+  test('TC-046 — typing it into "casa" clears everything', () => {
+    expectCleared(pasteInto("casa", LONG_S));
   });
 
-  test('TC-046 — pasting "casa" written with a long s keeps "caa"', () => {
-    expectAccepted(pasteInto("", "ca" + LONG_S + "a"), "caa", "2/1/0/0");
+  test('TC-046 — pasting "casa" written with a long s clears everything', () => {
+    expectCleared(pasteInto("", "ca" + LONG_S + "a"));
   });
 
   test.each([
     ["long s with a dot above", LONG_S + cp(0x0307)],
     ["capital I with a dot", cp(0x0130)],
     ["dotless i", cp(0x0131)],
-  ])("TC-046 — control, edge: %s does not get in either", (_name, letter) => {
-    expectAccepted(pasteInto("casa", letter), "casa", "2/2/0/0");
+  ])("TC-046 — edge: %s clears everything too", (_name, letter) => {
+    expectCleared(pasteInto("casa", letter));
   });
 });
 
-describe("TC-047 — pasting over a selection something that starts like it (C-016)", () => {
-  test.each([
-    ['"as" in "casa" ← a + c cedilla', "casa", 1, 3, "a" + C_CEDILLA, "caa", 2, "2/1/0/0"],
-    ['all of "casa" ← ca + c cedilla', "casa", 0, 4, "ca" + C_CEDILLA, "ca", 2, "1/1/0/0"],
-    ['all of "banana" ← ban + foreign digit', "banana", 0, 6, "ban" + ARABIC_THREE, "ban", 3, "1/2/0/0"],
-    [
-      "100 letters ← 10 of them + c cedilla",
-      "a".repeat(100),
-      0,
-      100,
-      "a".repeat(10) + C_CEDILLA,
-      "a".repeat(10),
-      10,
-      "10/0/0/0",
-    ],
-  ])("TC-047 — %s", (_name, written, from, to, clip, text, cursor, counts) => {
-    // Called as the screen does (plan §5.2): previousText comes without the selected part.
-    const unselected = written.slice(0, from) + written.slice(to);
-    expectAccepted(pasteInto(unselected, clip, from), text, counts, cursor);
+describe("TC-047 — pasting over a selection something that starts like it (C-011, C-015)", () => {
+  // Called as the screen does (plan §5.2): previousText comes without the selected part.
+  function pasteOver(written: string, from: number, to: number, clip: string) {
+    return pasteInto(written.slice(0, from) + written.slice(to), clip, from);
+  }
+
+  test.each<[string, string, number, number, string]>([
+    ['"as" in "casa" ← a + c cedilla', "casa", 1, 3, "a" + C_CEDILLA],
+    ['all of "casa" ← ca + c cedilla', "casa", 0, 4, "ca" + C_CEDILLA],
+    ["100 letters ← 10 of them + c cedilla", "a".repeat(100), 0, 100, "a".repeat(10) + C_CEDILLA],
+  ])("TC-047 — %s: everything is cleared", (_name, written, from, to, clip) => {
+    expectCleared(pasteOver(written, from, to, clip));
+  });
+
+  test('TC-047 — all of "banana" ← ban + foreign digit: "ban", silently', () => {
+    expectAccepted(pasteOver("banana", 0, 6, "ban" + ARABIC_THREE), "ban", "1/2/0/0", 3);
   });
 });
 
@@ -255,8 +267,8 @@ describe("TC-049 — marks on something that is not a letter do not get in (CA-1
   test.each([
     ["two acute accents", "a" + ACUTE + ACUTE],
     ["a Spanish accent and a grave", "a" + ACUTE + GRAVE],
-  ])("TC-049 — control, edge: a letter with %s is not a Spanish letter, nothing gets in (C-014)", (_n, clip) => {
-    expectAccepted(pasteInto("casa", clip), "casa", "2/2/0/0");
+  ])("TC-049 — edge: a letter with %s is not a Spanish letter, everything is cleared (C-014)", (_n, clip) => {
+    expectCleared(pasteInto("casa", clip));
   });
 
   test('TC-049 — control: "a" + U+0301 still gets in as the one-piece letter', () => {

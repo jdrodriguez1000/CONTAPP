@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
+  expectCleared,
   expectRejected,
   expectState,
   openApp,
@@ -129,14 +130,27 @@ test("TC-022 — control: pegar exactamente 100 entra completo (A-001)", async (
   await expectState(app, `${a(99)}b`, "99/1/0/0", 100);
 });
 
-test("TC-022 — borde: lo que el filtro rechaza no ocupa lugar en los 100 (A-001, C-016)", async ({
+test("TC-022 — borde: lo que se rechaza en silencio no ocupa lugar en los 100 (A-001, C-015)", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  // Arabic-indic digits and zero width spaces: they do not get in, with no notice.
+  const arabic = "\u{0663}".repeat(10);
+  const invisible = "\u{200B}".repeat(10);
+
+  await paste(app, `${arabic}${a(99)}${invisible}bc`);
+
+  await expectState(app, `${a(99)}b`, "99/1/0/0", 100);
+});
+
+test("TC-097 — borde: una letra de otro idioma borra todo aunque no quepa en los 100 (A-001, C-011, D-006)", async ({
   page,
 }) => {
   const app = await openApp(page);
 
   await paste(app, `${"ç".repeat(10)}${a(99)}${"ß".repeat(10)}bc`);
 
-  await expectState(app, `${a(99)}b`, "99/1/0/0", 100);
+  await expectCleared(app, "pasting foreign letters next to 99 letters");
 });
 
 test('TC-023 — con 99 "a", pegar la familia entra porque ocupa 1; luego "b" no entra (A-001, C-007)', async ({
