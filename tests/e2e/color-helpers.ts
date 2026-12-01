@@ -79,6 +79,22 @@ export async function expectPainted(page: Page, painted: string, what = "painted
 
 export type Scheme = "light" | "dark";
 
+// WCAG 2.x contrast of two opaque "rgb(r, g, b)" colors.
+function luminance(color: string) {
+  const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+  if (!match) throw new Error(`not an opaque rgb color: ${color}`);
+  const [r, g, b] = match.slice(1).map((channel) => {
+    const value = Number(channel) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrast(first: string, second: string) {
+  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 // --color-text, --color-input-bg and transparent, as the browser returns them (plan §5.1).
 export const TEXT_COLOR: Record<Scheme, string> = {
   light: "rgb(17, 34, 17)",

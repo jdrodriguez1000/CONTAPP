@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   compose,
+  contrast,
   countsOf,
   expectColoredLetters,
   expectColorsAligned,
@@ -424,22 +425,6 @@ test('TC-071 — "٣" no entra, ni en el campo vacío ni con "a1": texto, conteo
   await expectColoredLetters(page, "VN", "light");
   expect(await readCounts(page)).toBe("1/0/1/0");
 });
-
-// WCAG 2.x contrast of two opaque "rgb(r, g, b)" colors.
-function luminance(color: string) {
-  const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
-  if (!match) throw new Error(`not an opaque rgb color: ${color}`);
-  const [r, g, b] = match.slice(1).map((channel) => {
-    const value = Number(channel) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(first: string, second: string) {
-  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
-  return (light + 0.05) / (dark + 0.05);
-}
 
 for (const { scheme, mode } of SCHEMES) {
   test(`TC-079 — ${mode}: cada color, medido en las letras pintadas, tiene 4,5:1 o más sobre el fondo del campo`, async ({

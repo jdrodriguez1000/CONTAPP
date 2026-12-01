@@ -15,6 +15,9 @@ import {
 const GROUP_KEYS = ["vowel", "consonant", "digit", "other"];
 const NOTICES =
   '[role="alert"], [role="status"], [role="dialog"], [role="alertdialog"], [aria-live], dialog';
+// The notice for the child, letter by letter (plan VS-004 §5.1).
+export const NOTICE_TEXT =
+  "\u{00A1}Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez \u{1F60A}";
 
 export type App = { page: Page; field: Locator; dialogs: string[] };
 
@@ -141,15 +144,59 @@ export async function readVisibleText(page: Page) {
   return text.replace(/\s+/g, " ").trim();
 }
 
-// The only visible text is title, label, names and numbers: no notice of any kind.
-export async function expectNoNotice({ page, dialogs }: App) {
-  const visibleText = await readVisibleText(page);
-  expect(visibleText.replace(/\d+/g, "#"), "visible text (no notice)").toBe(
-    "Contapp Escribe una palabra o frase Vocales # Consonantes # Números # Otros #",
+// The text of the notice region as it is now; null when there is no region.
+export async function readNotice(page: Page) {
+  return page.evaluate(
+    () => document.querySelector('[data-testid="notice"]')?.textContent ?? null,
   );
-  await expect(page.locator(NOTICES)).toHaveCount(0);
+}
+
+// One single live region in the whole page, the notice, with this text; the visible text of
+// the screen with it between the label and the cards; one control and no dialog.
+// One single read, with no retries (plan VS-004 §5.1).
+async function expectScreenNotice({ page, dialogs }: App, text: string, what: string) {
+  const regions = await page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)].map((el) => ({
+        testId: el.getAttribute("data-testid"),
+        text: el.textContent,
+      })),
+    NOTICES,
+  );
+  expect(regions, `live regions of the page: ${what}`).toEqual([{ testId: "notice", text }]);
+  const visibleText = await readVisibleText(page);
+  expect(visibleText.replace(/\d+/g, "#"), `visible text: ${what}`).toBe(
+    [
+      "Contapp Escribe una palabra o frase",
+      text,
+      "Vocales # Consonantes # Números # Otros #",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
   await expect(page.locator("input, textarea, select, button")).toHaveCount(1);
   expect(dialogs, "browser dialogs").toEqual([]);
+}
+
+// The notice region is there and empty, and the only visible text is title, label, names
+// and numbers: no notice of any kind.
+export async function expectNoNotice(app: App) {
+  await expectScreenNotice(app, "", "no notice");
+}
+
+// The notice for the child is on screen, once, with its exact text.
+export async function expectNoticeShown(app: App, what = "the notice is on screen") {
+  await expectScreenNotice(app, NOTICE_TEXT, what);
+}
+
+// The app with a clock that only moves when the test says so: `page.clock.runFor(ms)`
+// (plan VS-004 §2.3). Paused 1 s after the time of the page once it is open, so a slow
+// load never asks to pause in the past. With it paused, requestAnimationFrame does not run.
+export async function openAppPaused(page: Page): Promise<App> {
+  await page.clock.install({ time: new Date("2026-01-01T08:00:00") });
+  const app = await openApp(page);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  return app;
 }
 
 // Value, counts and no notice after something entered (fully or in part).
@@ -163,9 +210,9 @@ export async function expectState(app: App, value: string, counts: string, curso
 }
 
 // A letter of another language arrived (F-006 CA-35, CA-36; plan VS-004 §5.3): the whole
-// text is gone, nothing is painted and the field is ready to be written again. One single
-// read, with no retries: it all changes in the same event (plan §5.1).
-// Step P-4 adds the notice for the child to this same function (L-042).
+// text is gone, nothing is painted, the field is ready to be written again and the notice
+// for the child is on screen. One single read of each, with no retries: it all changes in
+// the same event (plan §5.1).
 export async function expectCleared(app: App, what: string) {
   const left = await app.page.evaluate(() => {
     const field = document.querySelector<HTMLTextAreaElement>('[data-testid="text-field"]')!;
@@ -187,6 +234,7 @@ export async function expectCleared(app: App, what: string) {
     painted: "",
     counts: "0/0/0/0",
   });
+  await expectNoticeShown(app, `the notice after ${what}`);
 }
 
 // Text, cursor, counts and colors of what is written, saying nothing about a notice: after

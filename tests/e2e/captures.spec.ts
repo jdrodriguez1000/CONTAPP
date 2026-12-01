@@ -11,12 +11,23 @@ import {
   readPainted,
   scrollField,
 } from "./color-helpers";
-import { readCounts, select, selectionOf } from "./field-helpers";
+import {
+  expectCleared,
+  expectNoNotice,
+  expectNoticeShown,
+  openAppPaused,
+  readCounts,
+  select,
+  selectionOf,
+  type,
+  type App,
+} from "./field-helpers";
 
 // Screenshots for the designer's visual review: the states of F-004
 // (_project/design/F-004/mockup.html, plan VS-003 §4): 1 to 6 and 8. State 7 (the silent
-// rejection of a foreign letter) no longer exists since VS-004; the states of F-006 come
-// with the notice (plan VS-004 §4, lot 2).
+// rejection of a foreign letter) no longer exists since VS-004.
+// And the states 1 to 6 of F-006 (_project/design/F-006/mockup-a.html, plan VS-004 §4),
+// whose files start with "f006-": they are taken with the clock paused.
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -90,6 +101,100 @@ async function expectEightLines(page: Page) {
   expect(height, "height of the field at its limit").toBeLessThanOrEqual(179);
   expect(hidden, "pixels hidden inside the field").toBeGreaterThan(0);
   await expectSameScroll({ page, field, dialogs: [] }, "scroll of the layer in the screenshot");
+}
+
+// F-006. "casa" and then a letter of another language: everything cleared, with the notice.
+const C_CEDILLA = "\u{00E7}";
+
+async function clearCasa(app: App) {
+  await type(app, "casa");
+  await type(app, C_CEDILLA);
+  await expectCleared(app, "typing c with cedilla");
+}
+
+// States 1 and 3 to 6 of F-006 §5.7 (state 2, with the keyboard open, goes apart). Each one
+// proves what is on screen before the screenshot.
+const NOTICE_STATES: Array<{ slug: string; reach: (app: App) => Promise<void> }> = [
+  {
+    slug: "1-sin-aviso",
+    reach: async (app) => {
+      await type(app, "casa");
+      await expectScreen(app.page, "casa", "2/2/0/0");
+      await expect(app.field).toBeFocused();
+      await expectNoNotice(app);
+    },
+  },
+  {
+    // Keyboard closed: the field without focus.
+    slug: "3-aviso-teclado-cerrado",
+    reach: async (app) => {
+      await clearCasa(app);
+      await app.field.blur();
+      await expect(app.field).not.toBeFocused();
+      await expectScreen(app.page, "", "0/0/0/0");
+      await expectNoticeShown(app);
+    },
+  },
+  {
+    slug: "4-aviso-y-sol",
+    reach: async (app) => {
+      await clearCasa(app);
+      await type(app, "sol");
+      await expectScreen(app.page, "sol", "1/2/0/0");
+      await expect(app.field).toBeFocused();
+      await expectNoticeShown(app);
+    },
+  },
+  {
+    slug: "5-otra-letra-con-el-aviso",
+    reach: async (app) => {
+      await clearCasa(app);
+      await app.page.clock.runFor(3000);
+      await type(app, "sol");
+      await expectScreen(app.page, "sol", "1/2/0/0");
+      await type(app, C_CEDILLA);
+      await expectCleared(app, "the second letter");
+    },
+  },
+  {
+    slug: "6-despues-de-que-se-va",
+    reach: async (app) => {
+      await clearCasa(app);
+      await app.page.clock.runFor(5500);
+      await expectScreen(app.page, "", "0/0/0/0");
+      await expect(app.field).toBeFocused();
+      await expectNoNotice(app);
+    },
+  },
+];
+
+for (const { scheme, name } of SCHEMES) {
+  for (const size of [IPHONE, NARROW]) {
+    for (const { slug, reach } of NOTICE_STATES) {
+      const fileName = `f006-estado-${slug}-${size.width}x${size.height}-${name}.png`;
+
+      test(`TC-086 — captura ${fileName}`, async ({ page }, testInfo) => {
+        await page.setViewportSize(size);
+        await page.emulateMedia({ colorScheme: scheme });
+        const app = await openAppPaused(page);
+        await reach(app);
+        await capture(page, testInfo, fileName);
+      });
+    }
+  }
+
+  const { width, height } = ABOVE_KEYBOARD;
+  const fileName = `f006-estado-2-aviso-teclado-abierto-${width}x${height}-${name}.png`;
+
+  test(`TC-086 — captura ${fileName}`, async ({ page }, testInfo) => {
+    await page.setViewportSize(ABOVE_KEYBOARD);
+    await page.emulateMedia({ colorScheme: scheme });
+    const app = await openAppPaused(page);
+    await clearCasa(app);
+    await expect(app.field).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY), "scroll").toBe(0);
+    await capture(page, testInfo, fileName);
+  });
 }
 
 // The states where the field is being used: typed key by key, with focus.

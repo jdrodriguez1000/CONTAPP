@@ -111,3 +111,132 @@ Ninguno. Los 9 tiempos agotados de la ronda 2 se confirmaron como carga del equi
 - **TC-097:** revisar la letra después de recortar a 100 cae en los 4 casos de largo.
 
 STATUS: DONE
+
+# Lote 2 - trabajo A
+**Slice:** VS-004 · **Pasos:** P-4, P-5 · **Fecha:** 2026-12-01
+
+## Resumen
+Escribí las pruebas del mensaje y de sus 5 segundos: **21 pruebas nuevas** en `notice.spec.ts` y **22 capturas** de los estados 1 a 6 de F-006. Contra la app de hoy, la E2E da **235 fallan, 155 pasan y 27 saltadas** (417). Los 235 fallan porque **no existe la región del aviso**. Con una referencia temporal escrita desde el plan se ven en verde, y fallan cuando se daña. No leí `src/`, no hice commits y no hay archivos `*-later`. No escribí nada de P-6 en adelante.
+
+**Esperado (plan P-4):** antes del código, `expectNoNotice` falla en **todas** las pruebas que la usan por "no hay región" (`live regions of the page: no notice`, recibe `[]`). Por eso hay rojos en pruebas de otras slices.
+
+**Archivos** (todos en `tests/e2e/`)
+- `field-helpers.ts`:
+  - `expectNoNotice` exige una sola región de anuncio, `notice`, con texto `""`. La región se revisa **primero**, para que el rojo diga la razón.
+  - `expectCleared` suma `expectNoticeShown`.
+  - Nuevas: `expectNoticeShown`, `readNotice`, `openAppPaused` y la constante `NOTICE_TEXT` (con `\u{00A1}` y `\u{1F60A}`).
+- `screen.spec.ts` (TC-001) y `typing.spec.ts` (TC-027): usan `expectNoNotice`. TC-001 conserva su lectura de textos con los `0` exactos. TC-027 conserva `listbox` y `datalist` en 0, y ya no copia el texto visible.
+- `color-helpers.ts` exporta `contrast` (con `luminance` privada y corte `0.04045`). `group-look.spec.ts` y `colored-text.spec.ts` borran su copia y la importan. `KEYBOARD_LIMIT` no se movió.
+- `notice.spec.ts`: TC-086 completo, TC-093 (a-e), TC-091 y TC-092.
+- `captures.spec.ts`: estados 1 y 3 a 6 a 390 × 844 y 320 × 568, y estado 2 a 390 × 427 con foco, en claro y en oscuro, con el reloj pausado. Los archivos empiezan por `f006-`, para no chocar con los de VS-003.
+
+## Cobertura
+| Caso | Prueba (`notice.spec.ts`) | Tipo | Restricción | Resultado y razón del rojo |
+|---|---|---|---|---|
+| TC-086 estilos y contraste | 6: claro y oscuro a 390 y 320, y los límites 359 y 360 | E2E | C-011, C-012, C-013, C-017 | 6 rojos: `the notice after typing…`, recibe `[]` |
+| TC-086 texto letra por letra | 1 | E2E | C-013 | Rojo, igual |
+| TC-086 mismo evento | 1: `input` y composición | E2E | CA-45 | Rojo: `after typing`, recibe `input: (no region)` |
+| TC-093 (a), (b), (c) | 3 | E2E | CA-41, CA-42 | 3 rojos: `the notice after…`, `[]` |
+| TC-093 (d) | 1: al abrir | E2E | CA-42 | Rojo: `no notice`, `[]` |
+| TC-093 (e) | 2: escribir y pegar | E2E | CA-40, CA-42 | 2 rojos: `the notice after the first letter`, `[]` |
+| TC-091 | 3: 4,5 y 5,5 s · 4999 y 5000 ms · reaparece | E2E, reloj | A-002 | 3 rojos: `[]`, ya en la primera letra |
+| TC-092 | 4: otra letra a los 3 s · `sol` · borrar y ٣ · deshacer y rehacer | E2E, reloj | C-011, C-015, C-017, A-002 | 4 rojos, igual. El tiempo se vio en la referencia dañada |
+| Capturas | 22 | Capturas | — | 22 rojos: 4 del estado 1 por `no notice` y 18 por `the notice after…` |
+
+En el plan, TC-093 (c) y (d) son de **control**. Con la ayuda nueva fallan en este rojo porque falta la región, y pasan cuando existe vacía.
+
+## Resultados de la ejecución
+- **E2E `iphone` sin referencia (ronda 2):** 235 fallan, 155 pasan, 27 saltadas (`fixme` de DT-023), en 5,3 min y **sin tiempos agotados**.
+  - Razones: 139 `no notice` + 95 `the notice after…` + 1 `input: (no region)` = 235.
+  - Por archivo: `colored-text` 70, `notice` 71 de 72, `round1` 34, `foreign-letters` 32, `max-length` 21, `group-look` 4, `didactic-screen` 1, `screen` 1, `typing` 1.
+  - La única de `notice.spec.ts` que pasa es TC-088 "la app solo escribe `""`". Es del lote 1, su código ya existe y no mira el aviso.
+  - TC-052 y TC-079, que usan el `contrast` movido, están en verde.
+- **Capturas sin referencia:** 22 rojas (las nuevas) y 52 verdes. No guardé evidencia: es trabajo A y está en rojo.
+- **Unitarias:** 628 de 628. **`npm run check`:** verde.
+- Pruebas del coder: no cambian en este trabajo. Regresión: la CI (la verifica el Manager).
+
+### Prueba de las pruebas (L-045, L-066)
+Inyecté en `openApp`, de forma temporal, la región, el CSS del plan §5.1 (sin `min-height`) y un script que muestra y quita el mensaje. **Ya está retirado**: buscar `TEMP`, `injectReference`, `DAMAGE` y `restartOnHistory` en `tests/` no encuentra nada.
+
+| Corrida | Resultado |
+|---|---|
+| Referencia, `notice` + `screen` + `typing` | **88 de 88** |
+| Referencia, E2E completa (416, antes de la prueba de deshacer) | 384 pasan, 27 saltadas, **5 por tiempo agotado** con 4 procesos: TC-063 oscuro, 2 de TC-017 y 2 de TC-087. Con `--workers=1`: TC-017 y TC-087, **7 de 7**; TC-063, **2 de 2** (L-076) |
+| Referencia, capturas | **74 de 74**. Abrí 2 imágenes y muestran su estado. No son de la app y no las guardé |
+| Prueba de deshacer, con una referencia mínima dentro de la prueba | Verde; roja al reiniciar el tiempo con el atajo de deshacer |
+
+| Daño | Prueba que cae y por qué |
+|---|---|
+| Texto con punto final | TC-086 letra por letra: texto de la región |
+| Región con `display: none` estando vacía | TC-093 (d): `hidden: true` |
+| Recuadro dibujado estando vacía | TC-093 (d): alto 16 y relleno 8/12 px |
+| Borde rojo y `transition` de 1 s | TC-086 estilos: `borderColor`, `transitionDuration` |
+| Letra de 18 px también a 360 | TC-086 a 360 px: `fontSize`, `lineHeight` (359 sigue en verde) |
+| El mensaje nunca se va | Las 6 pruebas de TC-091 y TC-092 que había entonces |
+| No cancela el temporizador anterior | TC-092: vacío a los 4,5 s de la segunda letra |
+| Dura 5400 ms | TC-091 borde: sigue a los 5000 |
+| Solo se va la primera vez | TC-091 reaparece |
+| Escribir reinicia el tiempo | TC-092 `sol` y TC-092 borrar |
+| Deshacer reinicia el tiempo | TC-092 deshacer |
+| Parpadea (vacía y llena después) | TC-093 (e): momento con `""` |
+| Reutiliza el nodo de texto | TC-093 (e): 0 cambios de hijos |
+| Crea una segunda región | TC-093 (e): 2 regiones |
+| El mensaje aparece en otro turno | TC-086 mismo evento: `input: ""` |
+| `blur()` y `focus()` al mostrar | TC-093 (a): llamadas registradas |
+| `focus()` al quitar | TC-091: llamadas registradas |
+
+## Fallos
+Ninguno clasificable: es trabajo A.
+
+## Preguntas para el usuario o el Manager
+Ninguna bloquea.
+
+1. **La posición del mensaje no se mide en este lote.** TC-086 exige `position: absolute` y `z-index: 1`. Las medidas (12 px bajo el campo, ancho de la cuadrícula, misma caja de las fichas **con** el mensaje a la vista) están en el plan P-6, "Tamaño y lugar", y quedan para el lote 3. Hasta entonces, un `top` equivocado solo lo ve la revisión visual con las capturas. TC-091 sí comprueba que, **después** de irse, campo, cuadrícula y fichas quedan en su lugar. **Recomiendo** dejarlo así.
+2. **`openAppPaused`:** el plan §5.3 dice `pauseAt(time + 1 s)`. La pausa queda 1 s después de la hora **que tiene la página ya abierta**. Si la carga tardara más de 1 s, la hora fija quedaría en el pasado. Es una precaución: no vi ese fallo. No cambia lo que se mide.
+3. **Agregados que no están en la lista del plan**, todos con origen en el contrato:
+   - 359 y 360 px (§5.1, "18 px a menos de 360 px").
+   - 4999 y 5000 ms (§5.2, "5 000 ms"; A-002, nunca más de 5). Se suma a la medida de 4,5 y 5,5 s.
+   - Mensaje en el mismo evento (§5.1, "Comportamientos con tiempo").
+   - Sin llamadas a `focus()` ni `blur()` (§5.1, "Foco").
+   - Reaparece después de irse.
+   - Borrar, ٣ y deshacer no cambian el tiempo (§5.1). El de deshacer solo mide el tiempo; el texto que deja es de TC-095 (P-7).
+4. **Sin prueba automática:** "si el teclado estaba cerrado, sigue cerrado" y "tocar el mensaje no hace nada" (F-006 §5.6). Playwright no tiene el teclado del iPhone y el plan no define cómo medir el toque. **Recomiendo** revisarlos a mano en el iPhone.
+5. **`expectReadOnce` (plan §7, "a vigilar"):** no la cambié. Con la región vacía, sus pruebas pasan en la corrida con referencia.
+6. **TC-087 es larga:** repite 13 letras y con `--workers=1` tarda entre 9 y 17 s, con un tope de 30. En la corrida con referencia y 4 procesos se pasó. Cada borrado ahora revisa también el mensaje. No la cambié. Si la CI la marca por tiempo, la parto en un trabajo B sin quitar aserciones.
+7. **Antes del commit en rojo (Manager):** correr `npx knip` (L-058) y revisar el puerto 4173 (L-067); mi guarda no permite ninguno de los dos. Revisé a mano que `NOTICE_TEXT`, `readNotice`, `openAppPaused`, `expectNoticeShown` y `contrast` se usan fuera de su archivo.
+
+## Fallo sin explicar
+Ninguno. Los 5 tiempos agotados de la corrida con referencia pasaron con `--workers=1`.
+
+## Lecciones propuestas
+- **Una frase del contrato con varios verbos necesita un caso por verbo.** "Escribir, borrar o deshacer no cambian ese tiempo": tenía escribir y borrar, y faltaba deshacer. Ningún `TC` del plan lo pedía; lo encontró el punto 11 de la autorrevisión.
+- **El reloj de Playwright permite probar el límite exacto de un temporizador** (4999 y 1 ms más) sin esperas. Una medida de ±0,5 s deja pasar un aviso de 5,4 s, que rompe "nunca más de 5".
+
+## Autorrevisión
+**Trabajo A — Rondas:** 2 · **Ronda 1:** 1 ❌ (punto 11: faltaba "deshacer no cambia el tiempo"; agregué esa prueba y la vi en verde y en rojo) · **Ronda 2:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TC con su prueba y restricciones duras | ✅ | TC-086, TC-091, TC-092 y TC-093 con su ID. C-011, C-012, C-013, C-015, C-017 y A-002: ver Cobertura |
+| 2 | Solo pruebas del lote | ✅ | Buscar `TC-094`, `TC-098`, `PageTransitionEvent` y `size-card-min-height` en `tests/e2e/` no encuentra pruebas nuevas. Los TC-097 son del lote 1. `KEYBOARD_LIMIT` sigue en `didactic-screen`. Sin `*-later` |
+| 3 | Aserciones apoyadas en el contrato | ✅ | Plan §5.1 (tabla y tiempos), §5.2, §5.3 y §3 P-4 y P-5; F-006 §5.6 y §5.7. Los agregados y su origen: pregunta 3 |
+| 4 | Textos y escapes | ✅ | `NOTICE_TEXT` copiado del §5.1, con escapes. En los 3 archivos con código nuevo, la búsqueda de especiales y `\uXXXX` solo encuentra un título. La prueba letra por letra revisa 63 caracteres, `.length` 64, 12 espacios U+0020 y los extremos |
+| 5 | Rechazos: texto en pantalla y conteo | ✅ | `expectCleared` exige el texto exacto y `0/0/0/0`. Los silencios (`expectState`, `expectRejected`) exigen la región vacía y el mismo conteo. Con el mensaje a la vista, ٣ se revisa con `expectEntered` y `expectNoticeShown` |
+| 6 | Valores límite | ✅ | 359 y 360 px; 4999 y 5000 ms; 4,5 y 5,5 s; segunda letra a los 3 s. Sin resultado definido: pregunta 4 |
+| 7 | Rojo por la razón correcta | ✅ | Salida completa: 235 líneas `Error:`, todas por falta de región; 0 tiempos agotados y 0 errores de importación |
+| 8 | Nada pasa antes del código sin justificación | ✅ | Las 21 nuevas y las 22 capturas nuevas están en rojo. En `notice.spec` solo pasa TC-088 "solo escribe `""`" (lote 1). Los demás verdes no usan las ayudas del aviso |
+| 9 | Prueba de las pruebas | ✅ | Las dos tablas de arriba: en verde con la referencia y en rojo con 17 daños |
+| 10 | Medidas y transiciones | ✅ | La única medida geométrica (TC-091) compara cajas de la misma página y con la misma letra, ±0,5 px del plan. No fija cuántas líneas ocupa el mensaje. "Sin transición ni animación": TC-086 estilos |
+| 11 | Cada variante con su corrida | ✅ | Modos y anchos, otra letra escrita y pegada, y `sol`, borrar con ٣ y deshacer tienen prueba propia. La composición va dentro de la prueba del mismo evento, con su lectura |
+| 12 | Capturas de los estados del diseño | ✅ | F-006 §5.7: estados 1 a 6, 22 capturas; cada una comprueba su estado antes de la foto |
+| 13 | `npm run check` | ✅ | Verde después de retirar la referencia |
+| 14 | Prueba del coder | ✅ | **Sí** en todas, siguiendo el plan §5.1 y §5.2: una referencia salida solo de ahí las puso en verde. La referencia actúa por fuera de `main.ts`, así que no prueba en qué orden llama el código real |
+| 15 | Prueba del saboteador | ✅ | Una línea por caso, abajo |
+
+**Saboteador**
+- **TC-086:** otro texto o un punto de más cae en la comparación exacta; un color suelto o una animación, en los estilos; mostrarlo después (`setTimeout`, `requestAnimationFrame`), en "mismo evento" (demostrado).
+- **TC-091:** no quitarlo, durar 5400 ms o quitarlo solo la primera vez cae en sus tres pruebas (demostrado). Un mensaje que empuja las fichas y las deja corridas cae en las cajas.
+- **TC-092:** no cancelar el temporizador anterior o reiniciarlo al escribir, borrar o deshacer (demostrado).
+- **TC-093:** (a) llamar `focus()` o `blur()` (demostrado); (b) una segunda región o el texto repetido en otro elemento cae en el árbol; (c) un `tabindex` o un botón cae en las propiedades o en el conteo de controles; (d) esconder o dibujar la región vacía (demostrado); (e) parpadear, reutilizar el nodo o duplicar la región (demostrado).
+
+STATUS: DONE

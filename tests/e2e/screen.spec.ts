@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { expectNoNotice } from "./field-helpers";
 
 // P-3 (plan VS-001 §3 and §5.1; F-001 §5): the screen, before it counts.
 // This file keeps running in later batches, so nothing here expects a count of 0
@@ -73,10 +74,7 @@ test("TC-001 — al abrir: campo vacío, los 4 grupos en 0 y sin pantalla de cue
   expect(visibleText.replace(/\s+/g, " ").trim()).toBe(
     `Contapp ${LABEL} Vocales 0 Consonantes 0 Números 0 Otros 0`,
   );
-  await expect(
-    page.locator('[role="alert"], [role="status"], [role="dialog"], [aria-live], dialog'),
-  ).toHaveCount(0);
-  expect(dialogs).toEqual([]);
+  await expectNoNotice({ page, field, dialogs });
 });
 
 test("TC-026 — los grupos se llaman exactamente Vocales, Consonantes, Números y Otros, en ese orden (C-013)", async ({

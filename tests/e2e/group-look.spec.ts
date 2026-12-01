@@ -10,6 +10,7 @@ import {
   paste,
   type,
 } from "./field-helpers";
+import { contrast } from "./color-helpers";
 import {
   card,
   cardLooks,
@@ -62,22 +63,6 @@ async function open(page: Page, scheme: Scheme) {
   await page.emulateMedia({ colorScheme: scheme });
   await page.goto("/");
   await expect(page.getByTestId("count-grid")).toBeVisible();
-}
-
-// WCAG 2.x contrast of two opaque "rgb(r, g, b)" colors.
-function luminance(color: string) {
-  const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
-  if (!match) throw new Error(`not an opaque rgb color: ${color}`);
-  const [r, g, b] = match.slice(1).map((channel) => {
-    const value = Number(channel) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(first: string, second: string) {
-  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
-  return (light + 0.05) / (dark + 0.05);
 }
 
 for (const { scheme, mode, colors, cardBackground, nameColor, fieldBackground } of MODES) {
