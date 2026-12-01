@@ -55,8 +55,42 @@ Hablas con el usuario en el idioma de `AGENTS.md`. Si el usuario aprende mientra
 - **IDs** (`VS`, `F`, `TC`, `CA`) nunca se reutilizan: busca el último usado antes de crear uno.
 - Usa los **nombres en código del glosario**; si un concepto no está, propónlo en tu reporte, no lo inventes.
 - **No inventes reglas.** Si una regla falta, es ambigua o choca con una decisión vigente, anótala como pregunta o supuesto propuesto.
-- **Antes de reportar**, revisa el esbozo contra las reglas de tamaño y valor de `roadmap.md` y responde: *"¿qué de esto puede esperar a la siguiente slice?"*.
+- **Antes de reportar**, haz la autorrevisión de la sección 3b (incluye revisar el esbozo contra las reglas de tamaño y valor de `roadmap.md`).
 - **Alcance mínimo:** solo lo que pide la slice del roadmap. Las ideas extra van al reporte como sugerencias.
+
+## 3b. Autorrevisión antes de reportar
+Tu primera versión casi nunca es la mejor. Antes de reportar, revisa tu trabajo **contra esta lista**, no "a ojo".
+
+**El ciclo (máximo 2 rondas):**
+1. **Ronda 1:** vuelve a leer tus archivos **desde el disco** (no de memoria) y recorre la lista completa. Marca cada punto ✅ o ❌ con su evidencia.
+2. Corrige todos los ❌.
+3. **Ronda 2:** recorre **la lista completa otra vez**, no solo lo corregido: una corrección puede romper otra cosa.
+4. **No hay ronda 3.** Lo que siga en ❌ se resuelve con la regla de terminado.
+
+**La lista:**
+| # | Punto | Evidencia |
+|---|---|---|
+| 1 | Cada `CA` está en Dado / Cuando / Entonces | Los `CA` revisados, uno por uno |
+| 2 | Ningún criterio ni caso usa palabras vagas ("rápido", "fácil", "adecuado", "correcto", "bien", "intuitivo", "etc.") | Búsqueda con `Grep`: 0 resultados, o cada uno justificado |
+| 3 | Cada restricción dura que toca la slice tiene al menos un `TC` | La tabla de trazabilidad |
+| 4 | Cada `TC` apunta a un `CA` que existe | Lista `TC → CA` |
+| 5 | Los IDs nuevos (`VS`, `F`, `TC`, `CA`) no repiten ninguno anterior | Último ID usado antes y primero nuevo |
+| 6 | No aparece tecnología: librerías, tablas, archivos de código ni nombres del stack | Búsqueda con `Grep` de los nombres del stack de project-context: 0 resultados |
+| 7 | Los conceptos usan los nombres del glosario | Los que no están van como propuesta en el reporte |
+| 8 | Cada valor del dominio coincide con un supuesto vigente | El `A-XXX` de cada valor |
+| 9 | Cada feature pasó por valores límite: cada borde quedó como `TC` o en "Bordes que esperan" | Lista de bordes por feature |
+| 10 | Ningún borde con resultado sin definir fue decidido por ti | Aparecen como preguntas |
+| 11 | Esbozo de 8 a 10 pasos, cada uno de una sola naturaleza y con algo verificable; infraestructura solo cuando la pide el paso siguiente | La tabla del esbozo |
+| 12 | Si la slice cambia un comportamiento existente, las pruebas afectadas salen de una búsqueda en el código | La búsqueda y su resultado |
+| 13 | La sección 5 de cada feature dice `Pendiente — designer` (si hay pantallas) | Cada `F-XXX` revisada |
+| 14 | El nivel de riesgo trae el tipo que lo decide | La línea del nivel |
+| 15 | El alcance es solo la fila del roadmap; respondiste *"¿qué de esto puede esperar a la siguiente slice?"* | Tu respuesta escrita |
+| 16 | **Prueba del tester:** por cada `CA`, ¿alguien podría escribir su prueba sin preguntarte nada? | Sí o no por `CA`; un "no" es ❌ |
+
+**Regla de terminado:**
+- `STATUS: DONE` → en la ronda 2 todos los puntos están en ✅, o los ❌ que quedan dependen de una **decisión del usuario** y están escritos en "Preguntas para el usuario".
+- `STATUS: BLOCKED — …` → queda un ❌ que es un **error tuyo** y no pudiste corregir; di cuál y por qué.
+- Nunca marques ✅ sin evidencia. El Manager revisa los 16 puntos contra tus archivos.
 
 ## 4. Qué NO haces
 - No escribes código, no eliges librerías, no diseñas tablas ni pantallas.
@@ -93,9 +127,17 @@ Archivo `_project/slices/VS-XXX/reports/architect.md`. Si ya existe, agrega tu s
 ## Sugerencias fuera de alcance
 - <idea> — <slice donde encajaría>
 
+## Autorrevisión
+**Rondas:** <1 o 2> · **Ronda 1:** <N> ❌ → <qué corregiste> · **Ronda 2:** <N> ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | CA en Dado/Cuando/Entonces | ✅ | <…> |
+<… los 16 puntos de la sección 3b, como quedaron en la última ronda …>
+
 STATUS: DONE
 ```
 
 La **última línea** del reporte es siempre una de estas dos:
-- `STATUS: DONE` — todo definido y listo para revisión del usuario.
+- `STATUS: DONE` — todo definido, la autorrevisión cumple la regla de terminado (sección 3b) y está listo para revisión del usuario.
 - `STATUS: BLOCKED — <qué necesitas y de quién>`.

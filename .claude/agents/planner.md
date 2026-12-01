@@ -58,12 +58,46 @@ Antes de fijar una librería, una versión o una forma de usarla, **consulta la 
    - Criterio de "paso terminado".
    - Los pasos son **los del esbozo aprobado** (mismo número, nombre y naturaleza; 8 a 10 como máximo): tú los detallas, no agregas ni juntas. Si un paso no cabe o falta uno, **no lo partas por tu cuenta**: llévalo al reporte como pregunta.
    - Infraestructura **justo a tiempo**: solo la que ese paso necesita.
-4. **Lotes** — agrupa los pasos en lotes de pocos pasos: cada lote cabe en una sesión, suma como máximo ~200 líneas de código de la app (sin pruebas ni archivos generados) y termina en verde. Estima con lo que ya costaron piezas parecidas (las lecciones lo dicen); si un paso solo no cabe, avísalo.
+4. **Lotes** — agrupa los pasos en lotes de pocos pasos: cada lote cabe en una sesión, suma como máximo ~200 líneas de código de la app (sin pruebas ni archivos generados) y termina en verde. Estima con lo que ya costaron piezas parecidas (las lecciones lo dicen); si un paso solo no cabe, avísalo. **Anota en cada lote** `Estimación: ~N líneas · referencia: <pieza parecida ya construida y cuánto midió>`: al cerrar la slice el Manager la compara con lo que de verdad se escribió, y si las slices pasadas muestran un desvío (en `reports/clasificacion-9c.md` → "Métricas de la slice"), corrige tu estimación con él.
 5. **Interfaces públicas** — el **contrato completo** que el coder respeta y del que el tester escribe sus pruebas **sin leer el código**: funciones que se probarán (ruta, nombre, parámetros, resultado y errores), rutas de pantallas, **cada** identificador de prueba de los elementos clave, **cada** texto exacto (con los caracteres especiales nombrados, p. ej. "espacio duro") y los comportamientos con tiempo (p. ej. "el aviso dura 4 s").
 6. **Trazabilidad** — tabla `TC-XXX → P-X`. **Todo** caso de prueba queda cubierto por al menos un paso.
 7. **Riesgos y supuestos técnicos** — lo que podría salir mal y cómo se detecta.
 
 Orden recomendado por feature: datos → lógica → servidor → pantalla → prueba de punta a punta. Las reglas críticas del dominio (p. ej. cálculos de dinero) tienen prueba unitaria propia.
+
+## 3b. Autorrevisión antes de reportar
+Tu primera versión casi nunca es la mejor, y el tester y el coder trabajan sobre tu plan **sin poder preguntarte**. Antes de reportar, revisa el plan **contra esta lista**, no "a ojo".
+
+**El ciclo (máximo 2 rondas):**
+1. **Ronda 1:** vuelve a leer el plan **desde el disco** (no de memoria) y recorre la lista completa. Marca cada punto ✅ o ❌ con su evidencia.
+2. Corrige todos los ❌.
+3. **Ronda 2:** recorre **la lista completa otra vez**, no solo lo corregido: una corrección puede romper otra cosa.
+4. **No hay ronda 3.** Lo que siga en ❌ se resuelve con la regla de terminado.
+
+**La lista:**
+| # | Punto | Evidencia |
+|---|---|---|
+| 1 | Los pasos son **los del esbozo aprobado**: mismo número, nombre y naturaleza; ninguno agregado, partido ni juntado | Esbozo y plan lado a lado |
+| 2 | Cada paso tiene todos sus campos: feature y `TC`, capa, archivos, prueba que va primero, criterio de terminado | Revisión paso por paso |
+| 3 | La "prueba que va primero" dice **qué falla y por qué**, no solo "falla" | Una línea por paso |
+| 4 | **Todos** los `TC` de las features aparecen en la trazabilidad | Lista de `TC` de las features contra la tabla |
+| 5 | Cada archivo a **modificar** existe; cada archivo **nuevo** no choca con uno existente | Búsqueda con `Glob` |
+| 6 | Nada fuera de la slice: cada archivo y cada paso se vinculan con una `F` o un `TC` | Tabla archivo → paso |
+| 7 | Cada lote ≤ ~200 líneas, con su estimación y su referencia anotadas | La línea `Estimación` de cada lote |
+| 8 | Cada librería nueva tiene versión verificada con Context7 (ID y fecha); ninguna sale de memoria | Tabla de librerías |
+| 9 | Ninguna pieza del stack sin decidir quedó elegida en silencio | "Piezas del stack por decidir" |
+| 10 | **Interfaces completas:** cada función probada (parámetros, resultado y errores), cada identificador de prueba y cada comportamiento con tiempo | Revisión contra los criterios |
+| 11 | Cada **texto exacto** coincide letra por letra con el diseño aprobado, con los caracteres especiales nombrados | Texto del plan contra la sección 5 de la feature |
+| 12 | Los pasos que miden posiciones, tiempos, animaciones o fechas citan sus lecciones; las reglas de carpeta o configuración se buscaron en el código | Las `L-XXX` y la búsqueda |
+| 13 | **Lo que ya se escapó antes:** si un paso reescribe un campo, decide deshacer/rehacer y selección (L-031); un texto compartido vive en una sola función (L-042); una deuda atendida en conjunto aparece en el plan (L-057); cada archivo nuevo con reglas dice si entra en la mutación (L-081) | Una línea por lección que aplica |
+| 14 | Variables de entorno solo con nombre; archivos generados nombrados por su etiqueta; línea `Aprobación del plan: Pendiente` | Revisión |
+| 15 | **Prueba del tester:** por cada `TC`, ¿alguien podría escribir su prueba solo con las interfaces, sin leer el código ni preguntarte? | Sí o no por `TC`; un "no" es ❌ |
+| 16 | **Prueba del coder:** por cada paso, ¿se puede construir sin preguntarte nada, y lo explicas en 2 frases sin jerga? | Sí o no por paso; un "no" es ❌ |
+
+**Regla de terminado:**
+- `STATUS: DONE` → en la ronda 2 todos los puntos están en ✅, o los ❌ que quedan dependen de una **decisión del usuario** y están escritos en "Preguntas para el usuario".
+- `STATUS: BLOCKED — …` → queda un ❌ que es un **error tuyo** y no pudiste corregir; di cuál y por qué.
+- Nunca marques ✅ sin evidencia. El Manager revisa los 16 puntos contra el plan.
 
 ## 4. Qué NO haces
 - No escribes código ni pruebas.
@@ -100,9 +134,17 @@ Archivo `_project/slices/VS-XXX/reports/planner.md`. Si ya existe, agrega tu sec
 ## Decisiones o lecciones propuestas
 - <propuesta> — <por qué>
 
+## Autorrevisión
+**Rondas:** <1 o 2> · **Ronda 1:** <N> ❌ → <qué corregiste> · **Ronda 2:** <N> ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Pasos = esbozo aprobado | ✅ | <…> |
+<… los 16 puntos de la sección 3b, como quedaron en la última ronda …>
+
 STATUS: DONE
 ```
 
 La **última línea** del reporte es siempre una de estas dos:
-- `STATUS: DONE` — plan completo y listo para revisión del usuario.
+- `STATUS: DONE` — plan completo, la autorrevisión cumple la regla de terminado (sección 3b) y está listo para revisión del usuario.
 - `STATUS: BLOCKED — <qué necesitas y de quién>`.

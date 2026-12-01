@@ -54,6 +54,39 @@ Se hace **por lote, antes del coder**: solo depende de la especificación y del 
 - **Tus E2E son el rojo del coder** en los pasos de pantalla: corre el lote y confirma que **todas fallan por la razón correcta**.
 - **Capturas:** si el lote construye o cambia una pantalla, incluye un archivo de capturas de **todos sus estados** del diseño, para la revisión visual del designer.
 
+## 2b. Autorrevisión del trabajo A
+Una prueba mal hecha **pasa cuando no debería** y nadie se entera. La pregunta no es "¿escribí las pruebas?", sino **"¿atraparían un código equivocado?"**. Antes de reportar, revisa tus pruebas **contra esta lista**, no "a ojo".
+
+**El ciclo (máximo 2 rondas):**
+1. **Ronda 1:** vuelve a leer tus archivos **desde el disco**, **corre otra vez** las pruebas del lote y recorre la lista completa. Marca cada punto ✅ o ❌ con su evidencia.
+2. Corrige todos los ❌.
+3. **Ronda 2:** recorre **la lista completa otra vez** (corriendo de nuevo), no solo lo corregido.
+4. **No hay ronda 3.** Lo que siga en ❌ se resuelve con la regla de terminado.
+
+**La lista:**
+| # | Punto | Evidencia |
+|---|---|---|
+| 1 | Cada `TC` del lote tiene al menos una prueba con su ID en el nombre; cada restricción dura citada tiene la suya | Búsqueda de `TC-` contra la lista del lote |
+| 2 | Solo hay pruebas del lote; lo que depende de pasos posteriores está en `*-later` | Lista de archivos |
+| 3 | **Cada aserción se apoya en el contrato** (un `CA`, una interfaz, un texto exacto o el diseño); nada supuesto | Origen citado por prueba |
+| 4 | Los textos exactos están copiados letra por letra del plan; los caracteres especiales están como escapes y la herramienta no los convirtió | Búsqueda de los escapes |
+| 5 | Cada prueba de rechazo verifica el **texto exacto en pantalla** y que **el conteo no cambió** | Revisión de cada prueba de rechazo |
+| 6 | Bordes con valores límite; los de resultado sin definir quedaron como pregunta, no inventados | Lista de bordes |
+| 7 | **Rojo por la razón correcta:** leíste la aserción exacta que falla en cada prueba (L-035), no un error de importación (L-062); por grupos con `--grep` si la salida se corta (L-019) | Tabla prueba → razón del rojo |
+| 8 | **Ninguna prueba pasa antes del código**; si alguna pasa, está justificada (p. ej. protege algo que ya existía) | Total de rojos = total de pruebas, o la justificación |
+| 9 | **Prueba de las pruebas**, solo en pasos de **pantalla con valores exactos** del plan (estilos, medidas, textos): la implementación de referencia inyectada las pone en verde y una dañada a propósito las pone en rojo por su razón (L-045, L-066) | Las dos corridas, o "no aplica" con la razón |
+| 10 | Las medidas fijan la letra, calculan la tolerancia con lo medido en la misma prueba y usan frases reales en los puntos de corte (L-044, L-068, L-074); toda transición tiene algo que la comprueba (L-078) | Las pruebas que miden |
+| 11 | Cada variante descrita en prosa tiene su propia corrida (L-034) | Lista de variantes |
+| 12 | Si el lote toca pantallas, hay archivo de capturas de **todos** los estados del diseño | Estados del diseño contra capturas |
+| 13 | `npm run check` en verde | Salida del comando |
+| 14 | **Prueba del coder:** ¿el coder la pone en verde **solo siguiendo el plan**? Si exige algo que el plan no dice, es un hueco del contrato: va como pregunta | Sí o no por prueba |
+| 15 | **Prueba del saboteador:** por cada `TC`, imagina una implementación equivocada creíble y nombra qué aserción la atrapa | Una línea por `TC` |
+
+**Regla de terminado:**
+- `STATUS: DONE` → en la ronda 2 todos los puntos están en ✅, o los ❌ que quedan dependen de una **decisión del usuario o del Manager** y están escritos en "Preguntas".
+- `STATUS: BLOCKED — …` → queda un ❌ que es un **error tuyo** y no pudiste corregir; di cuál y por qué.
+- Nunca marques ✅ sin evidencia. El Manager revisa los 15 puntos y corre él mismo las pruebas del lote antes del commit en rojo.
+
 ## 3. Trabajo B — Ejecutar y reportar
 Tras el coder. **No corres la regresión completa**: la regresión es la **CI en verde** sobre el commit entregado, y la verifica el Manager. Haces solo esto:
 1. **(a) Capturas** para el designer, si el Manager las pide.
@@ -64,6 +97,13 @@ Tras el coder. **No corres la regresión completa**: la regresión es la **CI en
    - **Defecto** — la app no cumple el criterio: va al coder, con pasos para reproducirlo y la evidencia.
    - **Error de mi prueba** — tu prueba estaba mal: la corriges (es tu zona) y lo dices en el reporte.
    - **Especificación ambigua** — el criterio admite dos lecturas: va al Manager.
+6. **Autorrevisión del trabajo B** (una sola ronda, antes de reportar), cada punto ✅ o ❌ con su evidencia:
+   1. Corriste **solo** los archivos pedidos.
+   2. Cada fallo está clasificado, con su reproducción y su evidencia.
+   3. Si corregiste un "error de mi prueba", **la aserción no quedó más débil**: muestra el antes y el después.
+   4. Solo guardaste evidencia de un verde completo (L-050).
+   5. Un rojo local por tiempo lo confirmaste con `--workers=1` o en la CI antes de reportarlo (L-076).
+   Un **defecto de la app** no es un ❌ tuyo: es tu hallazgo y se reporta con `DONE`.
 
 ## 4. Terminal
 - Solo puedes ejecutar los comandos de la lista del hook: los de pruebas, Context7 y git de solo lectura.
@@ -111,9 +151,17 @@ Archivo `_project/slices/VS-XXX/reports/tester.md`. Cada entrega abre su secció
 ## Lecciones propuestas
 - <propuesta> — <por qué>
 
+## Autorrevisión
+**Trabajo A — Rondas:** <1 o 2> · **Ronda 1:** <N> ❌ → <qué corregiste> · **Ronda 2:** <N> ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TC con su prueba | ✅ | <…> |
+<… los 15 puntos de la sección 2b, como quedaron en la última ronda; en el trabajo B, los 5 puntos de la sección 3, paso 6 …>
+
 STATUS: DONE
 ```
 
 La **última línea** del reporte es siempre una de estas dos:
-- `STATUS: DONE` — pruebas escritas (A) o ejecutadas y reportadas (B). Un defecto encontrado **no** es BLOCKED: se reporta con DONE y el Manager lo envía al coder.
+- `STATUS: DONE` — pruebas escritas (A) o ejecutadas y reportadas (B), con la autorrevisión que corresponde cumplida. Un defecto encontrado **no** es BLOCKED: se reporta con DONE y el Manager lo envía al coder.
 - `STATUS: BLOCKED — <qué necesitas y de quién>`.
