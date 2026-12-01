@@ -2,7 +2,7 @@ import "./styles.css";
 import { findPending, paintPieces, showColoredText } from "./coloredText";
 import { countCharacters } from "./counting";
 import { applyInput, type InputResult } from "./inputFilter";
-import { showNotice } from "./notice";
+import { hideNotice, showNotice } from "./notice";
 
 const textField = document.querySelector<HTMLTextAreaElement>("#text-field")!;
 // The layer that shows the letters of the field, each in the color of its group.
@@ -103,9 +103,11 @@ textField.addEventListener("input", (event) => {
 textField.addEventListener("compositionend", filterChange);
 textField.addEventListener("scroll", followScroll, { passive: true });
 
-// Coming back with "back", the browser can put the old text back: start empty (D-017).
+// Coming back with "back", the browser can put the old text back: start empty (D-017). It can
+// also bring the notice back, with its countdown stopped: it goes too.
 window.addEventListener("pageshow", () => {
   textField.value = "";
   acceptedText = "";
   refreshScreen();
+  hideNotice(noticeRegion);
 });
