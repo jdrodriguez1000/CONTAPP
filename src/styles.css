@@ -156,6 +156,36 @@ body {
 .char--digit { color: var(--color-digit); }
 .char--other { color: var(--color-other); }
 
+/* Notice */
+/* It lies on top of the first row of cards, just below the field, and takes no height. The
+   region is always on the page, so screen readers know it before it gets its text: it must
+   not be hidden with "display: none". */
+.notice {
+  position: absolute;
+  top: calc(100% + var(--space-3));
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-group);
+  font-weight: var(--font-weight-group);
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+/* Empty, it draws nothing: the box only appears with the message. */
+.notice:not(:empty) {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg);
+  border: var(--border-width-input) solid var(--color-primary);
+  border-radius: var(--radius-card);
+}
+
 /* CountGrid */
 .counts {
   display: grid;
