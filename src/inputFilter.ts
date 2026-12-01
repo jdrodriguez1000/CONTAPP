@@ -78,6 +78,10 @@ function takeWhileItFits(characters: string[], before: string, after: string): s
   return taken;
 }
 
+export function hasForeignLetter(_text: string): boolean {
+  return false; // Skeleton: not built yet.
+}
+
 // Only what was just typed or pasted is filtered; the rest was already accepted.
 export function applyInput(previousText: string, nextText: string, cursor: number): InputResult {
   // The new part ends at the cursor. If what follows is not how the previous text ended

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { applyInput, MAX_TEXT_LENGTH, textLength } from "./inputFilter";
+import { applyInput, hasForeignLetter, MAX_TEXT_LENGTH, textLength } from "./inputFilter";
 
 // Combining marks, invisible characters and composed emojis are built from their codes
 // (L-002, L-009): in an editor they cannot be told apart.
@@ -189,6 +189,27 @@ describe("applyInput: the cursor and what was already written (P-7)", () => {
 
   test("P-7: replacing an emoji by one that starts with the same code never splits it", () => {
     expect(insert(THUMB_UP, THUMB_DOWN, 0, THUMB_UP.length)).toEqual(accepted(THUMB_DOWN));
+  });
+});
+
+describe("hasForeignLetter: only a letter of another language asks for the notice (VS-004 P-1)", () => {
+  test.each([
+    { name: "a c with cedilla", text: "\u{00E7}" },
+    { name: "an e grave in two pieces", text: `e${GRAVE}` },
+    { name: "a foreign letter inside a word", text: "fa\u{00E7}ade" },
+    { name: "a prepend letter before an emoji", text: "\u{0D4E}\u{1F600}" },
+  ])("P-1: finds $name", ({ text }) => {
+    expect(hasForeignLetter(text)).toBe(true);
+  });
+
+  test.each([
+    { name: "the empty text", text: "" },
+    { name: "Spanish letters, two-piece ones too", text: `pingu${DIAERESIS}ino ni${"\u{00F1}"}o` },
+    { name: "the ordinals", text: "\u{00AA}\u{00BA}" },
+    { name: "an Arabic digit, an invisible and a lone accent", text: `\u{0663}${ZERO_WIDTH_SPACE} ${ACUTE}` },
+    { name: "a number key and a family", text: KEYCAP_ONE + FAMILY },
+  ])("P-1: stays silent with $name", ({ text }) => {
+    expect(hasForeignLetter(text)).toBe(false);
   });
 });
 
