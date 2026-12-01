@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import {
+  expectCleared,
   expectImageBesideNumber,
   expectNothingStored,
   expectRejected,
@@ -9,6 +10,7 @@ import {
   paste,
   type,
 } from "./field-helpers";
+import { contrast } from "./color-helpers";
 import {
   card,
   cardLooks,
@@ -61,22 +63,6 @@ async function open(page: Page, scheme: Scheme) {
   await page.emulateMedia({ colorScheme: scheme });
   await page.goto("/");
   await expect(page.getByTestId("count-grid")).toBeVisible();
-}
-
-// WCAG 2.x contrast of two opaque "rgb(r, g, b)" colors.
-function luminance(color: string) {
-  const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
-  if (!match) throw new Error(`not an opaque rgb color: ${color}`);
-  const [r, g, b] = match.slice(1).map((channel) => {
-    const value = Number(channel) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(first: string, second: string) {
-  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
-  return (light + 0.05) / (dark + 0.05);
 }
 
 for (const { scheme, mode, colors, cardBackground, nameColor, fieldBackground } of MODES) {
@@ -341,7 +327,7 @@ test('TC-053 — escribir "¡Hola, 2026! 😀" da 2/2/4/4 con la imagen y el col
   expect(await cardLooks(page), "looks after deleting everything").toEqual(empty);
 });
 
-test('TC-054 — con "casa", escribir "ç" no entra y la imagen y el color de las fichas no cambian, sin aviso (C-011, D-005)', async ({
+test('TC-054 — con "casa", escribir "ç" deja las fichas en 0 con la misma imagen y el mismo color (C-011, C-012, D-006)', async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
@@ -351,9 +337,10 @@ test('TC-054 — con "casa", escribir "ç" no entra y la imagen y el color de la
   await expectGroupImages(page, MODES[0].colors);
   const before = await cardLooks(page);
 
-  await expectRejected(app, () => type(app, "ç"), "typing a foreign letter");
+  await type(app, "ç");
 
-  expect(await cardLooks(page), "looks after the rejection").toEqual(before);
+  await expectCleared(app, "typing a foreign letter");
+  expect(await cardLooks(page), "looks after clearing").toEqual(before);
 });
 
 test('TC-054 — borde: con 100 caracteres, escribir "b" no entra y la imagen y el color de las fichas no cambian, sin aviso (A-001, D-007)', async ({

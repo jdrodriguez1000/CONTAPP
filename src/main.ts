@@ -2,10 +2,12 @@ import "./styles.css";
 import { findPending, paintPieces, showColoredText } from "./coloredText";
 import { countCharacters } from "./counting";
 import { applyInput, type InputResult } from "./inputFilter";
+import { hideNotice, showNotice } from "./notice";
 
 const textField = document.querySelector<HTMLTextAreaElement>("#text-field")!;
 // The layer that shows the letters of the field, each in the color of its group.
 const coloredText = document.querySelector<HTMLElement>("#text-field + .colored-text")!;
+const noticeRegion = document.querySelector<HTMLElement>(".notice")!;
 
 // "auto" goes back to 2 lines (rows="2"); max-height in the CSS stops it at 5 lines.
 function fitHeightToText(field: HTMLTextAreaElement) {
@@ -64,12 +66,12 @@ function applyChange(nextText: string, cursor: number): InputResult {
 
   const rest = head + tail;
   const result = applyInput(rest, nextText, cursor);
-  // Nothing got in: the selected part stays (silent rejection).
-  return result.text === rest ? { text: acceptedText, cursor: start } : result;
+  // Nothing got in: the selected part stays (silent rejection). Not with a notice: it clears all.
+  return !result.notice && result.text === rest ? { text: acceptedText, cursor: start } : result;
 }
 
 function filterChange() {
-  const { text, cursor } = applyChange(textField.value, textField.selectionEnd);
+  const { text, cursor, notice } = applyChange(textField.value, textField.selectionEnd);
   selected = { start: 0, end: 0 };
   // The field is rewritten only when the accepted text differs from it: something did not get in,
   // or NFC turned what came in into its standard form (a letter in two pieces joined into one,
@@ -81,6 +83,7 @@ function filterChange() {
   }
   acceptedText = text;
   refreshScreen();
+  if (notice) showNotice(noticeRegion);
 }
 
 // Undo and redo ("historyUndo", "historyRedo") of a stale history change nothing.
@@ -100,9 +103,11 @@ textField.addEventListener("input", (event) => {
 textField.addEventListener("compositionend", filterChange);
 textField.addEventListener("scroll", followScroll, { passive: true });
 
-// Coming back with "back", the browser can put the old text back: start empty (D-017).
+// Coming back with "back", the browser can put the old text back: start empty (D-017). It can
+// also bring the notice back, with its countdown stopped: it goes too.
 window.addEventListener("pageshow", () => {
   textField.value = "";
   acceptedText = "";
   refreshScreen();
+  hideNotice(noticeRegion);
 });

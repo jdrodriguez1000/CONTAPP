@@ -1,0 +1,73 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// VS-004, breaker-user. Only public contract: test ids of the plan §5.1.
+
+async function pasteAfter(page: Page, before: string, pasted: string) {
+  await page.goto("/");
+  const field = page.getByTestId("text-field");
+  await field.focus();
+  await page.keyboard.insertText(before);
+  await page.keyboard.insertText(pasted);
+  return {
+    value: await field.inputValue(),
+    notice: await page.getByTestId("notice").textContent(),
+  };
+}
+
+// BRK-U-1: a skin tone square (an emoji) right after a Spanish letter.
+const SKIN_TONE = [
+  { name: '"casa" + U+1F3FD en el campo vacio', before: "", pasted: "casa\u{1F3FD}" },
+  { name: '"casa" + U+1F3FF detras de "sol "', before: "sol ", pasted: "casa\u{1F3FF}" },
+  { name: "enie + U+1F3FD detras de \"sol \"", before: "sol ", pasted: "\u{00F1}\u{1F3FD}" },
+];
+
+for (const { name, before, pasted } of SKIN_TONE) {
+  test(`BRK-U-1 — un emoji de tono de piel pegado detras de una letra borra todo: ${name}`, async ({
+    page,
+  }) => {
+    const seen = await pasteAfter(page, before, pasted);
+    await page.screenshot({
+      path: "_project/slices/VS-004/evidence/breaker-user/BRK-U-1-tono-de-piel.png",
+    });
+    expect({ notice: seen.notice, erased: seen.value === "" }).toEqual({
+      notice: "",
+      erased: false,
+    });
+  });
+}
+
+// BRK-U-2: an invisible character, not an accent, stuck to a Spanish letter.
+const INVISIBLE = [
+  { code: "U+034F", mark: "\u{034F}" },
+  { code: "U+180B", mark: "\u{180B}" },
+  { code: "U+E0100", mark: "\u{E0100}" },
+];
+
+for (const { code, mark } of INVISIBLE) {
+  test(`BRK-U-2 — un caracter invisible (${code}) dentro de lo pegado borra todo`, async ({
+    page,
+  }) => {
+    const seen = await pasteAfter(page, "casa ", `so${mark}l`);
+    expect({ notice: seen.notice, kept: seen.value.startsWith("casa ") }).toEqual({
+      notice: "",
+      kept: true,
+    });
+  });
+}
+
+// Controls (they pass): the same pieces do not raise the notice in other places.
+test("control BRK-U — el mismo tono de piel o invisible, solo o junto a un numero, no avisa", async ({
+  page,
+}) => {
+  for (const [before, pasted] of [
+    ["casa", "\u{1F3FD}"],
+    ["", "1\u{1F3FD}"],
+    ["casa", "\u{034F}"],
+    ["casa ", "so\u{200D}l"],
+    ["casa ", "so\u{FE01}l"],
+  ]) {
+    const seen = await pasteAfter(page, before, pasted);
+    expect(seen.notice, JSON.stringify([before, pasted])).toBe("");
+    expect(seen.value.startsWith(before), JSON.stringify([before, pasted])).toBe(true);
+  }
+});

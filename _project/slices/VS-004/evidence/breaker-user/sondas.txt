@@ -1,0 +1,39 @@
+VS-004, breaker-user, 2026-12-01. Salida de las 2 sondas exploratorias (1 corrida cada una; 5 y 6 pruebas, todas pasan porque solo registran).
+Transcrita de la consola; conteos = vocales/consonantes/numeros/otros. Los casos de composicion, autocorrector, soltar y pageshow usan eventos simulados.
+
+SONDA 1 - pegar detras de "casa "
+  SIN aviso, entra: U+2139 U+FE0F, U+2139, U+24C2 U+FE0F, U+1F170 U+FE0F, U+2122 U+FE0F, U+216B, U+24D0, "1U+00BA 2U+00AA", "5U+2103", "<script>alert(\"x\")</script>", emojis de varias piezas
+  SIN aviso, entra "casa sol" sin el caracter: sol+U+200D, so+U+200C+l, sol+U+FE0F, sol+U+FE0E, so+U+200B+l, so+U+00AD+l, sol+U+2060, U+FEFF+sol, sol+U+200E
+  SIN aviso, entra "casa a": a+U+E0062, a+U+FE01
+  CON aviso (todo borrado): so+U+034F+l, a+U+1F3FD, a+U+20E3, "5 U+00B5", pa+U+02BC+l, U+02C6, U+FB01+esta, U+1D421 U+1D428, x+U+207F, "5 U+2113", U+3005
+
+SONDA 1 - caracter solo detras de "casa"
+  SIN aviso: U+2139(+FE0F), U+24C2, U+1F170, U+2122 (entran); U+200D, U+FE0F, U+20E3, U+200C (no entran)
+  U+1F3FD solo: entra, sin aviso; conteos 1/2/0/1 (la ultima "a" deja de contarse como vocal)
+
+SONDA 1 - tildes pegadas sobre una seleccion o junto a una letra (8 en dos piezas; "cas+U+00E0" va en una pieza)
+  CON aviso (9 de 9): a+U+0300 sobre la ultima "a" de casa; "fac+U+0327+ade" sobre "facade"; "c+U+0327" sobre "c"; "casa+U+0300" sobre "casa"; "cafe+U+0300" sobre "cafe"; "cas+U+00E0" sobre "casa"; "e+U+0300" antes y despues de "e"; "sa+U+0300" detras de "casa"
+  SIN aviso: U+0300+"x" detras de "casa" -> "casax" (tilde suelta: silencio, como dice la regla)
+
+SONDA 1 - desplazamiento: 14 lineas -> "c cedilla" -> 8 lineas. scrollTop campo = capa = 0 en las 3 lecturas; aviso a 12 px del campo.
+SONDA 1 - 40 veces "a + c cedilla" seguidas: vacio y aviso; 5,6 s despues, sin aviso.
+SONDA 1 - pegado gigante 1000 / 10000 / 40000: sin letra ajena quedan 100 (23-93 ms); con letra ajena al final, todo borrado y aviso (43-63 ms).
+
+SONDA 2 - composicion
+  "casa " + n, ni (en espera: sin aviso, 2/2/0/0) -> U+4F60 y fin: vacio, aviso; el input siguiente no cambia nada
+  componer c cedilla y cancelar: "casa", sin aviso
+  componer sobre todo seleccionado: al terminar, vacio y aviso; luego "sol" entra (1/2/0/0)
+  componer en el caracter 101: vacio y aviso; luego "sol" entra
+  input normal sin compositionend: vacio y aviso
+  pageshow a mitad de composicion: vacio, sin aviso; el compositionend posterior no lo trae; luego "sol" entra
+SONDA 2 - insertReplacementText ("facil" -> con cedilla) e insertFromDrop (e grave al inicio, cursor al final): vacio y aviso
+SONDA 2 - portapapeles real: cortar "fae con tilde", pegar 2 veces, Enter, 2 borrados: conteos cuadran, sin aviso
+SONDA 2 - tocar el aviso: no cambia nada, el campo conserva el foco; "sol" entra; a los 5,1 s se va
+  8 letras ajenas cada 1 s: sigue a 4,9 s de la ultima, se fue a 5,05 s
+  pegar U+0663 U+200B U+0301 a los 4 s del aviso: se fue a los 5,05 s (no reinicia)
+  salto del reloj de 1 hora: sin aviso
+SONDA 2 - 320x568: 100 x, c cedilla, pegar 120 W: quedan 100, aviso a 12 px del campo de 5 lineas, sin desplazamiento de la pagina (320x568). Captura: probe-320-full-field.png
+
+SONDA 2 - pegar en campo vacio (o detras del texto indicado)
+  CON aviso: a+U+1F3FD, casa+U+1F3FD, "sol "+casa+U+1F3FF, U+00F1+U+1F3FD, a+U+20E3, a+U+20DD, a+U+034F, a+U+180B, a+U+E0100, a+U+FF9E
+  SIN aviso: 1+U+1F3FD (entra como otro); U+034F solo detras de "casa" (no entra)
