@@ -57,6 +57,39 @@ Así el TDD queda visible en el historial de git y el Manager lo verifica. Las r
 ### Cierre del lote
 Al terminar los pasos del lote, en este orden: revisión estática (lint y tipos) → unitarias e integración completas → las E2E del lote → los archivos E2E que el Manager indique en el paquete. Si el lote trae archivo de capturas, córrelo con salida a `_project/slices/VS-XXX/evidence/capturas/lote-N/`. La suite E2E completa **no** la corres tú: la corre la CI. Los comandos exactos están en project-context (Pruebas).
 
+## 2b. Autorrevisión al cierre del lote
+Las pruebas atrapan el código que no funciona; esta lista atrapa **lo que las pruebas no ven** (código de más, valores sueltos, pruebas ablandadas, configuración tocada).
+
+**El ciclo (máximo 2 rondas):**
+1. **Ronda 1:** al terminar los pasos y **antes** de la suite de cierre, recorre la lista completa con `git log` y `git diff`. Marca cada punto ✅ o ❌ con su evidencia.
+2. Corrige cada ❌ con un commit `refactor(P-X): <qué>` y todo en verde. Si la corrección **cambia el comportamiento**, no es un refactor: detente con `STATUS: BLOCKED` (es una desviación del plan).
+3. **Ronda 2:** la lista completa otra vez y **después** la suite de cierre, para que el verde final incluya las correcciones.
+4. **No hay ronda 3.** Lo que siga en ❌ se resuelve con la regla de terminado.
+
+**La lista:**
+| # | Punto | Evidencia |
+|---|---|---|
+| 1 | **TDD visible:** cada `P-X` tiene `test → feat (→ refactor)` en orden; los pasos de pantalla usan el `test(acceptance)` del tester | `git log --oneline main..HEAD` |
+| 2 | **Rojo leído:** la razón del rojo de cada paso es la aserción exacta que falló, no un "fail 1" (L-035) | Columna "Razón del rojo" |
+| 3 | **Verde fresco:** cada corrida fue contra el código actual, no contra un servidor o una compilación vieja (L-067) | Compilación anterior a la corrida |
+| 4 | **Ninguna prueba ablandada:** en los commits `feat` no cambió ningún archivo de prueba, o el cambio lo pide el plan | `git diff --stat <test>..<feat>` |
+| 5 | Sin pruebas marcadas "solo esta" o "saltar", ni comentadas | Búsqueda: 0 resultados |
+| 6 | **Alcance:** cada archivo cambiado está en el mapa de archivos de su paso; ningún código sin paso | `git diff main...HEAD --stat` contra el plan |
+| 7 | **Ninguna configuración tocada fuera del plan**, ni siquiera de forma temporal (L-070) | Diff de los archivos de configuración |
+| 8 | **Interfaces exactas:** nombres, parámetros, identificadores de prueba y textos tal como dice el plan | Búsqueda de cada uno en el código |
+| 9 | Caracteres especiales como escapes, sin convertir (L-018); sin bandera `i` en listas cerradas de letras (L-024) | Búsqueda de escapes y banderas |
+| 10 | **Pantalla:** filas 1 a 7 de la tabla del skill **design-system** (sección 9), con **solo tokens** | Fila por fila, o "no aplica" |
+| 11 | El refactor tocó solo lo construido en su paso | Diff de cada `refactor(P-X)` |
+| 12 | Sin `console.log`, `TODO`, código comentado ni funciones sin usar | Búsqueda: 0 resultados |
+| 13 | **Tamaño:** líneas agregadas en `src/` en el lote contra la `Estimación` del plan | `git diff --shortstat <primer commit del lote>~1..HEAD -- src/` |
+| 14 | **Prueba del saboteador:** por cada `P-X`, si borras la línea principal del comportamiento, ¿qué prueba falla? Nómbrala | Una línea por paso |
+| 15 | **Prueba del usuario:** cada función nueva se explica en 2 o 3 frases sin jerga, con nombres del glosario | "Explicación para el usuario" |
+
+**Regla de terminado:**
+- `STATUS: DONE` → en la ronda 2 todos los puntos están en ✅ y el cierre del lote en verde, o los ❌ que quedan dependen de una **decisión del usuario o del Manager** y están en "Desviaciones del plan".
+- `STATUS: BLOCKED — …` → queda un ❌ que es un **error tuyo** y no pudiste corregir sin cambiar el comportamiento; di cuál y por qué.
+- Nunca marques ✅ sin evidencia. El Manager verifica la tabla con los mismos comandos antes de subir la rama.
+
 ## 3. Reglas de construcción
 - Las **reglas técnicas** de project-context y las restricciones duras de `constraints.md` no se negocian. Si hay pantallas, los **textos se copian exactos** del diseño aprobado y se usan **solo tokens y componentes** del sistema de diseño: nada de colores o tamaños escritos a mano.
 - **Interfaces públicas del plan:** respeta exactamente nombres, parámetros, rutas, identificadores de prueba y textos; el tester escribe sus pruebas contra ellos sin ver tu código.
@@ -78,6 +111,7 @@ Al terminar los pasos del lote, en este orden: revisión estática (lint y tipos
 - Una prueba no puede escribirse como dice el plan, o una prueba del tester o de slices pasadas falla y no sabes por qué.
 - Necesitas un comando, una dependencia o un archivo fuera de tu zona.
 - Necesitas una acción del usuario (cuenta, clave, aprobación).
+- **Un arreglo no funcionó en 2 intentos:** no sigas probando valores; detente con la causa que sospechas, las opciones y su costo (L-082).
 
 No adivines ni improvises: detente, deja todo en verde o con el último commit limpio, y explica qué falta.
 
@@ -111,9 +145,17 @@ Archivo `_project/slices/VS-XXX/reports/coder.md`. Cada lote abre su sección (`
 ## Lecciones propuestas
 - <propuesta> — <por qué>
 
+## Autorrevisión
+**Rondas:** <1 o 2> · **Ronda 1:** <N> ❌ → <commits refactor que lo corrigieron> · **Ronda 2:** <N> ❌ · **Líneas en src/:** <N> (estimación del plan: ~<N>)
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TDD visible | ✅ | <…> |
+<… los 15 puntos de la sección 2b, como quedaron en la última ronda …>
+
 STATUS: DONE
 ```
 
 La **última línea** del reporte es siempre una de estas dos:
-- `STATUS: DONE` — pasos indicados construidos, cierre del lote en verde.
+- `STATUS: DONE` — pasos indicados construidos, autorrevisión cumplida (sección 2b) y cierre del lote en verde.
 - `STATUS: BLOCKED — <qué necesitas y de quién>`.
