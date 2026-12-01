@@ -178,3 +178,95 @@ Leyenda: ✅ coincide · "P-6" = esperado, llega en el lote 3 · "—" = no apli
 | 4 | Lo que la captura no puede mostrar quedó listado para el iPhone real | ✅ | Sección "Lo que la captura no puede mostrar": 6 puntos para TC-099 |
 
 STATUS: DONE
+
+# Revisión visual — lote 3
+**Fecha:** 2026-12-01 · **Trabajo:** Revisión visual · **Lote:** 3 (P-6 alto mínimo del aviso, P-7 pageshow quita el aviso, P-8 pruebas publicadas) · **Commit revisado:** 1d87a99
+
+## Resumen
+Lo que quedó pendiente en el lote 2 ya está resuelto. El aviso **tapa completa la primera fila** (Vocales y Consonantes) en los estados 2 a 5, a 390 y a 320 px, en claro y en oscuro. Ya no asoma ningún nombre ni el borde punteado. El aviso tiene el mismo alto que una ficha (de ≈ 176 a ≈ 278 px, igual que la primera fila en el estado 1), y debajo quedan los 12 px de separación antes de Números y Otros, que siguen a la vista. A 320 px no se corta nada. El token nuevo coincide en el código y en `design-system.md` §4 y §5. **0 bloqueantes.** La pega menor del lote 2 ("vez 😊" sola en la 3.ª línea a 320) **sigue igual**: el alto mínimo no cambia cómo se parte el texto. P-7 no cambia lo que se ve.
+
+## Archivos revisados
+- `_project/slices/VS-004/evidence/capturas/lote-3/`: las 22 `f006-estado-*`, **todas** abiertas una por una (estados 1, 3, 4, 5 y 6 a 390×844 y 320×568, más el estado 2 a 390×427, en claro y en oscuro).
+- Muestra de VS-003 en `lote-3/`: `estado-6-limite-100-320x568-oscuro`, que es la ficha más exigente porque lleva "Consonantes" y "40" a 320 px. La comparé con su gemela de `lote-2/` y son iguales. También revisé `estado-2-teclado-pinguino-390x427-claro`, que tiene las fichas del mismo alto que antes. **Nota:** es una muestra a ojo, no una comparación píxel por píxel de las 52. Sirve como evidencia porque `.count` pasó de `104px` a `var(--size-card-min-height)`, que vale lo mismo (104 px).
+- Lo que se ve del código, solo para la fila 5 (tokens): `src/styles.css:29` (`--size-card-min-height: 104px` en `:root`), `:183–190` (`.notice:not(:empty)` con `min-height: var(--size-card-min-height)`) y `:206` (`.count` con el mismo token).
+- `_project/design-system.md` §4, línea 74 (el token), y §5, líneas 102 (`CountCard`) y 105 (`Notice`, "alto mínimo `--size-card-min-height`"). `_project/features/F-006.md` §5, líneas 130, 132, 158 y 204.
+
+## Cómo revisar
+- Pon lado a lado `f006-estado-1-sin-aviso-390x844-claro.png` y `f006-estado-3-aviso-teclado-cerrado-390x844-claro.png`. El recuadro del aviso ocupa exactamente el lugar de la fila Vocales–Consonantes: empieza y termina a la misma altura.
+- Abre `f006-estado-3-aviso-teclado-cerrado-320x568-claro.png`. El aviso está completo, con 3 líneas centradas de arriba a abajo, y "vez 😊" sigue sola en la 3.ª línea (pega menor 1).
+
+## El token nuevo, comparado con lo documentado
+| Dónde | Qué dice | ¿Coincide? |
+|---|---|---|
+| `src/styles.css:29` | `--size-card-min-height: 104px;` en `:root`, sin cambio en oscuro ni a < 360 px | ✅ |
+| `design-system.md` §4, línea 74 | `--size-card-min-height` (VS-004), 104 px, alto mínimo de `CountCard` y de `Notice` | ✅ mismo nombre, valor y uso |
+| `design-system.md` §5, `CountCard` (línea 102) y `Notice` (línea 105) | Los dos componentes nombran el token | ✅ `.count` (`styles.css:206`) y `.notice:not(:empty)` (`:185`) lo usan |
+| F-006 §5, línea 158 | Alto mínimo de 104 px, el de una ficha, con `--size-card-min-height` | ✅ |
+| Historial de `design-system.md` (línea 167) | La medida fija "Alto mínimo de la ficha" sale de la lista de §4 | ✅ ya no hay `104px` suelto fuera de `:root` |
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| 1 | Estados 3, 4 y 5 a 320×568, claro y oscuro (p. ej. `f006-estado-3-aviso-teclado-cerrado-320x568-claro.png`, `f006-estado-5-otra-letra-con-el-aviso-320x568-oscuro.png`) | **Sigue del lote 2, sin cambios.** El mensaje se parte igual: "¡Uy! Esa letra es de otro / idioma. Escribe tu palabra otra / vez 😊". **El alto mínimo no cambia esto**, porque solo suma alto: el ancho del aviso y la letra son los mismos, así que el texto se corta en los mismos lugares. Lo único nuevo es que ahora las 3 líneas quedan centradas de arriba a abajo dentro de un recuadro de 104 px, con más aire arriba y abajo. Coincide con lo aprobado (F-006 §5, que admite 3 líneas, "a veces 4"). La solución sigue siendo la del lote 2: `text-wrap: balance` (reparte las líneas parejas), sin cambiar el texto ni las medidas. Se decide después de la foto con SF Pro (TC-099). | Pega menor |
+| 2 | `src/styles.css:169` | `z-index: 1` en `.notice`. Es la misma sugerencia del lote 2 (antes en la línea 168). No cambia nada. | Sugerencia |
+
+**Ya no es hallazgo:** "asoman 'Vocales' y 'Consonantes' y el borde punteado" (el "esperado, P-6" del lote 2) quedó resuelto en las 16 capturas de los estados 2 a 5.
+
+**Margen ante el caso de 4 líneas (F-006 §5, línea 132):** con 4 líneas a 18 px y alto de línea de 1,3, el aviso mediría ≈ 4 × 23,4 + 16 de relleno + 4 de borde ≈ 114 px. Son ≈ 10 px más que la ficha, y cabrían dentro de los 12 px de separación con la segunda fila. Es decir, rozaría el borde de arriba de Números y Otros, o no llegaría a tocarlo. Coincide con lo aprobado ("tapa además ≈ 6 px… no cambia nada más"). Esto solo se puede confirmar en el iPhone.
+
+## Matriz de la revisión (filas 1 a 7 de `design-system` §9, por estado, ancho y modo)
+Leyenda: ✅ coincide · "—" = no aplica en ese estado.
+
+| Estado (captura) | Ancho | Modo | 1 Estructura y orden | 2 Textos exactos | 3 Estado construido | 4 Formato de los conteos | 5 Tokens | 6 Accesibilidad | 7 Sin desbordes |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 Sin aviso | 390×844 | claro | ✅ "casa", 1.ª fila de ≈ 176 a ≈ 278 (la referencia del alto) | ✅ | ✅ | ✅ 2/2/0/0 | ✅ | ✅ región vacía, no dibuja nada | ✅ |
+| 1 Sin aviso | 390×844 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 1 Sin aviso | 320×568 | claro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ "Consonantes" cabe |
+| 1 Sin aviso | 320×568 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 2 Aviso, teclado abierto | 390×427 | claro | ✅ campo con foco; el aviso **tapa la 1.ª fila completa**; Números y Otros a 12 px debajo | ✅ 2 líneas | ✅ | ✅ 0/0 a la vista | ✅ borde `--color-primary`, fondo `--color-bg`, alto `--size-card-min-height` | ✅ 16,7:1 aprobado | ✅ todo dentro de los 427 px |
+| 2 Aviso, teclado abierto | 390×427 | oscuro | ✅ tapa completa | ✅ | ✅ | ✅ | ✅ | ✅ 15,4:1 aprobado | ✅ |
+| 3 Aviso, teclado cerrado | 390×844 | claro | ✅ tapa completa, mismo alto que la fila | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 3 Aviso, teclado cerrado | 390×844 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 3 Aviso, teclado cerrado | 320×568 | claro | ✅ tapa completa; 3 líneas centradas | ✅ (hallazgo 1) | ✅ | ✅ | ✅ letra de 18 px | ✅ | ✅ completo, sin desplazamiento horizontal |
+| 3 Aviso, teclado cerrado | 320×568 | oscuro | ✅ | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 4 Aviso y "sol" | 390×844 | claro | ✅ "sol" pintado; tapa completa | ✅ | ✅ | ✅ Números/Otros 0; Vocales y Consonantes tapadas (costo aceptado, §5.3) | ✅ | ✅ | ✅ |
+| 4 Aviso y "sol" | 390×844 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 4 Aviso y "sol" | 320×568 | claro | ✅ | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 4 Aviso y "sol" | 320×568 | oscuro | ✅ | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 5 Otra letra con el aviso | 390×844 | claro | ✅ "sol" borrado, **un solo** aviso; tapa completa | ✅ | ✅ (que el tiempo vuelve a empezar no se ve en una captura: lo prueba TC-092) | ✅ | ✅ | ✅ | ✅ |
+| 5 Otra letra con el aviso | 390×844 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 5 Otra letra con el aviso | 320×568 | claro | ✅ | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 5 Otra letra con el aviso | 320×568 | oscuro | ✅ | ✅ (hallazgo 1) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 6 Después de que se va | 390×844 | claro | ✅ idéntico a la app vacía; el alto mínimo no deja ningún hueco | ✅ | ✅ | ✅ 0/0/0/0 | ✅ | ✅ | ✅ |
+| 6 Después de que se va | 390×844 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 6 Después de que se va | 320×568 | claro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 6 Después de que se va | 320×568 | oscuro | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| VS-003 (muestra: límite de 100 a 320 oscuro, pingüino a 390×427 claro) | 320×568 y 390×427 | oscuro y claro | ✅ iguales a `lote-2/` | ✅ | ✅ | ✅ 35/40/3/3 y 4/4/0/0 | ✅ `.count` con el token, mismo alto | ✅ | ✅ |
+
+**Detalle de las filas 5 y 6:**
+- **Fila 5:** el único cambio visual del lote es `min-height: var(--size-card-min-height)` en `.notice:not(:empty)`, y en `.count` el mismo token reemplaza al `104px` suelto. No hay colores, tamaños ni espacios sueltos nuevos. Como `.notice:not(:empty)` es la única regla que lleva el alto mínimo, la región vacía sigue sin dibujar nada, como se ve en el estado 6.
+- **Fila 6:** no hay pares de colores nuevos ni controles nuevos. El texto queda centrado de arriba a abajo (`display: flex; align-items: center`) y no se corta en ningún estado.
+
+## Lo que la captura no puede mostrar (para el iPhone real, TC-099)
+- **Cuántas líneas ocupa el mensaje con SF Pro** a 390 y a 320, y si "vez 😊" queda sola (hallazgo 1). Si salen 4 líneas a 320, hay que ver que el aviso apenas roce el borde de arriba de Números y Otros, o no lo toque.
+- **Que el aviso tape completa la primera fila también en el iPhone**: allí el alto de la ficha puede cambiar un poco por la letra.
+- **Que al volver a la app** (P-7, `pageshow`) no quede un aviso viejo en pantalla. Se ve saliendo de Safari y volviendo.
+- Siguen vigentes los puntos del lote 2: el cursor que parpadea, el teclado real abierto, los 5 s contados a mano, VoiceOver lo dice una vez y el emoji 😊 de Apple.
+
+## Preguntas para el usuario
+- Ninguna en este lote. Lo de "vez 😊" se decide con la foto del iPhone (igual que en el lote 2).
+
+## Decisiones o lecciones propuestas
+- **Lección propuesta (acierto):** volver token una medida que comparten dos componentes (el alto de la ficha y el del aviso) garantiza que tapen exactamente lo mismo, y se comprueba con dos capturas lado a lado (estado 1 contra estado 3). — Pasó aquí: el borde de arriba y el de abajo coinciden en las 16 capturas con aviso.
+
+## Autorrevisión
+**Trabajo C — Rondas:** 1 · **Ronda 1:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Revisé cada fila de la tabla de §9 (1 a 7) en cada estado, ancho y modo, y muestro la matriz completa | ✅ | Matriz de arriba: las 22 capturas de F-006 abiertas una por una × filas 1–7, más la muestra de VS-003 (con su nota de alcance) |
+| 2 | Cada hallazgo cita la captura y lo que dice el diseño aprobado | ✅ | Hallazgo 1 → capturas a 320 y F-006 §5 (líneas 130–132); hallazgo 2 → `styles.css:169` y la fila 5 de §9; token → tabla "El token nuevo, comparado con lo documentado" |
+| 3 | Ningún "Bloqueante" se basa en algo que no estaba en el diseño aprobado | ✅ | 0 bloqueantes. La pega 1 coincide con lo aprobado y queda como pega menor |
+| 4 | Lo que la captura no puede mostrar quedó listado para el iPhone real | ✅ | Sección "Lo que la captura no puede mostrar": 3 puntos nuevos más los 6 del lote 2, para TC-099 |
+
+STATUS: DONE
