@@ -22,6 +22,7 @@ import {
   type,
   type App,
 } from "./field-helpers";
+import { CARD_MIN_HEIGHTS, readMinHeights } from "./notice-helpers";
 
 // Screenshots for the designer's visual review: the states of F-004
 // (_project/design/F-004/mockup.html, plan VS-003 §4): 1 to 6 and 8. State 7 (the silent
@@ -112,6 +113,11 @@ async function clearCasa(app: App) {
   await expectCleared(app, "typing c with cedilla");
 }
 
+// A screenshot with the notice proves it is the one with its minimum height (P-6, L-020).
+async function expectNoticeWithItsHeight(page: Page) {
+  expect(await readMinHeights(page), "calculated min-height").toEqual(CARD_MIN_HEIGHTS);
+}
+
 // States 1 and 3 to 6 of F-006 §5.7 (state 2, with the keyboard open, goes apart). Each one
 // proves what is on screen before the screenshot.
 const NOTICE_STATES: Array<{ slug: string; reach: (app: App) => Promise<void> }> = [
@@ -133,6 +139,7 @@ const NOTICE_STATES: Array<{ slug: string; reach: (app: App) => Promise<void> }>
       await expect(app.field).not.toBeFocused();
       await expectScreen(app.page, "", "0/0/0/0");
       await expectNoticeShown(app);
+      await expectNoticeWithItsHeight(app.page);
     },
   },
   {
@@ -143,6 +150,7 @@ const NOTICE_STATES: Array<{ slug: string; reach: (app: App) => Promise<void> }>
       await expectScreen(app.page, "sol", "1/2/0/0");
       await expect(app.field).toBeFocused();
       await expectNoticeShown(app);
+      await expectNoticeWithItsHeight(app.page);
     },
   },
   {
@@ -154,6 +162,7 @@ const NOTICE_STATES: Array<{ slug: string; reach: (app: App) => Promise<void> }>
       await expectScreen(app.page, "sol", "1/2/0/0");
       await type(app, C_CEDILLA);
       await expectCleared(app, "the second letter");
+      await expectNoticeWithItsHeight(app.page);
     },
   },
   {
@@ -192,6 +201,7 @@ for (const { scheme, name } of SCHEMES) {
     const app = await openAppPaused(page);
     await clearCasa(app);
     await expect(app.field).toBeFocused();
+    await expectNoticeWithItsHeight(page);
     expect(await page.evaluate(() => window.scrollY), "scroll").toBe(0);
     await capture(page, testInfo, fileName);
   });

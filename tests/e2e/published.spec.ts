@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import {
   expectColoredLetters,
   expectColorsAligned,
@@ -14,17 +14,31 @@ import {
 } from "./color-helpers";
 import {
   changeMode,
+  expectCleared,
+  expectEntered,
   expectImageBesideNumber,
   expectNoNotice,
   expectNothingStored,
+  expectNoticeShown,
+  expectOnlyTheApp,
   expectState,
   paste,
   readCounts,
+  readNotice,
   select,
   selectionOf,
   type,
+  watchRequests,
+  withPausedClock,
   type App,
 } from "./field-helpers";
+import {
+  CARD_MIN_HEIGHTS,
+  expectAnnouncedOnce,
+  expectedNoticeLooks,
+  readMinHeights,
+  readNoticeLooks,
+} from "./notice-helpers";
 import {
   card,
   cardLooks,
@@ -56,7 +70,7 @@ test("P-2: la dirección publicada abre con el título Contapp", async ({ page }
 // Counts are written as "vowel/consonant/digit/other".
 
 const ZERO = "0/0/0/0";
-const EVIDENCE = "_project/slices/VS-003/evidence/published";
+const EVIDENCE = "_project/slices/VS-004/evidence/published";
 const CARDS = [
   { key: "vowel", name: "Vocales" },
   { key: "consonant", name: "Consonantes" },
@@ -312,43 +326,6 @@ test('TC-053 — publicada: pegar "¡Hola, 2026! 😀" da 2/2/4/4 con la imagen 
   expect(await cardLooks(page), "looks after deleting everything").toEqual(empty);
 });
 
-// Everything the page asks for, and what each request carries. It is called before the
-// address is opened.
-function watchRequests(page: Page, context: BrowserContext) {
-  const requests: Array<{ url: string; sent: string }> = [];
-  context.on("request", (request) => {
-    requests.push({
-      url: request.url(),
-      sent: `${request.url()} ${request.postData() ?? ""} ${JSON.stringify(request.headers())}`,
-    });
-  });
-  page.on("websocket", (socket) => {
-    // A secure socket to the same address has the same origin as the page.
-    const url = socket.url().replace(/^wss:/, "https:");
-    requests.push({ url, sent: url });
-    socket.on("framesent", (frame) => requests.push({ url, sent: String(frame.payload) }));
-  });
-  return requests;
-}
-
-// All to the published address, and none with the typed text.
-function expectOnlyTheApp(requests: Array<{ url: string; sent: string }>, typed: string) {
-  const origin = new URL(process.env.E2E_BASE_URL ?? "").origin;
-  // Proves the listener works: loading the page itself was seen.
-  expect(requests.map((request) => request.url)).toContain(`${origin}/`);
-  // A data: address carries its own content, so it counts as part of the app.
-  expect(
-    requests
-      .map((request) => request.url)
-      .filter((url) => !url.startsWith("data:") && new URL(url).origin !== origin),
-    "requests to another site",
-  ).toEqual([]);
-  expect(
-    requests.filter((request) => request.sent.toLowerCase().includes(typed)),
-    "requests that carry the typed text",
-  ).toEqual([]);
-}
-
 // Control: it also passes on a version without images. It watches what the platform
 // may add to a published page (plan §7 R-4): it is not weakened if it shows up.
 test('TC-055 — publicada: al abrir, escribir "casa" y recargar, todo se pide a la dirección publicada, nada lleva el texto y nada queda guardado (C-010)', async ({
@@ -372,7 +349,7 @@ test('TC-055 — publicada: al abrir, escribir "casa" y recargar, todo se pide a
   await expectEmptyScreen(app);
   await expectNothingStored(page, context);
 
-  expectOnlyTheApp(requests, "casa");
+  expectOnlyTheApp(requests, process.env.E2E_BASE_URL!, ["casa"]);
 });
 
 // ---------------------------------------------------------------------------
@@ -499,5 +476,105 @@ test("TC-080 — publicada: con letras pintadas, el texto está una sola vez (la
   await expectEmptyScreen(app);
   await expectNothingStored(page, context);
 
-  expectOnlyTheApp(requests, "casa");
+  expectOnlyTheApp(requests, process.env.E2E_BASE_URL!, ["casa"]);
+});
+
+// ---------------------------------------------------------------------------
+// P-8 (plan VS-004 §3 and §5.1): the notice for the child on the published version. The
+// clock is the one of Playwright: nothing waits 5 real seconds (L-076). Against a version
+// that clears but has no notice (the preview of batch 1), the failure is the missing
+// notice (L-021).
+
+const C_CEDILLA = "\u{00E7}";
+
+// The published app with its clock paused, "casa" written and cleared by a "ç".
+async function openPublishedWithNotice(page: Page) {
+  const app = await withPausedClock(page, async () => {
+    const published = await openPublished(page);
+    await expectEmptyScreen(published);
+    return published;
+  });
+  await app.field.focus();
+  await type(app, "casa");
+  await expectEntered(app, "casa", "CVCV");
+  await type(app, C_CEDILLA);
+  await expectCleared(app, "typing c with cedilla");
+  return app;
+}
+
+const NOTICE_MODES = [
+  { scheme: "light", mode: "modo claro", file: "tc-086-aviso-claro.png" },
+  { scheme: "dark", mode: "modo oscuro", file: "tc-086-aviso-oscuro.png" },
+] as const;
+
+for (const { scheme, mode, file } of NOTICE_MODES) {
+  test(`TC-086 — publicada, ${mode}: "casa" + "ç" borra todo, con 0/0/0/0, y muestra el mensaje exacto con los estilos del diseño (C-011, C-012, C-013, C-017)`, async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openPublishedWithNotice(page);
+
+    // The published CSS is rewritten by the build (L-055).
+    expect(await readNoticeLooks(page), "styles of the notice").toEqual(
+      expectedNoticeLooks(scheme, false),
+    );
+    expect(await readMinHeights(page), "calculated min-height").toEqual(CARD_MIN_HEIGHTS);
+
+    await saveEvidence(page, testInfo, file);
+  });
+}
+
+test('TC-091 — publicada: el aviso sigue a los 4,5 s, a los 5,5 s ya no está, y después "sol" entra con 1/2/0/0 (C-012, C-017, A-002)', async ({
+  page,
+}) => {
+  const app = await openPublishedWithNotice(page);
+
+  await page.clock.runFor(4500);
+  await expectNoticeShown(app, "after 4.5 s");
+
+  await page.clock.runFor(1000);
+  await expectNoNotice(app);
+  expect(await readNotice(page), "text of the region").toBe("");
+
+  await type(app, "sol");
+  await expectEntered(app, "sol", "CVC");
+  expect(await readCounts(page), "counts of sol").toBe("1/2/0/0");
+  await expectNoNotice(app);
+});
+
+test("TC-093 — publicada: con el aviso, una sola región status con el texto una vez, y el campo sigue activo (CA-41, CA-42)", async ({
+  page,
+}) => {
+  const app = await openPublishedWithNotice(page);
+
+  await expectAnnouncedOnce(page);
+  await expect(app.field).toBeFocused();
+  expect(await selectionOf(app.field), "cursor").toEqual([0, 0]);
+});
+
+// Control against the preview of batch 1 only up to the notice. It watches what the
+// platform may add to a published page: it is not weakened if something shows up (L-048).
+test('TC-098 — publicada: al escribir "casa" y "ç", con el aviso, al irse y al recargar, todo se pide a la dirección publicada, nada lleva el texto y nada queda guardado (C-009, C-010)', async ({
+  page,
+  context,
+}) => {
+  const requests = watchRequests(page, context);
+
+  const app = await openPublishedWithNotice(page);
+  await page.waitForLoadState("networkidle");
+  await expectNothingStored(page, context);
+
+  await page.clock.runFor(5500);
+  await expectNoNotice(app);
+  await app.field.blur();
+  await page.waitForLoadState("networkidle");
+  await expectNothingStored(page, context);
+
+  // Leaving and loading again must not send the text or ask another site either.
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await expectEmptyScreen(app);
+  await expectNothingStored(page, context);
+
+  expectOnlyTheApp(requests, process.env.E2E_BASE_URL!, ["casa", C_CEDILLA]);
 });

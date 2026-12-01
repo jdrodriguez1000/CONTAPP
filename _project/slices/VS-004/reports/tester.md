@@ -240,3 +240,142 @@ Ninguno. Los 5 tiempos agotados de la corrida con referencia pasaron con `--work
 - **TC-093:** (a) llamar `focus()` o `blur()` (demostrado); (b) una segunda región o el texto repetido en otro elemento cae en el árbol; (c) un `tabindex` o un botón cae en las propiedades o en el conteo de controles; (d) esconder o dibujar la región vacía (demostrado); (e) parpadear, reutilizar el nodo o duplicar la región (demostrado).
 
 STATUS: DONE
+
+---
+
+# Lote 3 - trabajo A
+**Slice:** VS-004 · **Pasos:** P-6, P-7, P-8 (P-9 es manual: no escribí nada) · **Fecha:** 2026-12-01 · **Base:** commit `5f737f2`
+
+## Resumen
+En `notice.spec.ts` hay **25 pruebas nuevas** (15 de TC-098, 6 de TC-094 y 4 de TC-095) y **12 de TC-095 ampliadas** con el aviso a la vista. En `published.spec.ts` hay **5 pruebas publicadas nuevas**, que no ejecuté. Contra la app de hoy, la E2E da **404 pasan, 11 fallan y 27 saltadas** (442). Las capturas dan **60 pasan y 14 fallan** (74). Fallan solo por dos razones: falta el **alto mínimo o su token** (P-6) y **`pageshow` no quita el aviso** (P-7). Con una referencia temporal escrita desde el plan, `notice.spec.ts` y las capturas quedan en verde. No leí `src/`, no hice commits y no hay archivos `*-later`.
+
+**Archivos** (todos en `tests/e2e/`)
+- `notice.spec.ts`: P-6 (TC-098) y P-7 (TC-094 y TC-095 con el aviso a la vista).
+- `notice-helpers.ts` (**nuevo**): estilos del aviso (sacados de `notice.spec.ts`, sin cambiar valores), `readMinHeights`, `CARD_MIN_HEIGHTS` y `expectAnnouncedOnce`. Los usan las pruebas locales y las publicadas (L-042).
+- `field-helpers.ts`:
+  - exporta `KEYBOARD_LIMIT = 417`, y `didactic-screen.spec.ts` borra su copia y la importa (plan §5.3);
+  - recibe `watchRequests` y `expectOnlyTheApp`, que estaban en `published.spec.ts`. Ahora la dirección y los textos son parámetros;
+  - `changeMode` tiene un parámetro nuevo para decir qué se ve del aviso. Por defecto sigue siendo `expectNoNotice`;
+  - `withPausedClock` es el reloj pausado para cualquier forma de abrir. `openAppPaused` lo usa.
+- `published.spec.ts`: `EVIDENCE` de VS-004 y TC-086 (claro y oscuro), TC-091, TC-093 y TC-098.
+- `captures.spec.ts`: son los mismos 22 estados de F-006. Los 14 con el aviso a la vista comprueban además el alto mínimo antes de la foto (L-020).
+
+**Ninguna aserción quedó más débil**
+- Las 12 de TC-095 usaban `openApp`. Ahora usan el reloj pausado y conservan `expectCleared` y `expectColorsOfTheText`. Además exigen, en cada paso, el aviso una sola vez y **cero** cambios en su región.
+- La comparación de cajas de TC-091 pasó a `expectSameBoxes`: sigue en ±0,5 px y ahora revisa también la lista de elementos.
+- `expectOnlyTheApp` busca ahora el texto tal cual **y como lo escribe una dirección** (`%C3%A7`).
+- Un `ws:` del mismo origen local cuenta como la app. En la dirección publicada (`https`), un `ws:` sigue contando como otro origen.
+
+## Cobertura
+| Caso | Prueba (`notice.spec.ts`, salvo que diga otra cosa) | Tipo | Restricción | Resultado y razón del rojo |
+|---|---|---|---|---|
+| TC-098 tamaño y lugar | 6: 390 × 844, 360 × 700 y 320 × 568, en claro y oscuro | E2E | C-010 | **6 rojos:** `calculated min-height`, `notice: "0px"` en vez de `"104px"` |
+| TC-098 token | 1 | E2E | — | **Rojo:** `the token in :root`, recibe `""` |
+| TC-098 crece hacia abajo | 1: 320 px con la letra agrandada por la prueba | E2E | — | Control: pasa |
+| TC-098 teclado abierto | 3: 2, 3 (`a\nb\nc`) y 5 líneas, con `KEYBOARD_LIMIT` | E2E | CA-41 | Control: 3 pasan |
+| TC-098 después de que se va | 2: 390 y 320 | E2E | CA-39 | Control: 2 pasan |
+| TC-098 red y datos | 1 | E2E | C-009, C-010 | Control: pasa |
+| TC-098 cambio de modo | 1: claro → oscuro → claro | E2E | C-010, A-002 | Control: pasa |
+| TC-094 recargar y volver atrás | 2 | E2E | C-010, C-012, D-017 | Control: 2 pasan |
+| TC-094 `pageshow` | 4: `persisted` `true` y `false`, con el campo vacío y con `sol` | E2E | C-010, C-012, D-017, A-002 | **4 rojos:** `right after pageshow`: `notice` tiene el mensaje y se esperaba `""`; lo demás ya coincide |
+| TC-095 con el aviso a la vista | 12 ampliadas | E2E | C-011, C-017 | Control: 12 pasan |
+| TC-095 después de que se va | 4 nuevas: escribir y pegar, con atajo y con orden de edición | E2E | C-011, C-017, A-002 | Control: 4 pasan |
+| TC-086, TC-091, TC-093, TC-098 publicadas | 5 en `published.spec.ts` | E2E publicada | C-009 a C-013, C-017 | **Sin ejecutar** (las corre el Manager). Cargan con `--list` (17 en total) |
+| Capturas, estados 1 a 6 | 22 en `captures.spec.ts` | Capturas | — | **14 rojas:** `calculated min-height`. Las 8 de los estados 1 y 6, sin aviso, pasan |
+
+## Resultados de la ejecución
+- **E2E `iphone` sin referencia** (`npm run test:e2e`, 8 procesos, dos corridas iguales, 3,4 min cada una): **404 pasan, 11 fallan, 27 saltadas** (`fixme` de DT-023). Sin tiempos agotados y sin nada pesado en paralelo (L-076).
+  - Razones: 6 `calculated min-height` + 1 `the token in :root` + 4 `right after pageshow` = 11. Todas están en `notice.spec.ts`.
+- **Capturas sin referencia** (dos corridas iguales): **60 pasan, 14 fallan**.
+- **Unitarias:** 628 de 628. **`npm run check`:** verde.
+- Pruebas del coder: no cambian en este trabajo. Regresión: la CI (la verifica el Manager).
+- Evidencia: no guardé ninguna, porque es trabajo A y está en rojo.
+
+### Prueba de las pruebas (L-045, L-066)
+Inyecté en `openApp`, de forma temporal, el CSS del plan (el token, `.count` y `.notice:not(:empty)` con `min-height`) y un `pageshow` que vacía la región y cancela el temporizador de 5 000 ms. **Ya está retirado:** buscar `TEMP`, `DAMAGE` y `damage` en `tests/` solo encuentra la prueba de daño de `colored-text.spec.ts`, que es de un lote anterior.
+
+| Corrida con la referencia | Resultado |
+|---|---|
+| `notice.spec.ts` | **97 de 97** |
+| Capturas | **74 de 74** (no guardé las imágenes: no son de la app) |
+
+| Daño | Prueba que cae y por qué |
+|---|---|
+| **Borde de `.notice` fijo en el verde claro** (el que pide el plan) | Cambio de modo: `styles from light to dark`, `borderColor` `rgb(31, 107, 51)` en vez de `rgb(255, 221, 85)` |
+| 104 px escritos a mano, sin usar el token | Token: con el token en 150 px, aviso y ficha siguen en 104 px |
+| Aviso 20 px bajo el campo | Tamaño y lugar: 8 px de diferencia con «campo + 12» |
+| El aviso empuja las fichas | Tamaño y lugar: no llega al borde de abajo de Vocales (278,98 contra 296,48) |
+| Aviso detrás de las fichas (`z-index: -1`) | `on top of vowel`: encima está la ficha |
+| Aviso 8 px más ancho | `right of the notice 312, of the cards 304` |
+| Texto sin salto de línea | Nada se corta: 130 px escondidos a un lado y 112 px de desplazamiento de la página |
+| Alto fijo de 104 px | Crece hacia abajo: mide 104 y debía pasar de 124 |
+| Aviso 150 px bajo el campo | Teclado, 5 líneas: termina en 510,98, más de 417 |
+| Al irse, el campo queda de 90 px | Después de que se va (320): 90 px, más de 85 |
+| La app envía lo escrito en una petición al mismo origen | Red: `requests that carry the typed text` (`/x?q=%C3%A7`) |
+| `pageshow` no cancela el temporizador | TC-094: `timers of the notice left`, 1 en vez de 0 |
+| `pageshow` solo actúa con `persisted: true` | TC-094 `persisted: false`: el mensaje sigue |
+| Deshacer reescribe el aviso | TC-095 con el aviso, atajo y orden: 2 cambios en la región |
+| Deshacer hace aparecer un aviso | TC-095 después de que se va: la región ya no está vacía |
+| El aviso vuelve 3 s después de recargar o de volver atrás | Los 2 controles de TC-094: caen en `6 s later`. Así quedó probado que el reloj simulado sigue funcionando después de recargar |
+
+## Fallos
+Ninguno clasificable: es trabajo A.
+
+## Preguntas para el usuario o el Manager
+Ninguna bloquea.
+
+1. **Al correr las publicadas contra la preview del lote 1 fallarán más pruebas que TC-086 y TC-091.** `expectNoNotice` exige la región desde el lote 2, y esa preview no la tiene. Por eso espero rojo también en TC-001, TC-002, TC-024, TC-050, TC-051, TC-053, TC-055, TC-074, TC-078, TC-080, TC-093 y TC-098. Deben pasar P-2 y TC-077. Las de VS-004 deben decir `live regions of the page: the notice after typing c with cedilla` y recibir `[]`. Esto sale de leer las ayudas; no lo ejecuté. Después del rojo hay que **borrar** `evidence/published/` (L-050).
+2. **Reloj en las publicadas:** el plan P-8 dice «instalado y pausado antes de `goto`». Lo instalo antes de `goto` y lo pauso apenas abre, como en el ejemplo del plan §2.3 y en `openAppPaused`. Nada se escribe antes de la pausa. **Recomiendo** dejarlo así.
+3. **TC-087:** en las dos corridas completas, con 8 procesos, sus 3 pruebas largas tardaron entre **13,7 y 15,9 s** (tope: 30 s) y no se agotó ninguna. **No la cambié.** **Recomiendo** partirla solo si la CI o este equipo vuelven a marcarla: cada posición se dividiría en minúsculas y mayúsculas u otras (6 y 7 letras), sin quitar aserciones.
+4. **La comprobación «sin temporizador pendiente» (TC-094)** cuenta los `setTimeout` de 5 000 ms, porque en pantalla no se ve si se canceló. Sale del plan §2.3 (puntos 5 y 8), §5.1 y §5.2. Cada prueba verifica primero que cuenta 1 con el aviso a la vista. Si algún día se cambia la forma de medir el tiempo, hay que cambiar esta comprobación.
+5. **Límite de TC-095:** no afirmo que, después del borrado, deshacer cambie el texto: puede quedar congelado (DT-003). La página llega con el historial vivo (L-072), como en el lote 1. Lo nuevo, que deshacer no toque el aviso, se demostró con los dos daños de deshacer.
+6. **Agregados que no están en la lista del plan**, todos con origen en el contrato:
+   - el token (§2.3 punto 7 y §5.1, «Alto» y «Ficha»);
+   - crece hacia abajo (§5.1, «Alto»);
+   - pinta encima (§5.1, «Lugar»; L-049);
+   - ancho de 358 y 288 px (§5.1);
+   - 5 líneas con teclado (F-006 §5.2);
+   - 360 px también en oscuro;
+   - `persisted: false` (§5.1, «también con `persisted: true`»);
+   - ningún temporizador pendiente y el aviso siguiente dura 5 s (§5.1);
+   - deshacer después de que se va (plan P-7, «o está vacía»);
+   - en el cambio de modo, 3 s antes del cambio, para ver que el tiempo no vuelve a empezar (§5.1).
+7. **Antes del commit en rojo (Manager):** correr `npx knip` (L-058) y revisar el puerto 4173 (L-067); mi guarda no permite ninguno de los dos. Revisé con búsquedas que cada ayuda exportada nueva o movida se usa en otro archivo.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- **Un «sin temporizador pendiente» no se ve en pantalla.** Si el contrato lo pide, la prueba tiene que contar los temporizadores y comprobar primero que su contador ve el que existe. Si no, un `pageshow` que solo vacía la región pasa en verde.
+- **Un control de «sigue igual N segundos después» necesita su propio daño.** Sin hacer volver el aviso a los 3 s, no estaba demostrado que el reloj simulado siguiera funcionando después de recargar.
+
+## Autorrevisión
+**Trabajo A — Rondas:** 2 · **Ronda 1:** 1 ❌ (punto 9: los controles de recargar y volver atrás no tenían daño; los dañé, cayeron y retiré el daño) · **Ronda 2:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TC con su prueba y restricciones duras | ✅ | TC-086, TC-091, TC-093, TC-094, TC-095 y TC-098 con su ID. C-009 a C-013, C-017, D-017 y A-002: ver Cobertura |
+| 2 | Solo pruebas del lote | ✅ | Buscar `TC-099` en `tests/` no encuentra nada. P-9 no tiene pruebas. Sin `*-later` |
+| 3 | Aserciones apoyadas en el contrato | ✅ | Plan §3 (P-6, P-7, P-8), §5.1, §5.2 y §5.3; F-006 §5.2. Agregados y origen: pregunta 6 |
+| 4 | Textos y escapes | ✅ | El texto sale de `NOTICE_TEXT`, sin copia nueva. Lo que se escribe usa `C_CEDILLA` (`\u{00E7}`) y `FACADE`. La petición dañada confirmó la forma `%C3%A7` |
+| 5 | Rechazos: texto en pantalla y conteo | ✅ | `expectCleared` y `expectNoticeShown` exigen el texto exacto; `expectCleared` y `expectColorsOfTheText` exigen los conteos |
+| 6 | Valores límite | ✅ | 320, 360 y 390 px; 4999 y 5000 ms; campo de 2, 3 y 5 líneas; texto más alto que el mínimo. No inventé resultados: p. ej. el foco después de recargar no se comprueba |
+| 7 | Rojo por la razón correcta | ✅ | Leí cada `Error:` de la E2E (11) y de las capturas (14 `calculated min-height`). Ningún error de importación y ningún tiempo agotado |
+| 8 | Nada pasa antes del código sin justificación | ✅ | Las nuevas que pasan son los **controles** que marca el plan en P-6 y P-7, o agregados sobre lo que ya existe (crece hacia abajo, TC-095 después de que se va). Todos tienen un daño que los hace caer |
+| 9 | Prueba de las pruebas | ✅ | Las dos tablas de arriba: en verde con la referencia y en rojo con 16 daños. Las publicadas usan las mismas ayudas, pero no se ejecutaron |
+| 10 | Medidas y transiciones | ✅ | Ninguna fija el número de líneas. Tolerancias del plan (±1 y ±0,5 px). «12 px» y «mismas cajas» se miden en la misma página y con la misma letra. Los altos de 2, 3 y 5 líneas son rangos. La letra agrandada la fija la prueba y una aserción comprueba que se aplicó. El cambio de modo lee los estilos justo después (L-078). **Falta la CI en Linux** (L-044): la mira el Manager |
+| 11 | Cada variante con su corrida | ✅ | Anchos y modos, 2, 3 y 5 líneas, `persisted` por estado y deshacer (forma × texto × veces) tienen cada uno su prueba. Recargar y volver atrás van separadas |
+| 12 | Capturas de los estados del diseño | ✅ | Estados 1 a 6, 22 capturas: con la referencia pasan 74 de 74 |
+| 13 | `npm run check` | ✅ | Verde después de retirar la referencia y el último daño |
+| 14 | Prueba del coder | ✅ | **Sí** siguiendo el plan: una referencia salida solo de él puso en verde las 97. La referencia de `pageshow` actúa por fuera de `main.ts`. Las publicadas: **sí** según las ayudas compartidas, sin ejecución propia |
+| 15 | Prueba del saboteador | ✅ | Una línea por caso, abajo |
+
+**Saboteador**
+- **TC-086 publicada:** si Vite reescribe un estilo o falta el alto mínimo en el CSS construido, caen `readNoticeLooks` o `readMinHeights`.
+- **TC-091 publicada:** un aviso que no se va, o que se va antes de 4,5 s, cae en las dos lecturas.
+- **TC-093 publicada:** una segunda región o el texto repetido cae en el árbol accesible; perder el foco, en `toBeFocused`.
+- **TC-094:** vaciar el campo sin quitar el aviso (la app de hoy), quitarlo sin cancelar el temporizador, actuar solo con `persisted`, o recuperar el aviso al recargar (demostrados).
+- **TC-095:** reescribir o hacer aparecer el aviso al deshacer (demostrado).
+- **TC-098:** sin alto mínimo, sin token, mal puesto, detrás de las fichas, empujándolas, cortado, de alto fijo, fuera de lo que deja el teclado, con un color fijo, dejando la pantalla corrida o enviando el texto (demostrados).
+
+STATUS: DONE

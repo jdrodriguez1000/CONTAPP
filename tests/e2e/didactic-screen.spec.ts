@@ -3,6 +3,7 @@ import {
   expectImageBesideNumber,
   expectNoNotice,
   expectState,
+  KEYBOARD_LIMIT,
   openApp,
   paste,
   readCounts,
@@ -389,11 +390,9 @@ for (const size of [...SIZES, ...LIMIT]) {
   });
 }
 
-// What the keyboard leaves in sight on the iPhone of the photo is 427 px (F-003 §5.2); the
-// test keeps 10 px for the SF Pro font. It is only an approximation: CA-20 is met by the
-// photos of the iPhone (P-7, L-010, L-015). The phrase of 50 characters is not used here,
-// because where it breaks into lines depends on the font.
-const KEYBOARD_LIMIT = 417;
+// With the keyboard open, as far as KEYBOARD_LIMIT (field-helpers.ts). CA-20 is met by the
+// photos of the iPhone (P-7). The phrase of 50 characters is not used here, because where
+// it breaks into lines depends on the font.
 
 // 2 lines because the text wraps, with any font: words are added until a third line shows
 // up, and the last one is taken out. One more word adds one line at most, so what is left

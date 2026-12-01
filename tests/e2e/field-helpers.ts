@@ -189,14 +189,69 @@ export async function expectNoticeShown(app: App, what = "the notice is on scree
   await expectScreenNotice(app, NOTICE_TEXT, what);
 }
 
-// The app with a clock that only moves when the test says so: `page.clock.runFor(ms)`
-// (plan VS-004 §2.3). Paused 1 s after the time of the page once it is open, so a slow
-// load never asks to pause in the past. With it paused, requestAnimationFrame does not run.
-export async function openAppPaused(page: Page): Promise<App> {
+// A page with a clock that only moves when the test says so: `page.clock.runFor(ms)`
+// (plan VS-004 §2.3). Installed before `open` loads the page, and paused 1 s after the time
+// of the page once it is open, so a slow load never asks to pause in the past. With it
+// paused, requestAnimationFrame does not run.
+export async function withPausedClock(page: Page, open: () => Promise<App>): Promise<App> {
   await page.clock.install({ time: new Date("2026-01-01T08:00:00") });
-  const app = await openApp(page);
+  const app = await open();
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   return app;
+}
+
+export async function openAppPaused(page: Page): Promise<App> {
+  return withPausedClock(page, () => openApp(page));
+}
+
+// What the keyboard leaves in sight on the iPhone of the photo is 427 px (F-003 §5.2); the
+// tests keep 10 px for the SF Pro font. It is only an approximation, for a viewport of
+// 390 x 427: the iPhone itself is checked by hand (L-010, L-015).
+export const KEYBOARD_LIMIT = 417;
+
+// Everything the page asks for, and what each request carries. It is called before the
+// address is opened.
+export function watchRequests(page: Page, context: BrowserContext) {
+  const requests: Array<{ url: string; sent: string }> = [];
+  context.on("request", (request) => {
+    requests.push({
+      url: request.url(),
+      sent: `${request.url()} ${request.postData() ?? ""} ${JSON.stringify(request.headers())}`,
+    });
+  });
+  page.on("websocket", (socket) => {
+    // A socket to the same address has the same origin as the page.
+    const url = socket.url().replace(/^ws/, "http");
+    requests.push({ url, sent: url });
+    socket.on("framesent", (frame) => requests.push({ url, sent: String(frame.payload) }));
+  });
+  return requests;
+}
+
+// All to the address of the app, and none with any of the typed texts, as they are or as
+// an address writes them.
+export function expectOnlyTheApp(
+  requests: Array<{ url: string; sent: string }>,
+  address: string,
+  typed: string[],
+) {
+  const origin = new URL(address).origin;
+  // Proves the listener works: loading the page itself was seen.
+  expect(requests.map((request) => request.url)).toContain(`${origin}/`);
+  // A data: address carries its own content, so it counts as part of the app.
+  expect(
+    requests
+      .map((request) => request.url)
+      .filter((url) => !url.startsWith("data:") && new URL(url).origin !== origin),
+    "requests to another site",
+  ).toEqual([]);
+  const forms = typed.flatMap((text) => [text, encodeURIComponent(text)]);
+  expect(
+    requests.filter((request) =>
+      forms.some((form) => request.sent.toLowerCase().includes(form.toLowerCase())),
+    ),
+    "requests that carry the typed text",
+  ).toEqual([]);
 }
 
 // Value, counts and no notice after something entered (fully or in part).
@@ -317,8 +372,14 @@ async function whatIsWritten(app: App) {
 }
 
 // The phone changes its mode with the app open (CA-28, TC-078): the colors change, nothing
-// else does, and the page is the same one. Needs markDocument() before.
-export async function changeMode(app: App, scheme: Scheme, what: string) {
+// else does, and the page is the same one. Needs markDocument() before. `expectNotice`
+// says what must be seen of the notice: none, unless the mode changes with it on screen.
+export async function changeMode(
+  app: App,
+  scheme: Scheme,
+  what: string,
+  expectNotice: (app: App) => Promise<void> = expectNoNotice,
+) {
   const before = await whatIsWritten(app);
 
   await app.page.emulateMedia({ colorScheme: scheme });
@@ -326,7 +387,7 @@ export async function changeMode(app: App, scheme: Scheme, what: string) {
   await expectModeLooks(app.page, before.painted, scheme);
   expect(await whatIsWritten(app), `${what}: text, cursor, colors and counts`).toEqual(before);
   await expectSameDocument(app.page, what);
-  await expectNoNotice(app);
+  await expectNotice(app);
 }
 
 // How the field and the cards look, to catch a color or a mark (D-007).
