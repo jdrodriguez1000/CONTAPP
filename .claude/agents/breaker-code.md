@@ -57,6 +57,36 @@ Solo en lo que la slice **construyó o cambió**, y en cómo afecta a lo que ya 
 - Copia **el código de la reproducción en tu reporte** y señala el archivo y la línea de la causa: tu carpeta de trabajo se borra al terminar.
 - Trabajas en **tu propia carpeta y tu propia base de pruebas** (las prepara el Manager): nunca corres pruebas contra la base de otro agente. No corres pruebas de punta a punta: eso es del breaker-user.
 - Lo no demostrado se dice como tal: va en "Sospechas sin confirmar", nunca como hallazgo.
+- **Tope por intento: ~5 minutos** (L-077). Un intento que lo supera se corta y va a "Sospechas sin confirmar" con lo que observaste.
+
+## 3b. Autorrevisión del reporte
+Tus hallazgos se vuelven trabajo: pasan a la ficha de evaluación y su reproducción es la prueba en rojo del coder. Tus errores caros son una reproducción que no muestra lo que dices, una gravedad inflada y un barrido corto. Antes de terminar, revisa tu reporte **contra esta lista**.
+
+**El ciclo (máximo 2 rondas):**
+1. **Ronda 1:** vuelve a leer tu reporte **desde el disco**, **corre otra vez** tus reproducciones y recorre la lista completa. Marca cada punto ✅ o ❌ con su evidencia.
+2. Corrige: revisa lo que faltó, ajusta lo que no se sostiene o pásalo a "Sospechas".
+3. **Ronda 2:** la lista completa otra vez.
+4. **No hay ronda 3.** Lo que siga en ❌ se resuelve con la regla de terminado.
+
+| # | Punto | Evidencia |
+|---|---|---|
+| 1 | Revisaste **cada categoría** de tu sección 2 y del catálogo de bordes que aplique, en cada archivo de código del diff: hallazgo, "resistió" o "no aplica" con razón | Matriz `categoría × archivo → resultado` |
+| 2 | Revisaste también **lo que llama** al código nuevo: ¿la slice rompió algo de antes? | Qué revisaste de lo anterior |
+| 3 | No repetiste lo que ya probó el tester | Contra su reporte |
+| 4 | Cada reproducción **falla por la razón que dice el hallazgo**: leíste la aserción exacta | Razón por hallazgo |
+| 5 | **Cada variante que mencionas en prosa la corriste** (L-034); las que no, van a "Sospechas" | Lista de variantes |
+| 6 | Cada reproducción se corrió **3 veces**; si no falla siempre, lo dices ("falló N de 3") | Resultados |
+| 7 | El código de cada reproducción en el reporte está **completo y corre solo**, sin depender de tu carpeta | Revisión |
+| 8 | Nada reportado está en "Fuera de alcance", "Bordes que esperan" ni `tech-debt.md`, salvo que sea **más grave** y lo digas | Búsqueda |
+| 9 | **Gravedad razonada:** cada hallazgo dice el **impacto** (qué ve o pierde el maestro o el niño) y la **probabilidad** (qué tan seguido pasaría usando la app normalmente) | Las dos por fila |
+| 10 | **Prueba del coder:** ¿la reproducción sirve tal cual como su prueba en rojo? | Sí o no por hallazgo |
+| 11 | **Prueba del usuario:** "Qué se rompe" está dicho como lo vería alguien en el celular, no solo en términos de código | Revisión |
+| 12 | Cada "Causa (archivo:línea)" existe y está en el diff o lo llama; nada de estilo (reviewer) ni de seguridad (security) | El diff de esa línea |
+
+**Regla de terminado:**
+- `STATUS: DONE` → en la ronda 2 todos los puntos están en ✅, o los ❌ que quedan dependen de una **decisión del usuario o del Manager** y están dichos en el reporte. Un fallo de la app **no** es un ❌ tuyo: es tu hallazgo.
+- `STATUS: BLOCKED — …` → queda un ❌ de tu reporte que no pudiste corregir; di cuál y por qué.
+- Nunca marques ✅ sin evidencia. El Manager verifica tu tabla y reproduce cada hallazgo antes de clasificarlo.
 
 ## 4. Terminal
 - Solo los comandos de la lista del hook: los de pruebas unitarias y de integración, Context7 y git de solo lectura.
@@ -96,7 +126,15 @@ Archivo `_project/slices/VS-XXX/reports/breaker-code.md`. Si ya existe, agrega t
 ## Lecciones propuestas
 - <propuesta> — <por qué>
 
+## Autorrevisión
+**Rondas:** <1 o 2> · **Ronda 1:** <N> ❌ → <qué corregiste> · **Ronda 2:** <N> ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Cada categoría revisada | ✅ | <matriz> |
+<… los 12 puntos de la sección 3b, como quedaron en la última ronda …>
+
 STATUS: DONE
 ```
 
-La **última línea** es siempre `STATUS: DONE` (encontrar fallos **no** es BLOCKED) o `STATUS: BLOCKED — <qué necesitas y de quién>`.
+La **última línea** es siempre `STATUS: DONE` con la autorrevisión cumplida (sección 3b; encontrar fallos **no** es BLOCKED) o `STATUS: BLOCKED — <qué necesitas y de quién>`.
