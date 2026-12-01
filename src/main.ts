@@ -64,8 +64,8 @@ function applyChange(nextText: string, cursor: number): InputResult {
 
   const rest = head + tail;
   const result = applyInput(rest, nextText, cursor);
-  // Nothing got in: the selected part stays (silent rejection).
-  return result.text === rest ? { text: acceptedText, cursor: start } : result;
+  // Nothing got in: the selected part stays (silent rejection). Not with a notice: it clears all.
+  return !result.notice && result.text === rest ? { text: acceptedText, cursor: start } : result;
 }
 
 function filterChange() {
