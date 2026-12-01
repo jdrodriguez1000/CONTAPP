@@ -30,28 +30,48 @@ export function textLength(text: string): number {
   return splitGraphemes(text.normalize("NFC")).length;
 }
 
+// A letter of another language: a letter that is not exactly a Spanish one (C-011).
+function isForeignLetter(character: string): boolean {
+  return LETTER.test(character) && !SPANISH_LETTER.test(character);
+}
+
 // A letter gets in only if it is exactly a Spanish one. On anything else, the combining
 // marks are dropped and the base stays (D-018).
 function keepAllowed(character: string): string {
-  if (LETTER.test(character)) return SPANISH_LETTER.test(character) ? character : "";
+  if (isForeignLetter(character)) return "";
+  if (LETTER.test(character)) return character;
   if (STARTS_WITH_MARK.test(character) || FOREIGN_DIGIT.test(character)) return "";
   return character.replace(MARKS, "");
 }
 
-function filterPlain(text: string): string {
+function removeInvisibles(text: string): string {
   // NFC again: without the invisible, a letter and its mark can join (C-014).
-  return keepAllowed(text.replace(INVISIBLE, "").normalize("NFC"));
+  return text.replace(INVISIBLE, "").normalize("NFC");
+}
+
+// The two parts of one character: the one judged as text, and a number key or an emoji,
+// which passes whole.
+function splitCharacter(grapheme: string): { judged: string; freePass: string } {
+  const numberKey = NUMBER_KEY.exec(grapheme);
+  if (numberKey) return { judged: "", freePass: numberKey[0] };
+  const emojiAt = grapheme.search(EMOJI_START);
+  if (emojiAt === -1) return { judged: grapheme, freePass: "" };
+  // What was glued before the emoji (a "prepend" character) is checked on its own.
+  const emoji = grapheme.slice(emojiAt).replace(STUCK_TO_EMOJI, "");
+  return { judged: grapheme.slice(0, emojiAt), freePass: emoji };
 }
 
 // What gets in from one character: all of it, a clean version or nothing ("").
 function filterGrapheme(grapheme: string): string {
-  const numberKey = NUMBER_KEY.exec(grapheme);
-  if (numberKey) return numberKey[0];
-  const emojiAt = grapheme.search(EMOJI_START);
-  if (emojiAt === -1) return filterPlain(grapheme);
-  // What was glued before the emoji (a "prepend" character) is checked on its own.
-  const emoji = grapheme.slice(emojiAt).replace(STUCK_TO_EMOJI, "");
-  return filterPlain(grapheme.slice(0, emojiAt)) + emoji;
+  const { judged, freePass } = splitCharacter(grapheme);
+  return keepAllowed(removeInvisibles(judged)) + freePass;
+}
+
+// True if any character brings a letter of another language: it asks for the notice (D-006).
+export function hasForeignLetter(text: string): boolean {
+  return splitGraphemes(text.normalize("NFC")).some((grapheme) =>
+    isForeignLetter(removeInvisibles(splitCharacter(grapheme).judged)),
+  );
 }
 
 // Where the new part starts: what did not change before the cursor, moved back to the
@@ -76,10 +96,6 @@ function takeWhileItFits(characters: string[], before: string, after: string): s
     taken += character;
   }
   return taken;
-}
-
-export function hasForeignLetter(_text: string): boolean {
-  return false; // Skeleton: not built yet.
 }
 
 // Only what was just typed or pasted is filtered; the rest was already accepted.
