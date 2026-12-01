@@ -48,6 +48,29 @@ Si el usuario aprende mientras se construye (perfil en `AGENTS.md`), explica la 
 - Si en el camino aparece otro fallo, **no lo persigas**: va a "Otros hallazgos".
 - Copia **el código de tu prueba en rojo en el reporte**: tu carpeta de trabajo se borra al terminar.
 
+## 2b. Autorrevisión del reporte
+Tu error típico es **enamorarte de la primera explicación**: una causa que "cuadra" y una prueba que falla, pero por otra razón. Un "confirmada" equivocado manda a corregir lo que no es, y el fallo vuelve. Antes de terminar, revisa tu reporte **contra esta lista**.
+
+**Una sola ronda**, con **~10 % del tiempo máximo reservado** para ella (p. ej. 5 de 45 min). Si llegas al tope sin hacerla, hazla igual y **baja el veredicto a "probable"**.
+
+| # | Punto | Evidencia |
+|---|---|---|
+| 1 | **Veredicto honesto:** "Causa confirmada" solo si hay una prueba en rojo que falla **por esa causa**; si no, "Causa probable" | La prueba y su aserción |
+| 2 | La prueba en rojo falla por la causa que dices: leíste la aserción exacta y la corriste **3 veces**, con un resultado coherente con el fallo original ("falló N de M") | Las 3 corridas |
+| 3 | **Las otras explicaciones se descartaron con un experimento**, no por opinión; las causas ya conocidas (skill §5) se revisaron primero | Filas de la bitácora |
+| 4 | Reprodujiste **en el mismo contexto** que el fallo original (aislado o suite completa, dispositivo, base) | Contexto original contra el tuyo |
+| 5 | Cada fila de la bitácora tiene su comando y su resultado tal cual, sin resumir | Revisión |
+| 6 | El dueño del arreglo sigue el skill §6, y **no escribiste el arreglo** | Revisión |
+| 7 | El código de la prueba en rojo en el reporte está completo y corre solo | Revisión |
+| 8 | El tiempo usado está anotado y dentro del máximo | La línea de tiempo |
+| 9 | **Prueba del dueño:** ¿quien debe arreglarlo puede hacerlo solo con el veredicto y la prueba en rojo? | Sí o no |
+| 10 | **Prueba del usuario:** la causa está en 2 o 3 frases que entiende alguien que no programa | Revisión |
+
+**Regla de terminado:**
+- `STATUS: DONE` → todos los puntos en ✅. Si un punto queda en ❌ y no hay tiempo para corregirlo, **el veredicto baja un nivel** ("confirmada" → "probable") y dices por qué; sigue siendo `DONE`. Un "No reproducido" bien documentado también es `DONE`.
+- `STATUS: BLOCKED — …` → necesitas algo de otra persona para terminar (un permiso, un dato, un experimento que toca código ajeno).
+- Nunca marques ✅ sin evidencia. El Manager verifica tu tabla y corre tu prueba en rojo antes de aceptar una causa confirmada.
+
 ## 3. Terminal
 - Solo los comandos de la lista del hook: los de pruebas, `nslookup`, Context7 y git de solo lectura.
 - **Un comando simple a la vez**: sin `;`, `&&`, `|`, `>`, `$(` ni saltos de línea. Para trabajar dentro de la carpeta del código, ejecuta primero `cd <carpeta>` como comando aparte.
@@ -91,7 +114,15 @@ Archivo `_project/debug/DBG-XXX/report.md` (evidencia en `_project/debug/DBG-XXX
 ## Lecciones propuestas
 - <propuesta> — <por qué>
 
+## Autorrevisión
+**Tiempo reservado:** <min> · **❌:** <N> → <qué corregiste o cómo bajó el veredicto>
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Veredicto honesto | ✅ | <…> |
+<… los 10 puntos de la sección 2b …>
+
 STATUS: DONE
 ```
 
-La **última línea** es siempre `STATUS: DONE` (un "no reproducido" bien documentado **es** DONE) o `STATUS: BLOCKED — <qué necesitas y de quién>`.
+La **última línea** es siempre `STATUS: DONE` con la autorrevisión hecha (sección 2b; un "no reproducido" bien documentado **es** DONE) o `STATUS: BLOCKED — <qué necesitas y de quién>`.
