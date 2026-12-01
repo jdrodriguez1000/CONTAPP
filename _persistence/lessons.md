@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-01
-**Último ID usado:** L-090
+**Último ID usado:** L-092
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -59,10 +59,12 @@
 - L-075 — Una prueba de un estado intermedio no fija "el valor de antes" sin comprobar que cuadra con lo que se ve en ese momento: TC-083 daba por bueno el defecto BRK-C-1 → VEGU
 - L-076 — En este equipo, la E2E completa con 8 procesos agota tiempos (19 de 305) que con 1 proceso pasan: un rojo local por tiempo en la corrida completa se confirma en la CI o con `--workers=1` antes de investigar
 - L-083 — La espera del reporte busca un título ASCII exacto con `grep -F`, dicho en el paquete; nunca `.` en lugar de una ñ o una tilde → VEGU
+- L-092 — El reloj de Playwright prueba el borde exacto de un temporizador (4999 y 5000 ms) sin esperas: una medida de ±0,5 s deja pasar un aviso de 5,4 s
 
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-091 — Una frase del contrato con varios verbos ("escribir, borrar o deshacer no cambian el tiempo") lleva un caso por verbo: faltaba deshacer y lo encontró la autorrevisión del tester → VEGU
 - L-085 — Con una lista de autorrevisión nueva, hacer una prueba en seco sobre un entregable ya aprobado antes de construir: el plan de VS-004 tenía 2 huecos y la corrección destapó un tercero (dos `contrast` distintas) → VEGU
 - L-090 — Cuando el tester deja en rojo todo un lote en un solo commit, "E2E completa en verde" vale al cierre del lote, no al de cada paso: el plan lo dice así (candidato a punto del planner en la retrospectiva) → VEGU
 - L-084 — Una lección que el agente solo lee al iniciar no garantiza que se aplique: se vuelve un punto de su autorrevisión, con evidencia, y otro (el Manager) lo verifica → VEGU
@@ -988,3 +990,23 @@
 - **Cómo aplicarla:** candidato a punto de la lista del planner (retrospectiva de VS-004, §9.8).
 - **Estado:** Vigente
 - **Relacionada con:** D-038, PI-4 → VEGU
+
+### L-091 — 2026-12-01 — Un caso por verbo de una frase del contrato
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** en el trabajo A del lote 2 de VS-004, el plan §5.1 dice "escribir letras del español, borrar o deshacer no cambian ese tiempo". El tester tenía escribir y borrar; faltaba deshacer, y ningún `TC` lo pedía. Lo encontró el punto 11 de su autorrevisión (ronda 1, 1 ❌).
+- **Lección:** cada verbo de una frase del contrato es una variante con su propia prueba.
+- **Por qué importa:** la variante que falta es justo la que un código distinto (el atajo de deshacer) puede romper.
+- **Cómo aplicarla:** al leer una regla con una lista ("X, Y o Z no cambian…"), contar los verbos y buscar una prueba por cada uno; candidato a precisar el punto 11 del tester en la retrospectiva de VS-004.
+- **Estado:** Vigente
+- **Relacionada con:** D-036, L-084 → VEGU
+
+### L-092 — 2026-12-01 — Probar el borde exacto de un temporizador con el reloj de Playwright
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** el plan pedía medir el aviso a los 4,5 s y a los 5,5 s. El tester agregó 4999 y 5000 ms y comprobó con un daño que un aviso de 5400 ms pasaba la medida gruesa y caía en la fina.
+- **Lección:** con `page.clock` pausado, el borde exacto (1 ms antes y en el límite) cuesta lo mismo que una medida gruesa y es la que protege "nunca más de N".
+- **Por qué importa:** A-002 fija 5 s; una medida de ±0,5 s acepta 5,4 s.
+- **Cómo aplicarla:** todo temporizador se prueba en `N − 1` y `N` ms además de la medida aproximada.
+- **Estado:** Vigente
+- **Relacionada con:** L-076, A-002
