@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-01
-**Último ID usado:** L-092
+**Último ID usado:** L-095
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -59,11 +59,14 @@
 - L-075 — Una prueba de un estado intermedio no fija "el valor de antes" sin comprobar que cuadra con lo que se ve en ese momento: TC-083 daba por bueno el defecto BRK-C-1 → VEGU
 - L-076 — En este equipo, la E2E completa con 8 procesos agota tiempos (19 de 305) que con 1 proceso pasan: un rojo local por tiempo en la corrida completa se confirma en la CI o con `--workers=1` antes de investigar
 - L-083 — La espera del reporte busca un título ASCII exacto con `grep -F`, dicho en el paquete; nunca `.` en lugar de una ñ o una tilde → VEGU
+- L-093 — Lo que el contrato pide y no se ve en pantalla (temporizador pendiente) se cuenta, y el contador se prueba primero donde sí hay algo que contar
+- L-095 — Las capturas que no deben cambiar entre lotes se comparan por hash: cubre lo que la muestra a ojo del designer no cubre → VEGU
 - L-092 — El reloj de Playwright prueba el borde exacto de un temporizador (4999 y 5000 ms) sin esperas: una medida de ±0,5 s deja pasar un aviso de 5,4 s
 
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-094 — Un control de "sigue igual N s después" necesita un daño que produzca el evento en esa ventana
 - L-091 — Una frase del contrato con varios verbos ("escribir, borrar o deshacer no cambian el tiempo") lleva un caso por verbo: faltaba deshacer y lo encontró la autorrevisión del tester → VEGU
 - L-085 — Con una lista de autorrevisión nueva, hacer una prueba en seco sobre un entregable ya aprobado antes de construir: el plan de VS-004 tenía 2 huecos y la corrección destapó un tercero (dos `contrast` distintas) → VEGU
 - L-090 — Cuando el tester deja en rojo todo un lote en un solo commit, "E2E completa en verde" vale al cierre del lote, no al de cada paso: el plan lo dice así (candidato a punto del planner en la retrospectiva) → VEGU
@@ -1010,3 +1013,33 @@
 - **Cómo aplicarla:** todo temporizador se prueba en `N − 1` y `N` ms además de la medida aproximada.
 - **Estado:** Vigente
 - **Relacionada con:** L-076, A-002
+
+### L-093 — 2026-12-01 — "Sin temporizador pendiente" no se ve en pantalla: se cuenta
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** en el trabajo A del lote 3 de VS-004 (TC-094), el contrato pide que `pageshow` quite el aviso **y** cancele su temporizador. Un `pageshow` que solo vacía la región se ve igual en pantalla. El tester contó los `setTimeout` de 5000 ms y comprobó primero que su contador ve el que existe con el aviso a la vista; un daño ("`pageshow` no cancela el temporizador") cayó.
+- **Lección:** lo que el contrato pide y no se ve en pantalla se mide con un contador, y el contador se prueba primero contra el caso donde sí hay algo que contar.
+- **Por qué importa:** sin el contador, una implementación a medias pasa en verde.
+- **Cómo aplicarla:** ante "no queda nada pendiente" (temporizadores, escuchas), contar antes (debe dar 1) y después (debe dar 0).
+- **Estado:** Vigente
+- **Relacionada con:** L-092, L-045
+
+### L-094 — 2026-12-01 — Un control de "sigue igual N segundos después" necesita su propio daño
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 3 de VS-004, los controles de recargar y volver atrás (TC-094) pasaban desde antes. La autorrevisión del tester (ronda 1, punto 9) vio que no tenían daño: no estaba demostrado que el reloj simulado siguiera funcionando después de recargar. Un daño que hace volver el aviso a los 3 s los hizo caer.
+- **Lección:** una prueba de "no pasa nada en N segundos" que ya está en verde no prueba nada hasta que un daño que sí hace pasar algo la hace caer.
+- **Por qué importa:** si el reloj dejó de avanzar, la prueba pasa siempre.
+- **Cómo aplicarla:** toda prueba de ausencia en el tiempo lleva un daño que produce el evento dentro de esa ventana.
+- **Estado:** Vigente
+- **Relacionada con:** L-045, L-066, L-076
+
+### L-095 — 2026-12-01 — Comparar por hash las capturas que no deben cambiar entre lotes
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** en la revisión visual del lote 2 de VS-004, el designer comparó a ojo solo una muestra de las capturas de VS-003 y pidió una comparación automática. El Manager comparó por `md5sum` las 56 imágenes de `lote-1/` y `lote-2/`: idénticas.
+- **Lección:** con letra y máquina fijas, las capturas de estados que no deben cambiar salen idénticas byte por byte; un hash lo confirma en segundos y cubre lo que la muestra a ojo no cubre.
+- **Por qué importa:** un cambio de CSS puede mover un estado que nadie miró.
+- **Cómo aplicarla:** en la etapa 11, el Manager compara por hash las capturas que no tocan el lote y le pasa al designer solo las que cambiaron; candidato a paso del playbook → VEGU.
+- **Estado:** Vigente
+- **Relacionada con:** L-043, D-039
