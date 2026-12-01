@@ -1,6 +1,6 @@
 # Lecciones aprendidas
-**Última actualización:** 2026-11-30
-**Último ID usado:** L-084
+**Última actualización:** 2026-12-01
+**Último ID usado:** L-090
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -30,6 +30,10 @@
 - L-059 — Antes de poner una política de seguridad de contenido (CSP), inventariar las fuentes de imagen, también las `data:` dentro del CSS: una CSP estricta borra los dibujos sin error
 
 ### Herramienta
+- L-086 — Un script inyectado antes de la app (un `input` en fase de captura) sirve al tester de implementación de referencia también para comportamiento: ve sus pruebas en verde sin leer `src/` y detecta contradicciones del plan → VEGU
+- L-087 — La herramienta de edición convierte `\uXXXX` en el carácter real; `\u{…}` se conserva: usar siempre `\u{…}` y buscar invisibles después de editar → VEGU
+- L-088 — Si la CI falla al instalar WebKit por red de Ubuntu (`apt`, "Resource temporarily unavailable"), es del entorno: se repite una vez con `gh run rerun <id> --failed`, sin tocar el código
+- L-089 — La dirección estable de la preview de una rama sale con `vercel inspect <enlace de Vercel del estado del commit>` → "Aliases" (`contapp-git-feature-vs-00-<hash>-…`); ya no hace falta pedírsela al usuario (L-007)
 - L-079 — Al dejar como deuda un defecto de corte de línea, se marca el grupo entero expuesto → VEGU
 - L-048 — La barra de Vercel de las previews guarda claves en `sessionStorage` y pide a `vercel.live`: la prueba de "nada se guarda" falla por ella; se apaga en las previews, la prueba no se relaja
 - L-049 — Un estilo calculado (`mask-image`) dice qué dibujo se pidió, no que se pinte: en la versión publicada se leen los píxeles → VEGU
@@ -38,7 +42,6 @@
 - L-002 — Ediciones masivas con tildes, emojis y comillas: escribir un script en el scratchpad, no un heredoc en Bash
 - L-004 — Las maquetas HTML se verifican con capturas de Edge sin ventana (`msedge --headless --screenshot`), porque el designer no puede abrir un navegador
 - L-006 — Si la preview de Vercel "falla", mirar primero `curl -sI`: un 302 a `vercel.com/sso-api` es la protección encendida, no la app
-- L-007 — La dirección de la preview de rama no sale por `gh` (apunta al panel privado): pedirla una vez al usuario; es estable para toda la rama
 - L-009 — Letras en dos piezas en pruebas: armarlas con `String.fromCharCode(0x0301)` y revisar con `\p{Mn}`
 - L-010 — Las capturas simuladas (Windows) no usan SF Pro: lo que cabe se confirma en el iPhone real
 - L-011 — La guarda de Bash del coder bloquea `;` en los mensajes de commit → VEGU
@@ -60,6 +63,8 @@
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-085 — Con una lista de autorrevisión nueva, hacer una prueba en seco sobre un entregable ya aprobado antes de construir: el plan de VS-004 tenía 2 huecos y la corrección destapó un tercero (dos `contrast` distintas) → VEGU
+- L-090 — Cuando el tester deja en rojo todo un lote en un solo commit, "E2E completa en verde" vale al cierre del lote, no al de cada paso: el plan lo dice así (candidato a punto del planner en la retrospectiva) → VEGU
 - L-084 — Una lección que el agente solo lee al iniciar no garantiza que se aplique: se vuelve un punto de su autorrevisión, con evidencia, y otro (el Manager) lo verifica → VEGU
 - L-080 — Una prueba que fija un defecto vigente lo dice en su título → VEGU
 - L-070 — Si el paquete pide un paso que la guarda del agente no permite (compilar, revisar un puerto, borrar un archivo), el Manager lo hace antes o se ajusta la guarda: el coder llegó a editar `playwright.config.ts` de forma temporal para rodearlo → VEGU
@@ -151,7 +156,7 @@
 - **Lección:** la dirección de la preview de rama se pide al usuario (panel → *Domains*) una vez; es la misma para todos los push de esa rama.
 - **Por qué importa:** ahorra intentos y permite correr `test:published` en cada lote sin volver a preguntar.
 - **Cómo aplicarla:** anotarla en la decisión o en `progress.md` al obtenerla; para un rojo "publicado" usar una dirección que aún no tenga la app.
-- **Estado:** Vigente
+- **Estado:** Obsoleta (2026-12-01): la dirección sale con `vercel inspect`, L-089
 - **Relacionada con:** D-013, plan VS-001 P-2
 
 ### L-008 — 2026-11-26 — Commits de los agentes sin `Co-Authored-By`
@@ -923,3 +928,63 @@
 - **Cómo aplicarla:** en la retrospectiva de agentes (manual §9.8), cada lección nueva que nombre a un agente se evalúa como punto de su lista; al promoverla sale del índice.
 - **Estado:** Vigente
 - **Relacionada con:** D-036 a D-045, regla "Una lección escrita no basta" de este archivo → VEGU
+
+### L-085 — 2026-12-01 — Prueba en seco de una lista nueva antes de construir
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** el planner pasó su lista nueva (D-038) sobre el plan de VS-004 ya aprobado, sin cambiarlo: faltaba la referencia de estimación por lote y dos ayudas de prueba iban a copiarse otra vez (L-042). Al corregir, su segunda ronda encontró que las dos copias de `contrast` usaban cortes sRGB distintos. Además dijo qué puntos de su lista eran ambiguos o imposibles de verificar desde su zona.
+- **Lección:** una lista de autorrevisión nueva se prueba primero en seco sobre algo ya aprobado; sale barato y prueba la lista y el entregable a la vez.
+- **Por qué importa:** los tres huecos habrían llegado al tester y al coder, que no pueden preguntar al planner.
+- **Cómo aplicarla:** al estrenar o cambiar la lista de un agente, una corrida en seco sin permiso de escritura sobre su último entregable; sus notas "Sobre la lista" van a la retrospectiva (§9.8).
+- **Estado:** Vigente
+- **Relacionada con:** D-038, D-045, D-046 → VEGU
+
+### L-086 — 2026-12-01 — Implementación de referencia inyectada para pasos de comportamiento
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** en el trabajo A del lote 1 de VS-004, el tester inyectó en `openApp` un script temporal escrito desde el plan §5.2 (un `input` en fase de captura que borra ante una letra ajena). Con él vio en verde 139 de 139 pruebas, y con versiones dañadas comprobó que fallaban por su razón; encontró que el plan, leído al pie de la letra, haría avisar a ª y º, y que TC-095 detecta un historial sin invalidar.
+- **Lección:** L-045 y L-066 (referencia inyectada) sirven también para comportamiento, no solo para estilos.
+- **Por qué importa:** el tester no lee `src/`; sin la referencia, una prueba que nunca podría pasar se descubre recién con el coder.
+- **Cómo aplicarla:** en pasos de lógica con E2E, el tester puede inyectar una referencia temporal desde el plan, retirarla y dejar en el reporte la tabla de corridas (referencia, dañada).
+- **Estado:** Vigente
+- **Relacionada con:** L-045, L-066, punto 9 del tester → VEGU
+
+### L-087 — 2026-12-01 — Escapes `\uXXXX` que la herramienta de edición convierte
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** el tester escribió `\uXXXX` en un script temporal y la herramienta de edición lo guardó como el carácter real; la forma `\u{…}` se conservó.
+- **Lección:** en pruebas y scripts, los caracteres especiales se escriben como `\u{…}`.
+- **Por qué importa:** un carácter invisible real en el archivo no se ve en la revisión y cambia lo que la prueba mide (L-018).
+- **Cómo aplicarla:** usar `\u{…}`; después de editar, buscar invisibles y combinables literales.
+- **Estado:** Vigente
+- **Relacionada con:** L-009, L-018, punto 4 del tester → VEGU
+
+### L-088 — 2026-12-01 — La CI falla al instalar WebKit por la red de Ubuntu
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** la CI 46669634627 (VS-004 lote 1) falló en `npx playwright install --with-deps webkit`: `apt` no pudo bajar `fonts-ipafont-gothic` y `fonts-unifont` de security.ubuntu.com ("Could not wait for server fd - select (11: Resource temporarily unavailable)"). Las unitarias ya estaban en verde. Al repetir solo el trabajo fallido, todo salió en verde (369 E2E).
+- **Lección:** un fallo de descarga de paquetes en la instalación es del entorno; se repite una vez antes de investigar.
+- **Por qué importa:** evita tocar código o pruebas por un fallo que no es de ellos.
+- **Cómo aplicarla:** leer `gh run view <id> --log-failed`; si es `apt`/red, `gh run rerun <id> --failed`. Si se repite, es candidato del catálogo de `debugging-method` y de cachear los navegadores en la CI.
+- **Estado:** Vigente
+- **Relacionada con:** L-076, `debugging-method`
+
+### L-089 — 2026-12-01 — La dirección de la preview de la rama sale de `vercel inspect`
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** `gh` no devolvió despliegues; el estado de Vercel del commit traía solo el enlace al panel. `vercel inspect <ese enlace>` mostró en "Aliases" la dirección estable de la rama.
+- **Lección:** la dirección estable sale de `vercel inspect` sobre el enlace del estado del commit (`gh api repos/<repo>/commits/<sha>/statuses`).
+- **Por qué importa:** L-007 decía que había que pedírsela al usuario.
+- **Cómo aplicarla:** al subir la rama, `vercel inspect` → "Aliases"; comprobar con `curl -sI` antes de dársela al usuario.
+- **Estado:** Vigente
+- **Relacionada con:** L-007, L-026
+
+### L-090 — 2026-12-01 — "E2E completa en verde" al cierre del lote, no de cada paso
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** el coder de VS-004 lote 1 no pudo cumplir el "terminado cuando" de P-1 y P-2 (E2E completa en verde), porque el tester deja en rojo todo el lote en un solo commit; lo comprobó al cierre del lote.
+- **Lección:** cuando las pruebas del lote llegan juntas, el criterio de cada paso es su rojo pasado a verde y el de la E2E completa es el del lote.
+- **Por qué importa:** un criterio imposible de cumplir enseña a ignorar criterios.
+- **Cómo aplicarla:** candidato a punto de la lista del planner (retrospectiva de VS-004, §9.8).
+- **Estado:** Vigente
+- **Relacionada con:** D-038, PI-4 → VEGU

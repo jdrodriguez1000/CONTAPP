@@ -1,6 +1,6 @@
 # Decisiones del proyecto
-**Última actualización:** 2026-11-30
-**Último ID usado:** D-045
+**Última actualización:** 2026-12-01
+**Último ID usado:** D-046
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -46,6 +46,7 @@
 - D-034 — Diseño de VS-004: "¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊", debajo del campo encima de Vocales/Consonantes, sin botón ni animación, VoiceOver lee el emoji; token `--size-card-min-height`
 - D-035 — Plan de VS-004 aprobado (9 pasos, 3 lotes): `hasForeignLetter` reutiliza la condición del filtro, borrado en `applyInput` con `notice: true`, región `role="status"` siempre presente, tiempo con `page.clock`, `src/notice.ts` fuera de la mutación; incluye prueba del cambio de modo con el aviso
 - D-036 a D-045 — Autorrevisión de los 10 agentes (lista con evidencia por punto, máx. 2 rondas, regla de terminado) verificada completa por el Manager; ciclo largo de estimación del planner; retrospectiva de agentes en cada cierre de slice; los agentes no editan su propia definición → VEGU
+- D-046 — Plan de VS-004 corregido tras la prueba en seco del planner: referencia de estimación por lote, `contrast` y `KEYBOARD_LIMIT` compartidas (corte 0.04045), manda la tabla de §5.2 (ª y º no avisan); `cross-spawn` como deuda DT-025
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -363,3 +364,10 @@
 - **Alternativas descartadas:** que cada agente reescriba sus instrucciones (se ablanda a sí mismo y se deforma sin que nadie lo note).
 - **Estado:** Vigente
 - **Relacionada con:** manual §9.7 y §9.8, D-030, commit 33f62ab → VEGU
+
+### D-046 — 2026-12-01 — Corrección del plan de VS-004 tras la prueba en seco de la autorrevisión
+- **Decisión:** antes de construir, el planner pasó su lista de 16 puntos sobre el plan aprobado, sin cambiarlo (14 ✅, 2 ❌). El usuario aprobó corregir: (A) cada lote trae `Estimación · referencia` con piezas medidas por el Manager con `git show --shortstat` (a6f81c6, dfb5ba4, de855b0, 812bfc8); (B) `contrast` (con su `luminance` privada y el corte sRGB `0.04045`) pasa a `tests/e2e/color-helpers.ts` y `KEYBOARD_LIMIT = 417` a `tests/e2e/field-helpers.ts`, y las copias viejas (`group-look`, `colored-text`, `didactic-screen`) las importan; (C) F-006 §3 y VS-004.md §8 dicen que el cambio de modo con el aviso entra en P-6. Aclaración del Manager en la construcción (pregunta del tester): en plan §5.2 manda la tabla, `ª` y `º` no avisan y `hasForeignLetter` reutiliza la condición del filtro. Las 8 ideas del planner sobre su propia lista van a la retrospectiva de VS-004. `cross-spawn` crítico (solo desarrollo) queda como deuda DT-025.
+- **Razón:** fichas D-030: A, B y C "Ahora" por urgencia y costo bajo (antes de construir); las ideas sobre la lista y la dependencia, "Deuda" (riesgo Alto, sin urgencia).
+- **Alternativas descartadas:** exportar las ayudas desde donde estaban y dejar la duplicación como deuda; quitar `cross-spawn` antes del lote 1 en un cambio aparte.
+- **Estado:** Vigente
+- **Relacionada con:** D-035, D-038, D-030, L-042, commits 52fcee7 (main) y 50040f7 (rama), DT-025
