@@ -1,5 +1,5 @@
 # Sistema de diseño — Contapp
-**Estilo:** C2 "Pizarra con fichas" (D-010) · **Última actualización:** 2026-11-27 (ampliación de VS-002 con lo elegido por el usuario; la aprobación del diseño se registra en F-002 y F-003 §5)
+**Estilo:** C2 "Pizarra con fichas" (D-010) · **Última actualización:** 2026-12-02 (`ClearButton` y `TitleRow` de VS-005, con lo elegido por el usuario; la aprobación del diseño se registra en F-007 §5)
 **Maqueta de origen:** `_project/design/propuestas/propuesta-c2.html` · **Primera pantalla:** `_project/design/F-001/mockup.html`
 
 > Reglas del archivo: aquí viven los **valores** (colores, letra, espacios, componentes). El **cómo** se usan está en `.claude/skills/design-system/SKILL.md`. Lo escribe el designer y lo aprueba el usuario. Se amplía solo cuando una slice lo necesita, y cada cambio queda en el Historial (sección 10).
@@ -65,13 +65,17 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 | Token | Valor | Uso |
 |---|---|---|
 | `--space-1` | 4 px | Con menos de 360 px de ancho: separación imagen–número y relleno lateral de la ficha (VS-002). La separación número–nombre es una medida fija de 2 px, ver abajo |
-| `--space-2` | 8 px | Margen superior de la pantalla; título → etiqueta; etiqueta → campo; relleno de arriba y abajo del campo; relleno de la ficha; separación imagen–número (VS-002) |
+| `--space-2` | 8 px | Margen superior de la pantalla; etiqueta → campo (desde VS-005 la etiqueta va pegada a `TitleRow`, sin separación); relleno de arriba y abajo del campo; relleno de la ficha; separación imagen–número (VS-002) |
 | `--space-3` | 12 px | Relleno lateral del campo; campo → fichas; espacio entre fichas (VS-002) |
 | `--space-4` | 16 px | Márgenes laterales de la pantalla |
 | `--space-5` | 20 px | Reservado (en VS-001 era campo → fichas) |
 | `--space-6` | 24 px | Reservado |
 | `--size-group-image` | 44 px (con menos de 360 px de ancho: 32 px) | Ancho y alto de la imagen de cada grupo (`GroupImage`, VS-002) |
 | `--size-card-min-height` (VS-004) | 104 px | Alto mínimo de `CountCard` y de `Notice` (el aviso tapa una fila de fichas completa). Antes era la medida fija "Alto mínimo de la ficha"; pasa a token porque ahora la usan dos componentes |
+| `--size-touch-button` (VS-005) | 56 px | Zona táctil mínima (ancho y alto) de `ClearButton`; también el alto mínimo de `TitleRow` |
+| `--size-button-icon` (VS-005) | 24 px | Ancho y alto del ícono de `ClearButton` |
+| `--focus-ring-width` (VS-005) | 3 px | Grueso del anillo de foco de `TextField` y `ClearButton`. Antes era la medida fija "Anillo de foco"; pasa a token porque ahora la usan dos componentes (D-014) |
+| `--focus-ring-offset` (VS-005) | 2 px | Separación del anillo de foco (igual) |
 | `--radius-card` | 20 px | Esquinas de las fichas |
 | `--radius-input` | 14 px | Esquinas del campo |
 | `--radius-badge` | 12 px | Reservado (insignias; no se usan en VS-001) |
@@ -79,14 +83,13 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 
 - **Por qué cambiaron los usos en VS-002:** para que los 4 grupos quepan con el teclado abierto en el iPhone (F-003 §5.3). Se ahorran ≈ 38 px sin bajar ninguna letra.
 - **Sombras:** ninguna.
-- **Anillo de foco:** contorno de 3 px en `--color-focus`, separado 2 px del campo.
+- **Anillo de foco:** contorno de `--focus-ring-width` (3 px) en `--color-focus`, separado `--focus-ring-offset` (2 px), en el campo y en el botón.
 - **Ancho máximo del contenido:** 480 px, centrado. En celular ocupa todo el ancho; el diseño para computador y celular girado queda para VS-002.
 
 **Medidas fijas aprobadas** (sin token, porque hoy se usan en un solo lugar; se escriben tal cual en el CSS):
 
 | Medida | Valor | Dónde se usa |
 |---|---|---|
-| Anillo de foco | 3 px de grueso, separado 2 px del campo | `TextField` activo |
 | Separación número–nombre | 2 px | Dentro de `CountCard` |
 | Ancho máximo del contenido | 480 px | Columna de la pantalla |
 | Altos de línea | 1,1 (número del conteo) · 1,2 (título) · 1,3 (etiqueta, campo y nombre del grupo) | Ver la tabla de la sección 3 |
@@ -96,7 +99,9 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 ## 5. Componentes
 | Componente (código) | Base en el código (D-011: HTML + clase en `src/styles.css`) | Variantes | Cuándo se usa |
 |---|---|---|---|
-| `AppTitle` | `<h1 class="app-title">` en `index.html` · clase `.app-title` | — | Título "Contapp" arriba de la pantalla; es el encabezado principal (h1) |
+| `AppTitle` | `<h1 class="app-title">` en `index.html` · clase `.app-title` | — | Título "Contapp" arriba de la pantalla; es el encabezado principal (h1). Desde VS-005 va dentro de `TitleRow`, sin margen debajo |
+| `TitleRow` (VS-005) | Una fila (flex) con `AppTitle` a la izquierda y `ClearButton` a la derecha · alto mínimo `--size-touch-button`, título centrado en alto, separación mínima `--space-3`; si no caben, el botón baja a la línea siguiente, a la derecha (`flex-wrap: wrap`), sin partirse | — | Arriba de la pantalla. La etiqueta del campo va pegada debajo, sin separación (el título ya tiene ≈ 11 px libres). Así la página baja solo 14,4 px y con el teclado abierto se siguen viendo las 4 fichas (F-007 §5.2) |
+| `ClearButton` — botón borrar todo (VS-005) | `<button type="button" class="clear-button">` con un ícono `<svg aria-hidden="true">` (borrador de tablero, dibujo de línea en `currentColor`, de `--size-button-icon`) a la izquierda del texto `Borrar`, separados `--space-2`. Fondo `--color-primary`, texto e ícono `--color-on-primary`, `--font-size-group` / `--font-weight-group`, alto de línea 1,3, esquinas `--radius-input`, relleno `0 --space-3`, zona táctil mínima `--size-touch-button` × `--size-touch-button`, sin borde ni sombra, texto sin partir. Su nombre accesible es su texto visible | reposo (igual con el campo vacío o con texto; sin estado "apagado") · presionado (`:active`: fondo `--color-text`, texto e ícono `--color-bg`; sin el gris del iPhone) · con foco (`:focus-visible`: anillo `--focus-ring-width` en `--color-focus`, separado `--focus-ring-offset`). Sin hover ni animación | Siempre a la vista, en `TitleRow` (elegido por el usuario el 2026-12-02). Al tocarlo borra todo el texto, sin preguntar ni mostrar mensaje; el foco vuelve al campo (F-007). Maqueta: `_project/design/F-007/mockup-a.html` |
 | `TextField` | `<label class="field-label" for="text-field">` + `<textarea class="field" rows="2">` con `autocomplete`, `autocorrect`, `autocapitalize` en `off` y `spellcheck="false"` · clases `.field-label`, `.field`, `.field:focus-visible` · el crecimiento de 2 a 5 líneas está en `src/main.ts` (`fitHeightToText`) | reposo · activo (`:focus-visible`) | Escribir o pegar el `text`. Etiqueta visible arriba. Empieza en **2 líneas** y crece con el texto **hasta 5**; si hay más líneas (saltos de línea), se desplaza por dentro. Corrector, sugerencias, autocompletar y mayúscula automática **apagados** |
 | `CountGrid` | `<dl class="counts">` · clase `.counts` | — | Agrupa las 4 fichas en **2 columnas × 2 filas**, en el orden fijo Vocales, Consonantes / Números, Otros. Es una lista de pares nombre–valor |
 | `CountCard` | `<div class="count"><dt>Nombre</dt><dd>número</dd></div>` · clases `.count`, `.count dt`, `.count dd` | una por `characterGroup` (fila siguiente) | Una ficha por grupo: número arriba (48 px) y nombre debajo (en `--color-text`, 20 px), centrados; fondo `--color-surface`, borde punteado de 2 px, esquinas de 20 px, alto mínimo `--size-card-min-height` (104 px, token desde VS-004). No se toca. Desde VS-002, el número y el borde van en el color de su grupo (antes `--color-primary` y `--color-border`) |
@@ -106,8 +111,8 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 | `GroupImage` (VS-002) | `.count dd::before`: cuadro de `--size-group-image` con `background-color: currentColor` y la imagen SVG del grupo como máscara (`mask` y `-webkit-mask`, `center / contain no-repeat`), escrita en `src/styles.css` como `url("data:image/svg+xml,…")`. El `dd` pasa a `display: flex`, centrado, con separación `--space-2` (con menos de 360 px, `--space-1`) | una por grupo: boca que canta (`vowel`), ficha de rompecabezas (`consonant`), mano que cuenta (`digit`), carita feliz (`other`). Dibujo exacto en `_project/design/F-002/mockup-b.html` (`--img-*`); ver F-002 §5.1 | Imagen del grupo a la izquierda del número, en su misma fila. No agrega texto, no se toca y no pide nada a internet |
 
 - Un componente vive en un solo lugar del código y las pantallas lo reutilizan.
-- Componentes que llegan después, sin diseño todavía: botón "borrar todo" (VS-005). El aviso para el niño (VS-004) ya tiene diseño aprobado: `Notice`, arriba.
-- **Regla para botones (VS-002; el primero llega en VS-005):**
+- El botón borrar todo (`ClearButton`, VS-005) y el aviso para el niño (`Notice`, VS-004) tienen diseño aprobado: filas de arriba. En el código, `clearButton` y `notice`.
+- **Regla para botones (VS-002; el primero, `ClearButton`, llegó en VS-005):**
   - Zona táctil de **al menos 56 × 56 px**, más que el mínimo de 44 px, porque lo usan dedos de niño y un adulto apurado.
   - Texto de 20 px y peso 700 (`--font-size-group`, `--font-weight-group`).
   - Ícono más texto, nunca solo ícono.
@@ -116,7 +121,7 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
   - Al menos `--space-3` (12 px) de separación de cualquier otro control.
   - Que el teclado abierto no lo tape.
   - Con su fondo de color se distingue de las fichas, que no se tocan y no tienen fondo de acento.
-  - El tamaño se vuelve token (`--size-touch-button`) cuando se construya el botón. El verbo se fija en §8.
+  - El tamaño es el token `--size-touch-button` (VS-005). El verbo está en §8.
 
 ## 6. Valores del dominio
 - **Conteo (`count`):** entero de 0 a 100. Se muestra con cifras simples, sin separadores, sin ceros a la izquierda ni unidad ("0", "4", "35", "100"). El **0 se muestra siempre como "0"**, nunca como un espacio vacío ni un guion.
@@ -127,26 +132,27 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 
 ## 7. Navegación
 - **Una sola pantalla**, sin menús, pestañas ni barra de navegación. Al abrir la dirección, se ve directo la pantalla de conteo, sin cuenta ni contraseña (C-010).
-- Orden de arriba abajo: título → etiqueta → campo → cuadrícula de fichas.
+- Orden de arriba abajo (desde VS-005): título y botón `Borrar` en la misma fila (`TitleRow`) → etiqueta → campo → cuadrícula de fichas. El orden de lectura y de foco es el mismo en que se ve: título → botón → campo.
 - Otros dispositivos (computador, celular girado): misma columna centrada de hasta 480 px. El ajuste fino es de VS-002.
 
 ## 8. Textos
 - **Tono:** tú, cercano y corto (español de Colombia, C-013). Ejemplo: "Escribe una palabra o frase".
 - **Nombres fijos:** "Vocales", "Consonantes", "Números", "Otros". Van siempre en plural, con mayúscula inicial y la tilde de "Números", aunque el conteo sea 1.
-- **Botones:** todavía no hay ninguno. Cuando llegue el de VS-005, su verbo se fija aquí y se usa igual en toda la app.
+- **Botones (VS-005):** verbo **"Borrar"** para quitar lo escrito. Texto exacto del botón: `Borrar` (F-007 §5.4; elegido por el usuario el 2026-12-02). Una acción que quite algo usa siempre "Borrar", nunca "Limpiar" ni "Eliminar". Los botones llevan el verbo solo, con mayúscula inicial y sin punto.
 - **Mensajes de error:** no hay en VS-001. Los mensajes para el niño (VS-004) serán cortos, amables y en positivo, diciendo qué hacer ("vuelve a escribir…"), nunca culpando.
 - **Mensaje para el niño (VS-004):** `¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊` (F-006 §5.4; elegido por el usuario el 2026-11-30). Forma de todo mensaje para el niño: primero qué pasó, después qué hacer, con un emoji amable al final; nunca "error", "mal" ni "incorrecto". Sin punto final después del emoji.
 - Nombre de la app en pantalla y en la pestaña del navegador: **"Contapp"** (D-010).
 
 ## 9. Accesibilidad
 - **Contraste AA** en los dos modos (tabla de la sección 2): 4,5:1 para el texto normal; 3:1 para el texto grande y para el borde y el foco del campo.
-- **Zonas táctiles:** el campo mide al menos 44 px de alto (con 2 líneas, ≈ 90 px). No hay más controles.
+- **Zonas táctiles:** el campo mide al menos 44 px de alto (con 2 líneas, ≈ 82 px). El único otro control es `ClearButton` (VS-005): al menos 56 × 56 px y a 31,4 px del campo.
 - **Etiqueta visible** del campo, unida a él (al tocar la etiqueta se activa el campo).
 - **Nunca solo color:** cada ficha lleva su nombre escrito. Desde VS-002 lleva además su imagen, que se distingue por la forma y no solo por el color.
 - **Letras pintadas en el campo (VS-003):** son la excepción de §1 (solo color). El lector de pantalla lee el texto una sola vez, sin nombres de colores. El cursor va en `--color-text` para que no se confunda con el azul de Consonantes (aprobado por el usuario, 2026-11-29).
 - **Imagen del grupo (VS-002):** es decorativa y no tiene texto alternativo, porque el nombre ya está escrito. La ficha se sigue leyendo "Vocales, 4".
 - **Botones (VS-002):** zona táctil de al menos 56 × 56 px (regla de §5).
-- **Foco visible:** anillo de 3 px en `--color-focus` cuando el campo está activo.
+- **`ClearButton` (VS-005):** texto e ícono sobre su fondo 6,5:1 / 12,6:1; fondo contra la pantalla 6,5:1 / 12,6:1; presionado (`--color-bg` sobre `--color-text`) 16,7:1 / 15,4:1; anillo de foco contra la pantalla 6,5:1 / 12,6:1. El lector lo dice como botón con el nombre de su texto visible y no lee el ícono. Al borrar no se anuncia nada: el foco pasa al campo y el lector lee el campo vacío. No hay región de anuncio nueva.
+- **Foco visible:** anillo de `--focus-ring-width` (3 px) en `--color-focus` cuando el campo está activo, y en `ClearButton` cuando llega el foco con un teclado físico.
 - **Lectores de pantalla:** cada ficha se lee como el par "Vocales, 4" (nombre y valor). En VS-001 los conteos no se anuncian solos con cada letra, porque leerlos en cada tecla sería ruidoso. Se revisará si alguien lo pide.
 - **Aviso para el niño (`Notice`, VS-004):** letra en `--color-text` sobre `--color-bg` (16,7:1 / 15,4:1). Vive en una región de anuncio amable (`role="status"`) que siempre está en la página y vacía sin aviso; al aparecer, el lector dice el texto visible una vez, también el emoji (elección del usuario, 2026-11-30). El foco se queda en el campo; el aviso no se enfoca. Sin animación, así que "Reducir movimiento" no tiene nada que apagar.
 - **Acercar la pantalla:** no se bloquea el zoom del navegador.
@@ -165,3 +171,5 @@ La app sigue el modo **claro u oscuro del celular**, sin botón para cambiarlo (
 | 2026-11-30 | **[VS-004, pendiente de aprobación]** Token `--size-card-min-height` (104 px, sale de las medidas fijas) (§4); componente `Notice`, "aviso para el niño", con opciones A y B de lugar (§5); primer estado de alerta, solo por letra de otro idioma (§6); texto del mensaje y forma de los mensajes para el niño (§8); accesibilidad del aviso (§9). Sin colores nuevos | Diseño de F-006 (VS-004). Lo aprueba el usuario junto con F-006 §5 (texto, lugar y emoji) |
 | 2026-11-30 | **[VS-004, pendiente de aprobación]** Se deja solo lo elegido: `Notice` debajo del campo, encima de la 1.ª fila (§5; la opción B queda descartada); mensaje variante 1 (§8); VoiceOver lee el emoji (§9) | Respuestas del usuario a las preguntas 1 a 3 del designer (VS-004) |
 | 2026-11-30 | Se quitan las marcas "[VS-004, pendiente]" de §4, §5, §6, §8 y §9: token `--size-card-min-height` (la medida fija "Alto mínimo de la ficha" sale de la lista de §4 y `CountCard` usa el token), componente `Notice`, estado de alerta por letra de otro idioma, mensaje para el niño y accesibilidad del aviso | Aprobación del alcance y del diseño de VS-004 (F-006) por el usuario (2026-11-30) |
+| 2026-12-02 | **[VS-005, pendiente de aprobación]** Tokens `--size-touch-button`, `--size-button-icon`, `--focus-ring-width` y `--focus-ring-offset` (el anillo de foco sale de las medidas fijas) (§4); componente `ClearButton` con opciones A y B de lugar (§5); orden con el botón (§7); verbo "Borrar" (§8); accesibilidad del botón (§9). Sin colores nuevos | Diseño de F-007 (VS-005). Lo aprueba el usuario junto con F-007 §5 (lugar, texto e ícono) |
+| 2026-12-02 | Se quitan las marcas "[VS-005, pendiente]" y se deja solo lo elegido: `ClearButton` y `TitleRow` en la tabla de §5 (botón en la fila del título; la opción B queda descartada), texto `Borrar` con el ícono de borrador (§5, §8), orden de la pantalla (§7), accesibilidad (§9). Los 4 tokens nuevos quedan en §4; el anillo de foco sale de la lista de medidas fijas; la etiqueta va pegada a `TitleRow` (uso de `--space-2`) | Elección y aprobación del diseño de F-007 por el usuario (2026-12-02): opción A, `Borrar`, borrador de tablero |

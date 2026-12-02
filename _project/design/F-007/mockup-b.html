@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta F-007 — Opción B DESCARTADA (solo registro) — Contapp (VS-005)</title>
+<style>
+/* =========================================================
+   1) PÁGINA DE LA MAQUETA (encabezado, marcos, barras de Safari). NO es parte de la app.
+   Este archivo es igual a mockup-a.html; solo cambia OPTION = 'b' en el script.
+   OPCIÓN B DESCARTADA (usuario, 2026-12-02). Solo registro: NO se construye.
+   ========================================================= */
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 64px;background:#E6E6EC;color:#1C1C22;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sheet{max-width:1160px;margin:0 auto 40px;background:#fff;border-radius:16px;padding:24px 32px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sheet .tag{display:inline-block;font-size:13px;font-weight:600;color:#4A4A55;background:#F0F0F5;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.sheet h1{margin:0 0 4px;font-size:30px}
+.sheet h2{margin:20px 0 6px;font-size:20px}
+.sheet p{margin:6px 0}
+.sheet ul{margin:4px 0;padding-left:20px}
+.sheet code{font-size:13px;background:#F3F3F7;border-radius:4px;padding:0 4px}
+.sheet table{border-collapse:collapse;font-size:14px;margin:8px 0}
+.sheet th,.sheet td{border:1px solid #D8D8E0;padding:4px 8px;text-align:left;vertical-align:top}
+.warn{background:#FFF6DB;border-left:4px solid #C99A00;padding:8px 12px;border-radius:6px;margin:10px 0}
+.state{max-width:1160px;margin:0 auto 48px}
+.state>h2{font-size:22px;margin:0 0 4px}
+.state>p{margin:0 0 16px;color:#3A3A44;max-width:1000px}
+.pair{display:flex;flex-wrap:wrap;gap:32px 28px;justify-content:center;align-items:flex-start}
+figure{margin:0}
+figcaption{text-align:center;font-weight:600;margin-top:10px;max-width:410px;font-size:15px}
+figcaption small{display:block;font-weight:400;color:#55555F}
+.mock-btn{font:600 15px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:2px solid #333;background:#fff;cursor:pointer}
+/* Marco de iPhone: el área interior mide exactamente 390 × 844 (360 × 780 o 320 × 568) */
+.phone{box-sizing:content-box;width:390px;height:844px;border:10px solid #121214;border-radius:58px;overflow:hidden;position:relative}
+.phone.is-mid{width:360px;height:780px;border-radius:44px}
+.phone.is-narrow{width:320px;height:568px;border-radius:36px}
+/* Barras de Safari + teclado, medidas en la foto del iPhone (lote 3 de VS-001): 22 + 46 + 302 = 370 px */
+.safari{position:absolute;left:0;right:0;bottom:0;height:370px;display:flex;flex-direction:column;font:500 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;z-index:5}
+.safari .url{height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;border-top:1px solid}
+.safari .acc{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:17px}
+.safari .acc b{color:#0A7AFF;text-decoration:underline}
+.safari .kb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 24px}
+.theme-light .safari .url{background:#FFFFFF;color:#333;border-color:#D0D0D5}
+.theme-light .safari .acc{background:#F4F4F6;color:#888}
+.theme-light .safari .kb{background:#D1D4DB;color:#2A2A30}
+.theme-dark .safari .url{background:#1C1C1E;color:#DDD;border-color:#38383A}
+.theme-dark .safari .acc{background:#2C2C2E;color:#AAA}
+.theme-dark .safari .kb{background:#3A3A3C;color:#E5E5EA}
+.safari small{font-size:12px;opacity:.85}
+.screen{position:relative;height:100%;overflow:hidden;background:var(--color-bg);color:var(--color-text);font-family:var(--font-family-base)}
+.status{height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-weight:600;font-size:16px}
+.is-mid .status{height:24px;padding:0 16px;font-size:13px}
+.is-narrow .status{height:20px;padding:0 12px;font-size:12px}
+.home{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--color-text);opacity:.85}
+/* Solo maqueta: dedo dibujado sobre el botón presionado */
+.finger{position:absolute;width:38px;height:38px;border-radius:50%;background:rgba(120,120,130,.35);border:2px solid rgba(60,60,70,.5);pointer-events:none;z-index:6}
+/* Solo maqueta: cursor dibujado (en la app lo dibuja el navegador con caret-color) */
+.caret{display:inline-block;width:0;height:1.15em;vertical-align:-0.2em;border-left:2px solid var(--color-text);margin-right:-2px;animation:blink 1.06s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret{animation:none}}
+.variants{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;background:var(--color-bg);color:var(--color-text);font-family:var(--font-family-base);margin:8px 0}
+.variants .v{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.variants .cell{display:flex;flex-direction:column;gap:6px}
+.variants .note{font:13px/1.4 system-ui,sans-serif;color:var(--color-text-muted)}
+.variants .w390{width:358px}
+.variants .w320{width:288px}
+.demo-wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start}
+.demo-panel{max-width:420px;background:#fff;border-radius:12px;padding:16px;font-size:15px}
+.demo-panel label{display:block;margin:4px 0}
+.demo-panel .clock{font-weight:700;font-size:18px;margin:8px 0}
+.demo textarea.field{resize:none}
+
+/* =========================================================
+   2) TOKENS — copia de _project/design-system.md (§2 a §4).
+   NUEVOS VS-005: --size-touch-button, --size-button-icon, --focus-ring-width, --focus-ring-offset.
+   Sin colores nuevos. En la app el modo se elige con @media (prefers-color-scheme: dark);
+   aquí se fuerza con .theme-light / .theme-dark para verlos lado a lado.
+   ========================================================= */
+:root{
+  --font-family-base:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-size-title:28px;   --font-weight-title:800;
+  --font-size-label:18px;   --font-weight-label:600;
+  --font-size-input:24px;   --font-weight-input:600;
+  --font-size-group:20px;   --font-weight-group:700;
+  --font-size-count:48px;   --font-weight-count:800;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px;
+  --radius-card:20px; --radius-input:14px; --radius-badge:12px;
+  --border-width-input:2px;
+  --size-group-image:44px;
+  --size-card-min-height:104px;
+  --size-touch-button:56px;   /* NUEVO VS-005 */
+  --size-button-icon:24px;    /* NUEVO VS-005 */
+  --focus-ring-width:3px;     /* NUEVO VS-005 (antes medida fija del campo) */
+  --focus-ring-offset:2px;    /* NUEVO VS-005 (antes medida fija del campo) */
+  --img-vowel:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill-rule='evenodd' d='M5 31a14 12 0 1 0 28 0a14 12 0 1 0-28 0zM10.5 32a8.5 6.5 0 1 0 17 0a8.5 6.5 0 1 0-17 0zM14 35a5 2.8 0 1 0 10 0a5 2.8 0 1 0-10 0z'/><ellipse cx='37' cy='18' rx='4.6' ry='3.6' transform='rotate(-20 37 18)'/><path d='M39.6 17V4h2v13zM41.6 4l6 2.5v5l-6-2.5z'/></svg>");
+  --img-consonant:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path stroke='black' stroke-width='2' stroke-linejoin='round' d='M8 13h9a5 5 0 0 1 10 0h9v9a5 5 0 0 1 0 10v9H8z'/></svg>");
+  --img-digit:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect x='10' y='24' width='28' height='19' rx='8'/><path fill='none' stroke='black' stroke-width='5.5' stroke-linecap='round' d='M15 27V11M23.5 27V7M32 27V10M36.5 26v-5M11 33l-4-5'/></svg>");
+  --img-other:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill-rule='evenodd' d='M6 24a18 18 0 1 0 36 0a18 18 0 1 0-36 0zM14.5 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM27.5 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM15 27h18a9 9 0 0 1-18 0z'/></svg>");
+}
+/* Pantallas de menos de 360 px (en la app: @media (max-width: 359px)) */
+.is-narrow, .w320{ --font-size-group:18px; --font-size-count:44px; --size-group-image:32px; }
+.theme-light{
+  color-scheme:light;
+  --color-bg:#FFFFFF; --color-surface:#EEF5EE; --color-text:#112211; --color-text-muted:#445544;
+  --color-primary:#1F6B33; --color-on-primary:#FFFFFF; --color-border:#BBCCBB;
+  --color-input-bg:#FFFFFF; --color-input-border:#556655; --color-focus:#1F6B33;
+  --color-vowel:#C62828; --color-consonant:#1565C0; --color-digit:#A84B00; --color-other:#7B1FA2;
+}
+.theme-dark{
+  color-scheme:dark;
+  --color-bg:#142017; --color-surface:#1C2E20; --color-text:#F5F5EE; --color-text-muted:#AABBAA;
+  --color-primary:#FFDD55; --color-on-primary:#142017; --color-border:#3B5540;
+  --color-input-bg:#1C2E20; --color-input-border:#88AA88; --color-focus:#FFDD55;
+  --color-vowel:#FF7B72; --color-consonant:#82B1FF; --color-digit:#FFB74D; --color-other:#CE93D8;
+}
+
+/* =========================================================
+   3) PANTALLA (usa solo tokens)
+   Componentes: AppTitle (en TitleRow, opción A) · ClearButton (NUEVO VS-005) · TextField (con letras pintadas)
+   · Notice · CountGrid · CountCard (con GroupImage)
+   ========================================================= */
+.app{max-width:480px;margin:0 auto;padding:var(--space-2) var(--space-4) 0}
+/* TitleRow. Opción A: el título y el botón comparten la fila, que mide lo que el botón (56).
+   Si no caben (p. ej. "Borrar todo" a 320 con una letra ancha), el botón baja a la línea siguiente, a la derecha. */
+.title-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:var(--space-3)}
+.opt-a .title-row{min-height:var(--size-touch-button)}
+.app-title{margin:0;font-size:var(--font-size-title);line-height:1.2;font-weight:var(--font-weight-title);color:var(--color-primary)}
+.opt-b .app-title{margin:0 0 var(--space-2)}
+/* Opción A: la etiqueta va pegada a la fila del título (el título ya tiene ≈ 11 px libres debajo) */
+.field-label{display:block;margin:0 0 var(--space-2);font-size:var(--font-size-label);font-weight:var(--font-weight-label);line-height:1.3;color:var(--color-text-muted)}
+/* Fila del campo: en la opción B lleva también el botón. El aviso se coloca debajo de la fila, a todo el ancho. */
+.field-row{position:relative}
+.opt-b .field-row{display:flex;align-items:flex-start;gap:var(--space-3)}
+.field-box{position:relative}
+.opt-b .field-box{flex:1;min-width:0}
+.field{display:block;width:100%;margin:0;font-family:inherit;font-size:var(--font-size-input);font-weight:var(--font-weight-input);line-height:1.3;
+  padding:var(--space-2) var(--space-3);
+  min-height:calc(2 * 1.3em + 2 * var(--space-2) + 2 * var(--border-width-input));
+  max-height:calc(5 * 1.3em + 2 * var(--space-2) + 2 * var(--border-width-input));
+  overflow-y:auto;white-space:pre-wrap;overflow-wrap:break-word;
+  color:var(--color-text);caret-color:var(--color-text);
+  background:var(--color-input-bg);border:var(--border-width-input) solid var(--color-input-border);border-radius:var(--radius-input)}
+.field.is-focus,.field:focus{border-color:var(--color-focus);outline:var(--focus-ring-width) solid var(--color-focus);outline-offset:var(--focus-ring-offset)}
+.char--vowel{color:var(--color-vowel)}
+.char--consonant{color:var(--color-consonant)}
+.char--digit{color:var(--color-digit)}
+.char--other{color:var(--color-other)}
+
+/* NUEVO VS-005 — ClearButton (botón borrar todo).
+   - Zona táctil de al menos 56 × 56 (--size-touch-button); fondo --color-primary, texto e ícono --color-on-primary.
+   - Mismo aspecto con el campo vacío o con texto: no hay estado "apagado".
+   - Presionado: fondo --color-text, texto e ícono --color-bg. Sin el gris del iPhone. Sin hover ni animación.
+   - Foco: el mismo anillo del campo. */
+.clear-button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);
+  min-width:var(--size-touch-button);min-height:var(--size-touch-button);margin:0;padding:0 var(--space-3);
+  border:0;border-radius:var(--radius-input);background:var(--color-primary);color:var(--color-on-primary);
+  font-family:inherit;font-size:var(--font-size-group);font-weight:var(--font-weight-group);line-height:1.3;white-space:nowrap;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+.opt-a .clear-button{margin-left:auto}
+.opt-b .clear-button{flex-direction:column;gap:var(--space-1);padding:var(--space-2)}
+.clear-button:active,.clear-button.is-pressed{background:var(--color-text);color:var(--color-bg)}
+.clear-button:focus-visible,.clear-button.is-focus{outline:var(--focus-ring-width) solid var(--color-focus);outline-offset:var(--focus-ring-offset)}
+.clear-button svg{flex:none;width:var(--size-button-icon);height:var(--size-button-icon)}
+
+/* Notice (VS-004, sin cambios): encima de la 1.ª fila de fichas, a --space-3 debajo de la fila del campo */
+.notice{position:absolute;left:0;right:0;top:calc(100% + var(--space-3));z-index:1;
+  display:flex;align-items:center;justify-content:center;
+  min-height:var(--size-card-min-height);margin:0;padding:var(--space-2) var(--space-3);
+  background:var(--color-bg);border:var(--border-width-input) solid var(--color-primary);border-radius:var(--radius-card);
+  color:var(--color-text);font-size:var(--font-size-group);font-weight:var(--font-weight-group);line-height:1.3;
+  text-align:center;overflow-wrap:break-word}
+.notice:empty{display:none}
+
+.counts{margin:var(--space-3) 0 0;display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+.count--vowel{--group-color:var(--color-vowel);--group-image:var(--img-vowel)}
+.count--consonant{--group-color:var(--color-consonant);--group-image:var(--img-consonant)}
+.count--digit{--group-color:var(--color-digit);--group-image:var(--img-digit)}
+.count--other{--group-color:var(--color-other);--group-image:var(--img-other)}
+.count{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;min-height:var(--size-card-min-height);padding:var(--space-2);background:var(--color-surface);border:var(--border-width-input) dashed var(--group-color);border-radius:var(--radius-card)}
+.is-narrow .count{padding:var(--space-2) var(--space-1)}
+.count dt{font-size:var(--font-size-group);font-weight:var(--font-weight-group);line-height:1.3;margin-top:2px}
+.count dd{margin:0;display:flex;align-items:center;justify-content:center;gap:var(--space-2);font-size:var(--font-size-count);font-weight:var(--font-weight-count);line-height:1.1;color:var(--group-color);font-variant-numeric:tabular-nums}
+.is-narrow .count dd{gap:var(--space-1)}
+.count dd::before{content:"";flex:none;width:var(--size-group-image);height:var(--size-group-image);background-color:currentColor;-webkit-mask:var(--group-image) center/contain no-repeat;mask:var(--group-image) center/contain no-repeat}
+</style>
+</head>
+<body>
+
+<header class="sheet">
+  <div class="warn"><strong>Opción B DESCARTADA · Solo registro: NO se construye.</strong> El usuario eligió la opción A (botón en la fila del título), el texto "Borrar" y el borrador el 2026-12-02. El diseño que se construye está en <code>mockup-a.html</code> y en F-007 §5.</div>
+  <span class="tag" id="tag"></span>
+  <h1 id="h1"></h1>
+  <p id="intro"></p>
+  <h2>Qué hace al tocarlo</h2>
+  <ul>
+    <li><strong>Un toque, sin preguntar:</strong> se borra todo, el campo vuelve a 2 líneas, no queda ninguna letra pintada y las 4 fichas quedan en 0. No sale ningún mensaje: el campo vacío y los ceros son la confirmación.</li>
+    <li><strong>Después:</strong> el cursor queda en el campo vacío y el teclado sigue abierto, para escribir la siguiente palabra sin tocar nada más.</li>
+    <li><strong>Con el campo vacío</strong> el botón se ve igual y tocarlo no cambia nada.</li>
+    <li><strong>Con el aviso para el niño a la vista:</strong> el aviso se queda hasta cumplir sus 5 s; el botón nunca lo hace aparecer ni le vuelve a empezar el tiempo.</li>
+    <li><strong>Mientras el dedo está encima</strong> el botón cambia de color (casi negro en claro, casi blanco en oscuro); al soltar vuelve a su color.</li>
+  </ul>
+  <h2>Cómo se ve (colores que ya existen; ninguno nuevo)</h2>
+  <table>
+    <tr><th>Parte</th><th>Token</th><th>Claro</th><th>Oscuro</th><th>Contraste (claro / oscuro)</th></tr>
+    <tr><td>Fondo del botón</td><td><code>--color-primary</code></td><td>#1F6B33 (verde)</td><td>#FFDD55 (amarillo)</td><td>contra la pantalla 6,5:1 / 12,6:1 ✓ (mín. 3:1)</td></tr>
+    <tr><td>Texto e ícono (20 px, gruesa; 18 px a menos de 360 px)</td><td><code>--color-on-primary</code> · <code>--font-size-group</code> · <code>--font-weight-group</code></td><td>#FFFFFF</td><td>#142017</td><td>sobre el botón 6,5:1 / 12,6:1 ✓</td></tr>
+    <tr><td>Presionado: fondo / texto e ícono</td><td><code>--color-text</code> / <code>--color-bg</code></td><td>#112211 / #FFFFFF</td><td>#F5F5EE / #142017</td><td>16,7:1 / 15,4:1 ✓</td></tr>
+    <tr><td>Anillo de foco (3 px, separado 2 px)</td><td><code>--color-focus</code> · <code>--focus-ring-width</code> · <code>--focus-ring-offset</code></td><td>#1F6B33</td><td>#FFDD55</td><td>contra la pantalla 6,5:1 / 12,6:1 ✓</td></tr>
+    <tr><td>Zona táctil · ícono · esquinas</td><td><code>--size-touch-button</code> (56, nuevo) · <code>--size-button-icon</code> (24, nuevo) · <code>--radius-input</code></td><td colspan="3">Al menos 56 × 56 px; esquinas como el campo</td></tr>
+  </table>
+  <h2>Medidas con el teclado abierto (427 px visibles para la página, F-003 §5.2)</h2>
+  <table id="measures"></table>
+  <div class="warn"><strong>Ojo al ver esta maqueta en el computador:</strong> la letra del computador no es la del iPhone, así que los anchos y los saltos de línea pueden cambiar un poco. Las medidas que importan están calculadas en F-007 §5 y se confirman con la foto del iPhone (TC-114).</div>
+</header>
+
+<section class="state"><h2>0. Texto e ícono: para elegir</h2>
+  <p>Recomendado: <strong>"Borrar"</strong> con el <strong>borrador</strong>. Al ancho real del contenido: 358 px (iPhone de 390) y 288 px (320). A 320, "Borrar todo" queda justo.</p>
+  <div class="variants theme-light" id="var-light"></div>
+  <div class="variants theme-dark" id="var-dark"></div>
+</section>
+
+<section class="state"><h2>1. Con texto, teclado cerrado — "casa"</h2>
+  <p>El botón con su ícono y su texto. "casa" pintada; 2 / 2 / 0 / 0.</p>
+  <div class="pair" id="s1"></div></section>
+
+<section class="state"><h2>2. Campo vacío (app recién abierta)</h2>
+  <p>El botón <strong>igual</strong> que con texto: mismo lugar, tamaño, colores y texto. No hay estado "apagado". Tocarlo no cambia nada, salvo que el campo queda activo con el teclado abierto.</p>
+  <div class="pair" id="s2"></div></section>
+
+<section class="state"><h2>3. Teclado abierto (CA-60)</h2>
+  <p id="s3p"></p>
+  <div class="pair" id="s3"></div></section>
+
+<section class="state"><h2>4. Con el aviso para el niño a la vista</h2>
+  <p>Izquierda: "casa" + "ç" → aviso; el niño escribe "sol". El botón se ve completo y nada lo tapa. Derecha: después de tocar el botón: campo vacío, 0 / 0 / 0 / 0 y <strong>el mismo aviso</strong>, que se va a los 5 s contados desde que apareció.</p>
+  <div class="pair" id="s4"></div></section>
+
+<section class="state"><h2>5. Al tocarlo (el dedo encima, antes de soltar)</h2>
+  <p>Fondo <code>--color-text</code>, texto e ícono <code>--color-bg</code>. El círculo gris es el dedo (solo maqueta).</p>
+  <div class="pair" id="s5"></div></section>
+
+<section class="state"><h2>6. Después de tocarlo</h2>
+  <p>Campo vacío en 2 líneas, activo y con el cursor; 0 / 0 / 0 / 0; sin aviso; teclado abierto; el botón en su color normal.</p>
+  <div class="pair" id="s6"></div></section>
+
+<section class="state"><h2>7. Con foco (teclado físico, tecla Tab)</h2>
+  <p>El mismo anillo del campo: 3 px en <code>--color-focus</code>, separado 2 px.</p>
+  <div class="pair" id="s7"></div></section>
+
+<section class="state"><h2>8. Anchos: 320 y 360 px</h2>
+  <p id="s8p"></p>
+  <div class="pair" id="s8"></div></section>
+
+<section class="state"><h2>9. Pruébalo: escribe y toca el botón</h2>
+  <p>Versión simplificada. Escribe "casa" y toca el botón. Para ver el aviso, escribe una letra de otro idioma (ç, à, ö…) y toca el botón mientras se ve. En la maqueta las letras del campo no se pintan; en la app sí.</p>
+  <div class="demo-wrap">
+    <div id="demo"></div>
+    <div class="demo-panel">
+      <div><button class="mock-btn" type="button" id="demo-mode">Cambiar a modo oscuro</button></div>
+      <p style="margin:12px 0 4px"><strong>Texto del botón:</strong></p>
+      <label><input type="radio" name="label" value="0" checked> Borrar (recomendado)</label>
+      <label><input type="radio" name="label" value="1"> Borrar todo</label>
+      <p style="margin:12px 0 4px"><strong>Ícono:</strong></p>
+      <label><input type="radio" name="icon" value="eraser" checked> Borrador (recomendado)</label>
+      <label><input type="radio" name="icon" value="trash"> Papelera</label>
+      <div class="clock" id="clock">Sin aviso</div>
+      <p style="color:#55555F;font-size:13px">Este contador es solo de la maqueta; en la app no se muestra.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ---------- Cuál opción muestra este archivo ---------- */
+const OPTION = 'b';   /* 'a' = en la fila del título (ELEGIDA, 2026-12-02) · 'b' = al lado del campo (DESCARTADA: solo registro, NO se construye) */
+document.body.classList.add('opt-' + OPTION);
+
+const LABELS = ['Borrar', 'Borrar todo'];
+/* Íconos: dibujo de línea en currentColor. Decorativos: aria-hidden="true", sin nombre propio. */
+const ICONS = {
+  eraser: '<path d="M7 20 3.3 16.3a1.6 1.6 0 0 1 0-2.3L13.5 3.8a1.6 1.6 0 0 1 2.3 0l4.4 4.4a1.6 1.6 0 0 1 0 2.3L10.7 20Z"/><path d="m8.5 8.8 6.7 6.7"/><path d="M10.7 20H21"/>',
+  trash: '<path d="M4 6.5h16"/><path d="M9 6.5V4h6v2.5"/><path d="M6 6.5 7 20h10l1-13.5"/><path d="M10 10.5v6M14 10.5v6"/>'
+};
+const NOTE_LABEL = ['Recomendado: corto, la palabra del salón; cabe con holgura en todos los anchos.', 'Más exacto para el adulto; a 320 px queda justo.'];
+const NOTE_ICON = {eraser:'Borrador de tablero (recomendado): va con la pizarra y con "Borrar".', trash:'Papelera: conocida, pero se lee como "botar a la basura".'};
+function buttonHTML(o = {}){
+  const label = LABELS[o.label || 0], icon = ICONS[o.icon || 'eraser'];
+  const cls = 'clear-button' + (o.pressed ? ' is-pressed' : '') + (o.btnFocus ? ' is-focus' : '');
+  return `<button class="${cls}" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span>${label}</span></button>`;
+}
+
+const OPT_TEXT = {
+  a: {
+    tag: 'VS-005 · F-007 · Opción A (recomendada): el botón en la fila del título · Pendiente de aprobación',
+    h1: 'Botón borrar todo — opción A: en la fila del título',
+    intro: 'El botón va <strong>arriba a la derecha, en la misma fila que "Contapp"</strong>. La fila mide lo que el botón (56 px) y la etiqueta va pegada a ella, así que la página baja solo 14 px. El campo conserva su ancho (la frase de 50 sigue en 2 líneas) y el aviso para el niño nunca lo tapa. <strong>Costo:</strong> queda lejos del pulgar si se usa con una sola mano, y con el teclado abierto el margen baja de ≈ 25 a ≈ 10 px.',
+    measures: [['Medida', 'Hoy', 'Opción A'], ['Fila del título', '8 → 41,6 (+ 8 hasta la etiqueta)', '8 → 64 (alto del botón); la etiqueta pegada'], ['Campo (2 líneas)', '81 → 163,4', '95,4 → 177,8'], ['Fin de la 2.ª fila de fichas', '≈ 395 (≈ 402 con SF Pro)', '≈ 410 (≈ 417 con SF Pro)'], ['Margen hasta las barras de Safari', '≈ 25', '≈ 10 (≈ 17 sin el ajuste de la letra)'], ['Botón → campo', '—', '31,4 px (≥ 12 ✓)']],
+    s3: 'Campo vacío, con "casa" y con la frase de 50 caracteres en 2 líneas. Se ven completos el botón, la línea donde se escribe y las 4 fichas por encima de las barras de Safari, con ≈ 10 px de margen (lo confirma la foto).',
+    s8: 'A 320 px la letra del botón baja a 18 px, como los nombres de las fichas. Con "Borrar" sobran ≈ 52 px en la fila; con "Borrar todo", ≈ 7 px (puede no caber con otra letra: entonces el botón baja a la línea siguiente, a la derecha, sin cortarse). A 360 px (el más angosto con letra de 20 px) sobran ≈ 86 px.'
+  },
+  b: {
+    tag: 'Opción B DESCARTADA · Solo registro: NO se construye (el usuario eligió la opción A el 2026-12-02; ver mockup-a.html)',
+    h1: 'Botón borrar todo — opción B: al lado del campo (DESCARTADA)',
+    intro: 'El botón va <strong>a la derecha del campo</strong>, con el ícono arriba del texto para que sea angosto (≈ 74 × 70 px). La página no baja (margen ≈ 25 px con el teclado, como hoy) y el botón queda junto a lo que borra. <strong>Costo:</strong> el campo pierde ≈ 86 px de ancho: en 2 líneas caben ≈ 40 caracteres en vez de ≈ 50, y la frase de prueba de 50 puede pasar a 3 líneas y dejar la 2.ª fila de fichas detrás del teclado.',
+    measures: [['Medida', 'Hoy', 'Opción B'], ['Ancho del campo a 390', '358', '≈ 272 (+ 12 + botón ≈ 74)'], ['Letras por línea a 390', '≈ 27 a 31', '≈ 19 a 22'], ['Fin de la 2.ª fila (campo en 2 líneas)', '≈ 395 (≈ 402 con SF Pro)', 'igual'], ['Fin de la 2.ª fila (frase de 50 en 3 líneas)', '—', '≈ 426 (≈ 433): la 2.ª fila queda cortada'], ['Botón → campo', '—', '12 px (≥ 12 ✓)']],
+    s3: 'Campo vacío, con "casa" y con la frase de 50 caracteres. Con el campo en 2 líneas se ve todo como hoy. La frase de 50 <strong>puede</strong> pasar a 3 líneas: entonces el campo crece y la 2.ª fila de fichas queda detrás del teclado (mírala en la tercera y cuarta pantalla).',
+    s8: 'A 320 px la letra del botón baja a 18 px y el campo queda de ≈ 207 px (≈ 14 letras por línea). A 360 px, ≈ 242 px (≈ 17 a 19 letras por línea).'
+  }
+};
+const T = OPT_TEXT[OPTION];
+document.getElementById('tag').textContent = T.tag;
+document.getElementById('h1').textContent = T.h1;
+document.getElementById('intro').innerHTML = T.intro;
+document.getElementById('s3p').innerHTML = T.s3;
+document.getElementById('s8p').innerHTML = T.s8;
+document.getElementById('measures').innerHTML = T.measures.map((r, i) => '<tr>' + r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('') + '</tr>').join('');
+document.title = 'Maqueta F-007 — Botón borrar todo (opción ' + OPTION.toUpperCase() + ') — Contapp (VS-005)';
+
+/* ---------- SOLO MAQUETA: reglas simplificadas para dibujar. En la app manda src/counting.ts ---------- */
+const NOTICE_TEXT = '¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊';
+const seg = (window.Intl && Intl.Segmenter) ? new Intl.Segmenter('es', {granularity:'grapheme'}) : null;
+const graphemes = s => seg ? Array.from(seg.segment(s), x => x.segment) : Array.from(s);
+function groupOf(g){
+  const n = g.normalize('NFC');
+  if (/^\s+$/u.test(n)) return null;
+  if (/\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣|️/u.test(n)) return 'emoji';
+  if (/^[aeiouáéíóúü]$/iu.test(n)) return 'vowel';
+  if (/^[bcdfghjklmnñpqrstvwxyz]$/iu.test(n)) return 'consonant';
+  if (/^[0-9]$/.test(n)) return 'digit';
+  return 'other';
+}
+function hasForeign(text){
+  for (const g of graphemes(text)) { const n = g.normalize('NFC'); if (/\p{L}/u.test(n) && !/^[a-zñáéíóúü]$/iu.test(n)) return true; }
+  return false;
+}
+function counts(text){
+  const c = {vowel:0, consonant:0, digit:0, other:0};
+  for (const g of graphemes(text)) { const k = groupOf(g); if (k === 'emoji') c.other++; else if (k) c[k]++; }
+  return c;
+}
+function paint(el, text, o = {}){
+  el.textContent = '';
+  for (const g of graphemes(text)) {
+    const k = groupOf(g);
+    if (k && k !== 'emoji') { const s = document.createElement('span'); s.className = 'char--' + k; s.textContent = g; el.appendChild(s); }
+    else el.appendChild(document.createTextNode(g));
+  }
+  if (o.focus) { const c = document.createElement('span'); c.className = 'caret'; c.setAttribute('aria-hidden','true'); el.appendChild(c); }
+}
+const LABEL = 'Escribe una palabra o frase';
+const PHRASE50 = 'el sol sale y la luna se va a dormir en su camita.';
+function cardsHTML(c){
+  return `<dl class="counts"><div class="count count--vowel"><dt>Vocales</dt><dd>${c.vowel}</dd></div><div class="count count--consonant"><dt>Consonantes</dt><dd>${c.consonant}</dd></div><div class="count count--digit"><dt>Números</dt><dd>${c.digit}</dd></div><div class="count count--other"><dt>Otros</dt><dd>${c.other}</dd></div></dl>`;
+}
+function appHTML(o, fieldTag){
+  const btn = buttonHTML(o);
+  return `<main class="app">
+      <div class="title-row"><h1 class="app-title">Contapp</h1>${OPTION === 'a' ? btn : ''}</div>
+      <span class="field-label">${LABEL}</span>
+      <div class="field-row"><div class="field-box">${fieldTag}</div>${OPTION === 'b' ? btn : ''}<p class="notice" role="status" aria-atomic="true">${o.notice ? NOTICE_TEXT : ''}</p></div>
+      <div class="cards">${cardsHTML(counts(o.text || ''))}</div>
+    </main>`;
+}
+function phone(o){
+  const fig = document.createElement('figure');
+  const size = o.narrow ? 'is-narrow ' : (o.mid ? 'is-mid ' : '');
+  const kb = (o.narrow || o.mid) ? false : o.kb;
+  fig.innerHTML = `<div class="phone ${size}theme-${o.theme}"><div class="screen">
+    <div class="status" aria-hidden="true"><span>9:41</span><span>${o.narrow ? '100 %' : '●●● 100 %'}</span></div>
+    ${appHTML(o, `<div class="field${o.focus ? ' is-focus' : ''}"></div>`)}
+    ${kb ? `<div class="safari" aria-hidden="true"><div class="url">contapp-tawny.vercel.app</div><div class="acc"><span>⌃ ⌄</span><b>Listo</b></div><div class="kb">Teclado de letras del iPhone (302 px)<small>sigue abierto después de tocar el botón</small></div></div>` : '<div class="home" aria-hidden="true"></div>'}
+  </div></div><figcaption>${o.caption || ''}</figcaption>`;
+  paint(fig.querySelector('.field'), o.text || '', o);
+  if (o.pressed) requestAnimationFrame(() => {
+    const scr = fig.querySelector('.screen'), b = fig.querySelector('.clear-button');
+    const r = b.getBoundingClientRect(), s = scr.getBoundingClientRect();
+    const f = document.createElement('div'); f.className = 'finger'; f.setAttribute('aria-hidden','true');
+    f.style.left = (r.left - s.left + r.width / 2 - 19) + 'px'; f.style.top = (r.top - s.top + r.height / 2 - 19) + 'px';
+    scr.appendChild(f);
+  });
+  return fig;
+}
+function row(id, base, variants){
+  const host = document.getElementById(id);
+  for (const v of variants) host.appendChild(phone(Object.assign({}, base, v)));
+}
+
+/* 0. Texto e ícono */
+for (const t of ['light','dark']) {
+  const host = document.getElementById('var-' + t);
+  for (const label of [0, 1]) for (const icon of ['eraser', 'trash']) {
+    const line = document.createElement('div'); line.className = 'v';
+    for (const w of ['w390', 'w320']) {
+      const cell = document.createElement('div'); cell.className = 'cell ' + w;
+      const o = {label, icon};
+      cell.innerHTML = (OPTION === 'a'
+        ? `<div class="title-row"><h1 class="app-title">Contapp</h1>${buttonHTML(o)}</div>`
+        : `<div class="field-row"><div class="field-box"><div class="field"></div></div>${buttonHTML(o)}</div>`)
+        + `<div class="note"><strong>"${LABELS[label]}" · ${icon === 'eraser' ? 'borrador' : 'papelera'}</strong> · ${w === 'w390' ? '390 px' : '320 px'}<br>${NOTE_LABEL[label]} ${NOTE_ICON[icon]}</div>`;
+      line.appendChild(cell);
+    }
+    host.appendChild(line);
+  }
+}
+
+row('s1', {text:'casa'}, [
+  {theme:'light', caption:'390 · claro · "casa", teclado cerrado'},
+  {theme:'dark',  caption:'390 · oscuro · "casa", teclado cerrado'}
+]);
+row('s2', {text:''}, [
+  {theme:'light', caption:'390 · claro · campo vacío<small>el botón igual que con texto</small>'},
+  {theme:'dark',  caption:'390 · oscuro · campo vacío'}
+]);
+row('s3', {focus:true, kb:true}, [
+  {theme:'light', text:'', caption:'390 · claro · teclado abierto, campo vacío'},
+  {theme:'light', text:'casa', caption:'390 · claro · teclado abierto, "casa"'},
+  {theme:'light', text:PHRASE50, caption:'390 · claro · frase de 50 caracteres<small>17 / 20 / 0 / 1</small>'},
+  {theme:'dark',  text:PHRASE50, caption:'390 · oscuro · frase de 50 caracteres'}
+]);
+row('s4', {focus:true, kb:true, notice:true}, [
+  {theme:'light', text:'sol', caption:'390 · claro · aviso a la vista y "sol"<small>ANTES de tocar el botón</small>'},
+  {theme:'light', text:'',    caption:'390 · claro · DESPUÉS de tocar el botón<small>campo vacío; el mismo aviso sigue</small>'},
+  {theme:'dark',  text:'sol', caption:'390 · oscuro · aviso a la vista y "sol"'},
+  {theme:'dark',  text:'',    caption:'390 · oscuro · después de tocar el botón'}
+]);
+row('s5', {text:'casa', focus:true, kb:true, pressed:true}, [
+  {theme:'light', caption:'390 · claro · presionado'},
+  {theme:'dark',  caption:'390 · oscuro · presionado'}
+]);
+row('s6', {text:'', focus:true, kb:true}, [
+  {theme:'light', caption:'390 · claro · después de tocarlo<small>0 / 0 / 0 / 0, cursor en el campo</small>'},
+  {theme:'dark',  caption:'390 · oscuro · después de tocarlo'}
+]);
+row('s7', {text:'casa', btnFocus:true}, [
+  {theme:'light', caption:'390 · claro · botón con foco'},
+  {theme:'dark',  caption:'390 · oscuro · botón con foco'}
+]);
+row('s8', {text:'casa'}, [
+  {theme:'light', narrow:true, caption:'320 · claro · "Borrar"'},
+  {theme:'dark',  narrow:true, caption:'320 · oscuro · "Borrar"'},
+  {theme:'light', narrow:true, label:1, caption:'320 · claro · "Borrar todo"<small>queda justo; puede bajar a la línea siguiente</small>'},
+  {theme:'light', mid:true, caption:'360 · claro · "Borrar"'},
+  {theme:'dark',  mid:true, caption:'360 · oscuro · "Borrar"'}
+]);
+
+/* 9. Demo interactiva (SOLO MAQUETA) */
+const DURATION_MS = 5000;   /* A-002 */
+(function demo(){
+  const host = document.getElementById('demo');
+  const fieldTag = `<textarea class="field" id="demo-field" rows="2" aria-label="${LABEL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>`;
+  host.innerHTML = `<div class="phone theme-light demo"><div class="screen">
+    <div class="status" aria-hidden="true"><span>9:41</span><span>●●● 100 %</span></div>
+    ${appHTML({text:''}, fieldTag)}<div class="home" aria-hidden="true"></div></div></div>`;
+  const ph = host.querySelector('.phone'), field = host.querySelector('textarea'), notice = host.querySelector('.notice');
+  const cards = host.querySelector('.cards'), clock = document.getElementById('clock');
+  let btn = host.querySelector('.clear-button');
+  let until = 0, timer = null, tick = null;
+  const refresh = () => { cards.innerHTML = cardsHTML(counts(field.value)); };
+  function show(){
+    notice.textContent = '';
+    requestAnimationFrame(() => { notice.textContent = NOTICE_TEXT; });
+    until = Date.now() + DURATION_MS;
+    clearTimeout(timer); timer = setTimeout(hide, DURATION_MS);
+    clearInterval(tick); tick = setInterval(update, 100); update();
+  }
+  function hide(){ notice.textContent = ''; clearInterval(tick); clock.textContent = 'Sin aviso'; }
+  function update(){ const s = Math.max(0, (until - Date.now()) / 1000); clock.textContent = 'El aviso se va en ' + s.toFixed(1) + ' s'; }
+  field.addEventListener('input', () => { if (hasForeign(field.value)) { field.value = ''; show(); } refresh(); });
+  function wire(b){
+    b.addEventListener('mousedown', e => e.preventDefault());   /* el campo no pierde el foco */
+    b.addEventListener('click', () => { field.value = ''; field.scrollTop = 0; refresh(); field.focus(); });   /* el aviso NO se toca */
+  }
+  wire(btn);
+  function rebuild(){
+    const o = {label: +document.querySelector('input[name=label]:checked').value, icon: document.querySelector('input[name=icon]:checked').value};
+    const tmp = document.createElement('div'); tmp.innerHTML = buttonHTML(o);
+    const nb = tmp.firstElementChild; btn.replaceWith(nb); btn = nb; wire(btn);
+  }
+  document.querySelectorAll('input[name=label], input[name=icon]').forEach(r => r.addEventListener('change', rebuild));
+  document.getElementById('demo-mode').addEventListener('click', (e) => {
+    const dark = ph.classList.toggle('theme-dark'); ph.classList.toggle('theme-light', !dark);
+    e.target.textContent = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  });
+})();
+</script>
+</body>
+</html>
