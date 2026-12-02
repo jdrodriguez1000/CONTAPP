@@ -7,7 +7,13 @@
   </head>
   <body>
     <main class="app">
-      <h1 class="app-title" data-testid="app-title">Contapp</h1>
+      <div class="title-row" data-testid="title-row">
+        <h1 class="app-title" data-testid="app-title">Contapp</h1>
+        <button type="button" class="clear-button" data-testid="clear-button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20 3.3 16.3a1.6 1.6 0 0 1 0-2.3L13.5 3.8a1.6 1.6 0 0 1 2.3 0l4.4 4.4a1.6 1.6 0 0 1 0 2.3L10.7 20Z"/><path d="m8.5 8.8 6.7 6.7"/><path d="M10.7 20H21"/></svg>
+          <span>Borrar</span>
+        </button>
+      </div>
       <label class="field-label" for="text-field">Escribe una palabra o frase</label>
       <div class="field-box">
         <textarea class="field" id="text-field" data-testid="text-field" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
