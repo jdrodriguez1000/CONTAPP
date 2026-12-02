@@ -19,6 +19,22 @@ const NOTICES =
 export const NOTICE_TEXT =
   "\u{00A1}Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez \u{1F60A}";
 
+// The text of the only button of the page, letter by letter (plan VS-005 §5.1, F-007 §5.4):
+// the one place of the tests that has it (L-042).
+export const CLEAR_BUTTON_TEXT = "Borrar";
+
+// The visible text of the whole screen in one line (plan VS-005 §5.3): `counts` is
+// "vowel/consonant/digit/other" and can be "#/#/#/#"; the notice, if any, goes between the
+// label and the cards.
+export function screenText(counts: string, notice = ""): string {
+  const [vowel, consonant, digit, other] = counts.split("/");
+  return (
+    `Contapp ${CLEAR_BUTTON_TEXT} Escribe una palabra o frase` +
+    (notice ? ` ${notice}` : "") +
+    ` Vocales ${vowel} Consonantes ${consonant} N\u{00FA}meros ${digit} Otros ${other}`
+  );
+}
+
 export type App = { page: Page; field: Locator; dialogs: string[] };
 
 // One single read, with no retries: §5.1 says the counts are already up to date.
@@ -152,8 +168,9 @@ export async function readNotice(page: Page) {
 }
 
 // One single live region in the whole page, the notice, with this text; the visible text of
-// the screen with it between the label and the cards; one control and no dialog.
-// One single read, with no retries (plan VS-004 §5.1).
+// the screen with it between the label and the cards; two controls, the button and the field,
+// in that order, and no dialog. One single read, with no retries (plan VS-004 §5.1, plan
+// VS-005 §5.3).
 async function expectScreenNotice({ page, dialogs }: App, text: string, what: string) {
   const regions = await page.evaluate(
     (selector) =>
@@ -166,15 +183,14 @@ async function expectScreenNotice({ page, dialogs }: App, text: string, what: st
   expect(regions, `live regions of the page: ${what}`).toEqual([{ testId: "notice", text }]);
   const visibleText = await readVisibleText(page);
   expect(visibleText.replace(/\d+/g, "#"), `visible text: ${what}`).toBe(
-    [
-      "Contapp Escribe una palabra o frase",
-      text,
-      "Vocales # Consonantes # Números # Otros #",
-    ]
-      .filter(Boolean)
-      .join(" "),
+    screenText("#/#/#/#", text),
   );
-  await expect(page.locator("input, textarea, select, button")).toHaveCount(1);
+  const controls = await page.evaluate(() =>
+    [...document.querySelectorAll("input, textarea, select, button")].map((el) =>
+      el.getAttribute("data-testid"),
+    ),
+  );
+  expect(controls, `controls of the page: ${what}`).toEqual(["clear-button", "text-field"]);
   expect(dialogs, "browser dialogs").toEqual([]);
 }
 

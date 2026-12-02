@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
+  CLEAR_BUTTON_TEXT,
   expectImageBesideNumber,
   expectNoNotice,
   expectState,
@@ -8,6 +9,7 @@ import {
   paste,
   readCounts,
   readVisibleText,
+  screenText,
   type,
 } from "./field-helpers";
 
@@ -211,23 +213,22 @@ for (const size of [...SIZES, ...LIMIT]) {
   });
 }
 
-test('TC-060 — control: al abrir y con "casa", solo se ven el título, la etiqueta, los 4 nombres y los números, y el campo es el único control (C-009, C-013)', async ({
+test('TC-060 — control: al abrir y con "casa", solo se ven el título, el botón Borrar, la etiqueta, los 4 nombres y los números, y el campo y el botón Borrar son los únicos controles (C-009, C-013)', async ({
   page,
 }) => {
   const app = await openApp(page);
 
-  expect(await readVisibleText(page)).toBe(
-    "Contapp Escribe una palabra o frase Vocales 0 Consonantes 0 Números 0 Otros 0",
-  );
+  expect(await readVisibleText(page)).toBe(screenText("0/0/0/0"));
   await expectNoNotice(app);
 
   await type(app, "casa");
 
   await expectState(app, "casa", "2/2/0/0");
-  expect(await readVisibleText(page)).toBe(
-    "Contapp Escribe una palabra o frase Vocales 2 Consonantes 2 Números 0 Otros 0",
-  );
-  await expect(page.locator("a[href], [role='button'], [contenteditable='true']")).toHaveCount(0);
+  expect(await readVisibleText(page)).toBe(screenText("2/2/0/0"));
+  // No links and nothing editable but the field; the only button is Borrar.
+  await expect(page.locator("a[href], [contenteditable='true']")).toHaveCount(0);
+  await expect(page.getByRole("button")).toHaveCount(1);
+  await expect(page.getByRole("button")).toHaveAccessibleName(CLEAR_BUTTON_TEXT);
 });
 
 for (const size of SIZES) {
@@ -295,11 +296,14 @@ const FIELD_2_LINES = { min: 80, max: 85 };
 const FIELD_CAP = 176;
 
 for (const size of SIZES) {
-  test(`TC-061 — a ${size.width} px, los espacios de arriba abajo: 8 sobre el título, 8 hasta la etiqueta, 8 hasta el campo, 12 hasta las fichas y 12 entre fichas (CA-20)`, async ({
+  test(`TC-061 — a ${size.width} px, los espacios de arriba abajo: 8 sobre la fila del título (de 56, con el título centrado), 0 hasta la etiqueta, 8 hasta el campo, 12 hasta las fichas y 12 entre fichas (CA-20)`, async ({
     page,
   }) => {
     await openAt(page, size);
 
+    // Fails fast and clearly when the row is not there (instead of waiting for the test).
+    await expect(page.getByTestId("title-row"), "the title row").toHaveCount(1);
+    const row = await box(page.getByTestId("title-row"));
     const title = await box(page.getByTestId("app-title"));
     const label = await box(page.locator('label[for="text-field"]'));
     const field = await box(page.getByTestId("text-field"));
@@ -311,8 +315,14 @@ for (const size of SIZES) {
 
     // Soft: one run shows every space that is wrong.
     for (const { what, got, expected } of [
-      { what: "above the title", got: title.y, expected: 8 },
-      { what: "title to label", got: label.y - (title.y + title.height), expected: 8 },
+      { what: "above the title row", got: row.y, expected: 8 },
+      { what: "height of the title row", got: row.height, expected: 56 },
+      {
+        what: "title off the middle of the row",
+        got: title.y + title.height / 2 - (row.y + row.height / 2),
+        expected: 0,
+      },
+      { what: "title row to label", got: label.y - (row.y + row.height), expected: 0 },
       { what: "label to field", got: field.y - (label.y + label.height), expected: 8 },
       { what: "field to cards", got: grid.y - (field.y + field.height), expected: 12 },
       { what: "between rows of cards", got: digit.y - (vowel.y + vowel.height), expected: 12 },

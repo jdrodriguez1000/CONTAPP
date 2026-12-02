@@ -15,6 +15,7 @@ import {
   expectCleared,
   expectNoNotice,
   expectNoticeShown,
+  KEYBOARD_LIMIT,
   openAppPaused,
   readCounts,
   select,
@@ -29,6 +30,8 @@ import { CARD_MIN_HEIGHTS, readMinHeights } from "./notice-helpers";
 // rejection of a foreign letter) no longer exists since VS-004.
 // And the states 1 to 6 of F-006 (_project/design/F-006/mockup-a.html, plan VS-004 §4),
 // whose files start with "f006-": they are taken with the clock paused.
+// And the states of F-007 (_project/design/F-007/mockup-a.html, plan VS-005 §4): batch 1 has
+// 1, 2, 3, 4 (before touching), 5, 7 and 8, whose files start with "f007-".
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -353,6 +356,153 @@ for (const { scheme, name } of SCHEMES) {
       await expect(field).toBeFocused();
       await expectScreen(page, text, counts);
       expect(await page.evaluate(() => window.scrollY), "scroll").toBe(0);
+      await capture(page, testInfo, fileName);
+    });
+  }
+}
+
+// F-007, batch 1: the button Borrar (the states of F-007 §5.8). Each screenshot proves first
+// what is on screen: the button is there, with the counts and the notice of its state.
+const NARROWEST_WITH_20PX = { width: 360, height: 780 };
+const PRESSED_BACKGROUND = { light: "rgb(17, 34, 17)", dark: "rgb(245, 245, 238)" };
+// What the page keeps in sight with the keyboard open: the 4 groups end above the limit.
+const F007_KEYBOARD = [
+  { slug: "vacio", text: "", counts: "0/0/0/0" },
+  { slug: "casa", text: "casa", counts: "2/2/0/0" },
+  { slug: "frase-50", text: FIFTY_PHRASE, counts: "17/20/0/1" },
+];
+
+async function expectButtonInSight(page: Page) {
+  const button = page.getByTestId("clear-button");
+  await expect(button).toBeVisible();
+  const box = (await button.boundingBox())!;
+  const size = page.viewportSize()!;
+  expect(box.x, "left side of the button").toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, "right side of the button").toBeLessThanOrEqual(size.width);
+  expect(box.y + box.height, "bottom of the button").toBeLessThanOrEqual(size.height);
+}
+
+for (const { scheme, name } of SCHEMES) {
+  for (const size of [IPHONE, NARROW]) {
+    const suffix = `${size.width}x${size.height}-${name}.png`;
+
+    // State 1: with text, keyboard closed (a touch outside the field).
+    test(`TC-100 — captura f007-estado-1-con-texto-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.focus();
+      await field.pressSequentially("casa");
+      await field.blur();
+      await expect(field).not.toBeFocused();
+      await expectScreen(page, "casa", "2/2/0/0");
+      await expectButtonInSight(page);
+      await expectNoNotice({ page, field, dialogs: [] });
+      await capture(page, testInfo, `f007-estado-1-con-texto-${suffix}`);
+    });
+
+    // State 2: empty field, the app just opened. The button looks the same as in state 1.
+    test(`TC-100 — captura f007-estado-2-vacio-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      await expectScreen(page, "", "0/0/0/0");
+      await expectButtonInSight(page);
+      await expectNoNotice({ page, field: page.getByTestId("text-field"), dialogs: [] });
+      await capture(page, testInfo, `f007-estado-2-vacio-${suffix}`);
+    });
+
+    // State 4, before touching: the notice is on screen ("casa", "ç", then "sol").
+    test(`TC-100 — captura f007-estado-4-aviso-a-la-vista-${suffix}`, async ({ page }, testInfo) => {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ colorScheme: scheme });
+      const app = await openAppPaused(page);
+      await clearCasa(app);
+      await type(app, "sol");
+      await expectScreen(page, "sol", "1/2/0/0");
+      await expect(app.field).toBeFocused();
+      await expectNoticeShown(app);
+      await expectNoticeWithItsHeight(page);
+      await expectButtonInSight(page);
+      await capture(page, testInfo, `f007-estado-4-aviso-a-la-vista-${suffix}`);
+    });
+  }
+
+  // State 3: keyboard open. The page keeps 427 px in sight; the field has focus.
+  for (const { slug, text, counts } of F007_KEYBOARD) {
+    const { width, height } = ABOVE_KEYBOARD;
+    const fileName = `f007-estado-3-teclado-${slug}-${width}x${height}-${name}.png`;
+
+    test(`TC-100 — captura ${fileName}`, async ({ page }, testInfo) => {
+      await open(page, ABOVE_KEYBOARD, scheme);
+      const field = page.getByTestId("text-field");
+      await field.focus();
+      if (text) await field.pressSequentially(text);
+      await expect(field).toBeFocused();
+      await expectScreen(page, text, counts);
+      expect(await page.evaluate(() => window.scrollY), "scroll").toBe(0);
+      await expectButtonInSight(page);
+      const grid = (await page.getByTestId("count-grid").boundingBox())!;
+      expect(grid.y + grid.height, "the 4 groups end above the keyboard").toBeLessThanOrEqual(
+        KEYBOARD_LIMIT,
+      );
+      await expectNoNotice({ page, field, dialogs: [] });
+      await capture(page, testInfo, fileName);
+    });
+  }
+
+  // State 5: the finger is on the button and has not lifted yet.
+  test(`TC-100 — captura f007-estado-5-presionado-${IPHONE.width}x${IPHONE.height}-${name}.png`, async ({
+    page,
+  }, testInfo) => {
+    await open(page, IPHONE, scheme);
+    const field = page.getByTestId("text-field");
+    await field.focus();
+    await field.pressSequentially("casa");
+    await expectScreen(page, "casa", "2/2/0/0");
+    const button = page.getByTestId("clear-button");
+    await expect(button).toBeVisible();
+    const box = (await button.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(button).toHaveCSS("background-color", PRESSED_BACKGROUND[scheme]);
+    await capture(
+      page,
+      testInfo,
+      `f007-estado-5-presionado-${IPHONE.width}x${IPHONE.height}-${name}.png`,
+    );
+    await page.mouse.up();
+  });
+
+  // State 7: the focus reaches the button with Tab, from a page just opened.
+  test(`TC-100 — captura f007-estado-7-foco-${IPHONE.width}x${IPHONE.height}-${name}.png`, async ({
+    page,
+  }, testInfo) => {
+    await open(page, IPHONE, scheme);
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("clear-button")).toBeFocused();
+    await expectScreen(page, "", "0/0/0/0");
+    await capture(
+      page,
+      testInfo,
+      `f007-estado-7-foco-${IPHONE.width}x${IPHONE.height}-${name}.png`,
+    );
+  });
+
+  // State 8: the narrow screens, with "casa". The button is whole, with no sideways scroll.
+  for (const size of [NARROW, NARROWEST_WITH_20PX]) {
+    const fileName = `f007-estado-8-angosto-${size.width}x${size.height}-${name}.png`;
+
+    test(`TC-100 — captura ${fileName}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.focus();
+      await field.pressSequentially("casa");
+      await field.blur();
+      await expectScreen(page, "casa", "2/2/0/0");
+      await expectButtonInSight(page);
+      const sizes = await page.evaluate(() => ({
+        scroll: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
+      }));
+      expect(sizes.scroll, "horizontal scroll of the page").toBeLessThanOrEqual(sizes.client);
       await capture(page, testInfo, fileName);
     });
   }
