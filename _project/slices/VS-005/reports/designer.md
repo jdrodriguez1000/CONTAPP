@@ -131,3 +131,87 @@ El usuario eligió la **opción A** (botón en la fila del título), el texto **
 | 15 | El tester y el coder pueden trabajar sin preguntar | ✅ | Ya no queda ninguna elección abierta: un lugar, un texto, un ícono y el dibujo exacto (`ICONS.eraser`) |
 
 STATUS: DONE
+
+# Revisión visual — lote 1
+**Fecha:** 2026-12-02 · **Trabajo:** Revisión visual · **Lote:** 1 (paso P-1) · **Commit:** a735c75
+
+## Resumen
+Revisé las **26 capturas de F-007** del lote 1 contra F-007 §5 (aprobado, D-050), `mockup-a.html` y `design-system.md`, y 12 capturas de regresión de VS-001 a VS-004. **Ningún bloqueante, ninguna pega menor y ninguna sugerencia.** El botón `Borrar` con el borrador queda en la fila del título, en el lugar, el tamaño, los colores y el orden aprobados, en claro y en oscuro, a 390, 360 y 320 px. Con el teclado abierto se ven las 4 fichas, y con el aviso a la vista el botón no queda tapado. El botón no rompe ninguna pantalla anterior. Lo único de §5.9 que todavía no está en el código (`flex-wrap` en la fila y `nowrap` en el botón) está planeado en **P-7 (lote 3)**, así que no es un hallazgo de este lote.
+
+## Archivos creados o modificados
+- `_project/slices/VS-005/reports/designer.md` — esta sección (agregada al final).
+
+## Cómo revisar
+- Abrir `f007-estado-1-con-texto-390x844-claro.png` al lado de la sección 1 de `_project/design/F-007/mockup-a.html`: botón verde `Borrar` arriba a la derecha, la etiqueta pegada debajo y las fichas igual que antes.
+- Abrir `f007-estado-3-teclado-frase-50-390x427-claro.png` / `-oscuro.png`: la 2.ª fila de fichas termina en ≈ 409 px de 427 (§5.2 decía ≈ 409,8).
+- Abrir `f007-estado-5-presionado-390x844-claro.png` / `-oscuro.png`: el botón casi negro con la letra blanca en claro, y casi blanco con la letra verde pizarra en oscuro.
+
+## Qué medí en las capturas (contra §5.2, §5.4 y §5.6)
+| Medida | Diseño | Captura | Resultado |
+|---|---|---|---|
+| Botón a 390: arriba, alto, ancho, borde derecho | 8 · 56 · ≈ 115 · 374 (margen 16) | ≈ 8–64 · 56 · ≈ 116 · ≈ 374 (`f007-estado-1-…-390x844-claro`) | ✅ |
+| Botón a 320 (letra de 18 px) | ≈ 109 de ancho | ≈ 110 (194–304) (`f007-estado-8-angosto-320x568-claro`) | ✅ |
+| Botón a 360 | Letra de 20 px, sobran ≈ 86 | ≈ 116 de ancho (228–344), en la misma fila del título (`f007-estado-8-angosto-360x780-claro`) | ✅ |
+| Inicio del campo | 95,4 | ≈ 96 | ✅ |
+| Fin de la 2.ª fila de fichas (teclado, frase de 50) | ≈ 409,8 | ≈ 409, dentro de los 427 visibles (`f007-estado-3-teclado-frase-50-390x427-*`) | ✅ |
+| Botón → campo | 31,4 (≥ 12) | ≈ 32 (64 → 96) | ✅ |
+| Título centrado en la fila | Centro en 36 | ≈ 37 | ✅ |
+| Anillo de foco: 3 px separado 2 px, sin salirse de la página | Sobresale 5 px; cabe en los márgenes de 8 y 16 | Arriba llega a ≈ 3 px y a la derecha a ≈ 379 px; abajo no toca las letras de la etiqueta (`f007-estado-7-foco-390x844-*`) | ✅ (el "puede rozar" de §5.6 no pasa con esta letra) |
+
+En el código (`src/styles.css`, `index.html`), solo para confirmar lo que se ve: el ícono es exactamente `ICONS.eraser` de la maqueta (mismos 3 trazos, `stroke-width` 2,4, puntas redondeadas, `aria-hidden="true"`). `.clear-button` y `.title-row` usan **solo tokens**: `--size-touch-button`, `--size-button-icon`, `--space-2`, `--space-3`, `--radius-input`, `--color-primary`, `--color-on-primary`, `--color-text`, `--color-bg`, `--color-focus`, `--focus-ring-width` y `--focus-ring-offset`. Lo único sin token es el alto de línea 1,3, una medida fija ya aprobada (§4). El botón quita el gris del iPhone y no tiene hover.
+
+## Matriz de la revisión (fila del skill design-system §9 × estado × ancho)
+Capturas: `_project/slices/VS-005/evidence/capturas/lote-1/…/f007-estado-<n>-*.png`. **C** = claro, **O** = oscuro. ✅ = coincide con lo aprobado.
+
+| Estado (§5.8) → captura | 1 Estructura | 2 Textos | 3 Estado construido | 4 Valores | 5 Tokens | 6 Accesibilidad | 7 Anchos | 8 Detalles finos |
+|---|---|---|---|---|---|---|---|---|
+| 1 Con texto · 390×844 C / O | ✅ | ✅ `Borrar` | ✅ | ✅ 2/2/0/0 | ✅ | ✅ | ✅ | ✅ |
+| 1 Con texto · 320×568 C / O | ✅ | ✅ | ✅ | ✅ 2/2/0/0 | ✅ letra de 18 px | ✅ | ✅ sin desplazamiento | ✅ |
+| 2 Vacío · 390×844 C / O | ✅ igual que en el 1 | ✅ | ✅ | ✅ 0/0/0/0 | ✅ | ✅ | ✅ | ✅ |
+| 2 Vacío · 320×568 C / O | ✅ | ✅ | ✅ | ✅ 0/0/0/0 | ✅ | ✅ | ✅ | ✅ |
+| 3 Teclado · vacío · 390×427 C / O | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ anillo del campo | ✅ las 4 fichas a la vista | ✅ |
+| 3 Teclado · "casa" · 390×427 C / O | ✅ | ✅ | ✅ | ✅ 2/2/0/0 | ✅ | ✅ | ✅ | ✅ |
+| 3 Teclado · frase de 50 · 390×427 C / O | ✅ | ✅ | ✅ | ✅ 17/20/0/1 | ✅ | ✅ | ✅ termina en ≈ 409 | ✅ |
+| 4 Aviso a la vista · 390×844 C / O | ✅ el aviso sobre la 1.ª fila, el botón sin tapar | ✅ texto del aviso exacto | ✅ (antes de tocar; el 4b es del lote 2) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 4 Aviso a la vista · 320×568 C / O | ✅ | ✅ (el aviso en 3 líneas, como en VS-004) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 5 Presionado · 390×844 C / O | ✅ | ✅ | ✅ | ✅ | ✅ `--color-text` / `--color-bg` | ✅ 16,7:1 / 15,4:1 | ✅ | ✅ sin anillo con el toque |
+| 7 Con foco · 390×844 C / O | ✅ | ✅ | ✅ | ✅ | ✅ `--color-focus` | ✅ anillo visible | ✅ el anillo cabe | ✅ |
+| 8 Angosto · 360×780 C / O | ✅ en una fila | ✅ | ✅ | ✅ | ✅ letra de 20 px | ✅ | ✅ | ✅ |
+| 8 Angosto · 320×568 C / O | ✅ en una fila | ✅ | ✅ | ✅ | ✅ letra de 18 px | ✅ | ✅ | ✅ |
+| 6 Después de tocarlo · 4b | — | — | Lote 2 (no se revisa aquí) | — | — | — | — | — |
+
+**Contraste (fila 6):** no hay colores nuevos. Los pares son los de §5.6, ya calculados: el texto y el ícono sobre el botón 6,5:1 / 12,6:1; el botón contra la pantalla 6,5:1 / 12,6:1; presionado 16,7:1 / 15,4:1; el anillo 6,5:1 / 12,6:1. Las capturas muestran esos tokens: verde `#1F6B33` con la letra blanca, amarillo `#FFDD55` con la letra verde pizarra, y presionado `#112211` / `#F5F5EE`. **Zona táctil:** 56 de alto y ≥ 110 de ancho en todos los anchos. **Nunca solo color:** el ícono va siempre con la palabra `Borrar`.
+
+**Regresión (VS-001 a VS-004, solo ver que el botón no rompe nada):** revisé `f006-estado-2-aviso-teclado-abierto-390x427-claro`, `f006-estado-3-aviso-teclado-cerrado-320x568-oscuro`, `estado-5-ocho-lineas-abajo-320x568-claro`, `estado-6-limite-100-320x568-oscuro`, `estado-2b-teclado-frase-50-390x427-oscuro` y `estado-4b-letra-en-espera-320x568-claro`. En todas, el botón queda en la fila del título y no se cruza con el título, la etiqueta ni el campo. El campo de 5 líneas, el límite de 100 y el aviso a 320 se ven completos. Las fichas solo bajan los 14,4 px previstos, y con el teclado abierto siguen dentro de los 427 px. ✅
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| — | — | Ninguno | — |
+
+**Nota (no es hallazgo):** el código todavía no tiene `flex-wrap: wrap` en `.title-row` ni `white-space: nowrap` / `flex: none` en `.clear-button`. Es la salida de §5.9 para una letra mucho más ancha. Está planeado en **P-7 (lote 3)**, según `plan.md`. En las capturas de este lote no se nota, porque el botón cabe en la fila en los 3 anchos. Lo reviso en el lote 3.
+
+## Lo que la captura no puede mostrar (para el iPhone real, TC-114)
+1. **La letra:** las capturas se tomaron con la letra de respaldo del motor de pruebas, no con SF Pro. El ancho del botón (≈ 116 / 110) y el margen con el teclado (≈ 18 px en la captura) pueden variar entre ≈ 10 y ≈ 17 px con SF Pro (§5.9). Lo confirma la foto (§5.11, punto 2).
+2. **El estado presionado en Safari** y que no aparezca el gris del iPhone (§5.11, punto 3). La captura se tomó con `mouse.down()`.
+3. **El teclado sigue abierto** después de tocar el botón (P-5), que es del lote 2, y el **zoom con dos toques seguidos** (P-6).
+4. **VoiceOver** dice "Borrar, botón" y no lee el ícono.
+5. Que el borrador se **entiende** al tamaño real (24 px) y que se acierta al primer toque (CA-62).
+
+## Preguntas para el usuario
+- Ninguna.
+
+## Decisiones o lecciones propuestas
+- Ninguna nueva. (Acierto que se puede anotar si el Manager lo ve útil: medir en la captura las cotas de la tabla de §5.2, como el inicio del campo y el fin de la 2.ª fila, confirma el diseño con cifras y no "a ojo".)
+
+## Autorrevisión
+**Trabajo C — Rondas:** 1 · **Ronda 1:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Revisé cada fila del skill (§9) en cada estado y cada ancho, con la matriz completa | ✅ | Matriz de arriba: las 8 filas × 13 combinaciones de estado y ancho (26 capturas, claro y oscuro). El estado 6 / 4b queda marcado "lote 2" |
+| 2 | Cada hallazgo cita la captura y lo que dice el diseño aprobado | ✅ | No hay hallazgos. Cada ✅ de la tabla de medidas cita su captura y su cifra de §5.2 / §5.4 / §5.6 |
+| 3 | Ningún "Bloqueante" se basa en algo fuera del diseño aprobado | ✅ | 0 bloqueantes. Lo de `flex-wrap` / `nowrap` sí está en el diseño aprobado, pero también en el plan (P-7, lote 3), así que no se marca en este lote |
+| 4 | Lo que la captura no puede mostrar quedó listado para el iPhone real | ✅ | 5 puntos en "Lo que la captura no puede mostrar", alineados con §5.11 y TC-114 |
+
+STATUS: DONE
