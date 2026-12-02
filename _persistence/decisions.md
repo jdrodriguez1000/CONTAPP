@@ -1,6 +1,6 @@
 # Decisiones del proyecto
-**Última actualización:** 2026-12-01
-**Último ID usado:** D-047
+**Última actualización:** 2026-12-02
+**Último ID usado:** D-051
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -48,6 +48,10 @@
 - D-036 a D-045 — Autorrevisión de los 10 agentes (lista con evidencia por punto, máx. 2 rondas, regla de terminado) verificada completa por el Manager; ciclo largo de estimación del planner; retrospectiva de agentes en cada cierre de slice; los agentes no editan su propia definición → VEGU
 - D-046 — Plan de VS-004 corregido tras la prueba en seco del planner: referencia de estimación por lote, `contrast` y `KEYBOARD_LIMIT` compartidas (corte 0.04045), manda la tabla de §5.2 (ª y º no avisan); `cross-spawn` como deuda DT-025
 - D-047 — VS-004 cierra en una ronda sin correcciones: BRK-C-1/BRK-U-2, BRK-U-1 y el borde perdido de TC-047 como deuda (DT-026 a DT-028); C-016 reemplazada por C-018; aceptada sin fotos
+- D-048 — Retrospectiva de VS-004 aplicada: R-1 architect (punto 9, regla "en silencio" con caso pegado), R-2 tester (punto 6, conservar el borde de una prueba reescrita), R-3 planner (punto 13, "E2E completa" al cierre del lote, L-090)
+- D-049 — Alcance de VS-005: solo F-007, DT-003 fuera; lo borrado no se recupera; sin confirmación; botón igual con el campo vacío; el aviso se queda sus A-002 s; cursor en el campo y teclado abierto; zoom por doble toque espera a la foto
+- D-050 — Diseño de VS-005: `ClearButton` "Borrar" con borrador en la fila del título (`TitleRow`, opción A); verbo "Borrar"; 4 tokens nuevos; opción B descartada
+- D-051 — Plan de VS-005 aprobado (9 pasos, 3 lotes): `clearAll` en `src/main.ts`, foco con `mousedown` + `preventDefault` y `focus()` en `click` (MDN), marca de historial tras borrar (deshacer apagado aceptado); sin dependencias
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -379,3 +383,31 @@
 - **Alternativas descartadas:** corregir BRK-C-1 en una ronda 2 (~1 línea en `inputFilter.ts`, riesgo Alto) antes del reviewer.
 - **Estado:** Vigente
 - **Relacionada con:** D-030, D-032, D-033, D-006, C-016, C-018, DT-026, DT-027, DT-028, `VS-004/reports/clasificacion-9c.md`
+
+### D-048 — 2026-12-02 — Cambios de la retrospectiva de VS-004 a las definiciones de los agentes
+- **Decisión:** se amplían tres puntos existentes de autorrevisión, sin agregar filas: architect punto 9 (cada regla "en silencio", "sin aviso" o "se ignora" lleva un `TC` con lo ignorado pegado a algo que sí entra); tester punto 6 (al reescribir una prueba vieja cuyo resultado cambia, el borde que vigilaba sigue vigilado con otro caso); planner punto 13 (con el lote entero en rojo, el "terminado" de cada paso es su propio verde y "E2E completa en verde" va al cierre del lote).
+- **Razón:** fichas de `VS-004/reports/clasificacion-9c.md` (R-1 y R-2 regla 4; R-3 por fallo repetido, §9.6). Ampliar un punto mantiene "los 16/15 puntos" que citan el playbook y los reportes.
+- **Alternativas descartadas:** filas nuevas (obligan a cambiar las cuentas en 6 lugares); dejarlo solo como lecciones (L-090 ya se había repetido).
+- **Estado:** Vigente
+- **Relacionada con:** D-045, L-090, L-098, DT-026, DT-027, DT-028, commit ebc26c8
+
+### D-049 — 2026-12-02 — Alcance de VS-005
+- **Decisión:** solo F-007 (botón grande para borrar todo); DT-003 queda fuera como deuda con disparador. P-1 lo borrado no se recupera (deshacer y rehacer no cambian nada); P-2 sin confirmación; P-3 con el campo vacío el botón se ve igual y tocarlo no cambia nada; P-4 el aviso se queda hasta cumplir A-002 desde que apareció y el botón nunca lo dispara ni lo reinicia; P-5 siempre cursor en el campo vacío y teclado abierto; P-6 el zoom por doble toque espera a la foto de TC-114.
+- **Razón:** slice pequeña y de valor inmediato; todas según la recomendación del architect.
+- **Alternativas descartadas:** atender DT-003 aquí (ficha D-030: impacto Medio, probabilidad Baja, costo Alto); un botón "recuperar" (otra feature).
+- **Estado:** Vigente
+- **Relacionada con:** F-007, `VS-005/reports/architect.md`, DT-003, D-033, D-017, commit ee41f17
+
+### D-050 — 2026-12-02 — Diseño de VS-005
+- **Decisión:** `ClearButton` con el texto `Borrar` y un borrador de tablero (`ICONS.eraser`), arriba a la derecha en la fila del título (`TitleRow`, la etiqueta pegada a la fila); verbo "Borrar" para toda la app; presionado en `--color-text` / `--color-bg`; tokens `--size-touch-button`, `--size-button-icon`, `--focus-ring-width` y `--focus-ring-offset`. La opción B (al lado del campo) queda descartada y su maqueta solo como registro.
+- **Razón:** la opción A es la única que mantiene la frase de 50 en 2 líneas y los 4 grupos a la vista con el teclado abierto (D-021), con ≈ 10 px de margen; el aviso nunca tapa el botón.
+- **Alternativas descartadas:** opción B (≈ 40 caracteres en 2 líneas); `Borrar todo` (justo a 320 px); papelera (se lee como "botar a la basura").
+- **Estado:** Vigente
+- **Relacionada con:** F-007 §5, `design-system.md`, D-021, D-034, commit 4b08f5f
+
+### D-051 — 2026-12-02 — Plan de VS-005 aprobado
+- **Decisión:** 9 pasos en 3 lotes (P-1 · P-2 a P-4 · P-5 a P-9), ~85 líneas de app, sin dependencias ni archivos nuevos en `src/`. `clearAll()` en `src/main.ts` vacía el campo, `acceptedText` y la selección y marca `isHistoryStale`; el foco se mantiene con `mousedown` + `preventDefault()` y `textField.focus()` en `click` (MDN, Context7); si eso impide ver el presionado, manda P-5. Comprobación temprana en el iPhone al cerrar el lote 2. El usuario acepta que deshacer quede apagado después del primer `Borrar` (consecuencia de P-1 y DT-003).
+- **Razón:** el plan pasó la autorrevisión de 16 puntos y la verificación del Manager (etapa 4a).
+- **Alternativas descartadas:** partir el lote 3 en dos (una sesión más sin ganancia).
+- **Estado:** Vigente
+- **Relacionada con:** D-049, D-050, L-090, DT-003, commit e85265b

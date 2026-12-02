@@ -1,6 +1,6 @@
 # Lecciones aprendidas
-**Última actualización:** 2026-12-01
-**Último ID usado:** L-099
+**Última actualización:** 2026-12-02
+**Último ID usado:** L-102
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -95,6 +95,9 @@
 - L-060 — En un campo que crece, probar que el alto vuelve al del campo vacío por cada camino que cambia el texto (borrar, reemplazar, deshacer, volver atrás), no solo que crece → VEGU
 - L-098 — Al reescribir una prueba vieja cuyo resultado pasa a "borra todo", se conserva el borde que vigilaba con un caso que no cambie (un rechazo silencioso); la mutación al cierre lo muestra → VEGU
 - L-099 — El trabajo B del tester en la revisión inicial no tiene tarea si las capturas fueron por lote, el designer ya las revisó y la CI está en verde: se salta y se dice → VEGU
+- L-100 — Antes de buscar sitio para un control nuevo, medir el espacio libre a los lados (fila del título, junto al campo), no solo abajo, donde el teclado se come el espacio
+- L-101 — Al listar pruebas viejas que cambian por un control nuevo, buscar también las que miden espacios y posiciones del elemento que cambia de lugar, no solo las que cuentan controles
+- L-102 — Un cambio de la retrospectiva se mete ampliando un punto existente de la lista: así no cambian las cuentas ("los 16 puntos") que citan el playbook y los reportes → VEGU
 
 ## Registro completo
 
@@ -995,7 +998,7 @@
 - **Lección:** cuando las pruebas del lote llegan juntas, el criterio de cada paso es su rojo pasado a verde y el de la E2E completa es el del lote.
 - **Por qué importa:** un criterio imposible de cumplir enseña a ignorar criterios.
 - **Cómo aplicarla:** candidato a punto de la lista del planner (retrospectiva de VS-004, §9.8).
-- **Estado:** Vigente
+- **Estado:** Promovida a punto 13 de la autorrevisión del planner (D-048, 2026-12-02)
 - **Relacionada con:** D-038, PI-4 → VEGU
 
 ### L-091 — 2026-12-01 — Un caso por verbo de una frase del contrato
@@ -1075,7 +1078,7 @@
 - **Lección:** si el resultado de una prueba vieja cambia a uno que no depende del cálculo, se agrega un caso con un rechazo que no cambió, para que el borde siga vigilado.
 - **Por qué importa:** la prueba sigue verde con su nombre, pero ya no prueba lo que dice.
 - **Cómo aplicarla:** propuesta R-2 de la retrospectiva (punto de la lista del tester); la mutación del reviewer lo confirma al cierre.
-- **Estado:** Vigente
+- **Estado:** Promovida a punto 6 de la autorrevisión del tester (D-048, 2026-12-02)
 - **Relacionada con:** DT-028, `VS-004/reports/reviewer.md` → VEGU
 
 ### L-099 — 2026-12-01 — El trabajo B del tester se salta cuando no tiene tarea
@@ -1087,3 +1090,33 @@
 - **Cómo aplicarla:** candidato a nota en la etapa 9 del playbook ("si las capturas fueron por lote y la CI está en verde, el trabajo B se salta").
 - **Estado:** Vigente
 - **Relacionada con:** manual §2 etapa 9 → VEGU
+
+### L-100 — 2026-12-02 — Medir el espacio a los lados antes que abajo (acierto)
+- **Categoría:** Producto y estructura
+- **Etapa:** Diseño
+- **Qué pasó:** en VS-005 el botón de 56 px no cabía bajo las fichas con el teclado abierto (≈ 25 px libres); el designer encontró dos lugares que cumplen D-021 mirando a lo ancho: la fila del título y el lado del campo.
+- **Lección:** antes de declarar que un control nuevo no cabe, medir el espacio libre a los lados de lo que ya existe, no solo debajo.
+- **Por qué importa:** evitó pedirle al usuario que eligiera entre D-021 y el botón.
+- **Cómo aplicarla:** el designer lo considera al ubicar cualquier control nuevo en una pantalla con teclado.
+- **Estado:** Vigente
+- **Relacionada con:** D-050, D-021, `VS-005/reports/designer.md`
+
+### L-101 — 2026-12-02 — Buscar también las pruebas que miden posiciones
+- **Categoría:** Proceso y memoria
+- **Etapa:** Planeación
+- **Qué pasó:** `VS-005.md` §7 listó las pruebas que cuentan controles y el texto visible, pero no `didactic-screen.spec.ts:298-325` (TC-061, espacios de arriba abajo), que se rompe porque el título pasa a una fila de 56 px. El planner la encontró buscando `app-title` en `tests/`.
+- **Lección:** al listar pruebas que cambian por un control nuevo, buscar también por el `data-testid` de cada elemento que cambia de lugar o de tamaño.
+- **Por qué importa:** una prueba rota no listada aparece como rojo sin explicación en el lote del coder.
+- **Cómo aplicarla:** candidato a ampliar el punto 12 del architect en la retrospectiva de VS-005, si se repite.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/planner.md`, L-090
+
+### L-102 — 2026-12-02 — Ampliar un punto en vez de agregar uno (acierto)
+- **Categoría:** Proceso y memoria
+- **Etapa:** Cierre
+- **Qué pasó:** los cambios R-1 a R-3 de la retrospectiva de VS-004 se metieron como una frase más en puntos existentes (architect 9, tester 6, planner 13), porque "los 16 puntos" y "los 15 puntos" se citan en el playbook y en los formatos de reporte.
+- **Lección:** un cambio de retrospectiva entra ampliando el punto más cercano; una fila nueva solo si no encaja en ninguno, y entonces se actualizan todas las cuentas.
+- **Por qué importa:** cambio quirúrgico (PI-3) sin dejar cuentas desactualizadas.
+- **Cómo aplicarla:** en cada retrospectiva, antes de proponer una fila nueva, buscar `"N puntos"` en `.claude/`.
+- **Estado:** Vigente
+- **Relacionada con:** D-048, D-045 → VEGU
