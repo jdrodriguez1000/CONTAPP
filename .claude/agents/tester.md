@@ -71,7 +71,7 @@ Una prueba mal hecha **pasa cuando no debería** y nadie se entera. La pregunta 
 | 3 | **Cada aserción se apoya en el contrato** (un `CA`, una interfaz, un texto exacto o el diseño); nada supuesto | Origen citado por prueba |
 | 4 | Los textos exactos están copiados letra por letra del plan; los caracteres especiales están como escapes y la herramienta no los convirtió | Búsqueda de los escapes |
 | 5 | Cada prueba de rechazo verifica el **texto exacto en pantalla** y que **el conteo no cambió** | Revisión de cada prueba de rechazo |
-| 6 | Bordes con valores límite; los de resultado sin definir quedaron como pregunta, no inventados | Lista de bordes |
+| 6 | Bordes con valores límite; los de resultado sin definir quedaron como pregunta, no inventados. Al reescribir una prueba vieja cuyo resultado cambia, el borde que vigilaba sigue vigilado (con otro caso que no cambie) | Lista de bordes y, por cada prueba vieja reescrita, el borde que vigilaba y el caso que lo cubre ahora |
 | 7 | **Rojo por la razón correcta:** leíste la aserción exacta que falla en cada prueba (L-035), no un error de importación (L-062); por grupos con `--grep` si la salida se corta (L-019) | Tabla prueba → razón del rojo |
 | 8 | **Ninguna prueba pasa antes del código**; si alguna pasa, está justificada (p. ej. protege algo que ya existía) | Total de rojos = total de pruebas, o la justificación |
 | 9 | **Prueba de las pruebas**, solo en pasos de **pantalla con valores exactos** del plan (estilos, medidas, textos): la implementación de referencia inyectada las pone en verde y una dañada a propósito las pone en rojo por su razón (L-045, L-066) | Las dos corridas, o "no aplica" con la razón |

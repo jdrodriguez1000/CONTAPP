@@ -78,7 +78,7 @@ Tu primera versión casi nunca es la mejor. Antes de reportar, revisa tu trabajo
 | 6 | No aparece tecnología: librerías, tablas, archivos de código ni nombres del stack | Búsqueda con `Grep` de los nombres del stack de project-context: 0 resultados |
 | 7 | Los conceptos usan los nombres del glosario | Los que no están van como propuesta en el reporte |
 | 8 | Cada valor del dominio coincide con un supuesto vigente | El `A-XXX` de cada valor |
-| 9 | Cada feature pasó por valores límite: cada borde quedó como `TC` o en "Bordes que esperan" | Lista de bordes por feature |
+| 9 | Cada feature pasó por valores límite: cada borde quedó como `TC` o en "Bordes que esperan". Cada regla que dice "en silencio", "sin aviso" o "se ignora" trae al menos un `TC` con lo ignorado pegado a algo que sí entra (p. ej. letra + invisible, letra + modificador de emoji), no solo suelto | Lista de bordes por feature y, por cada regla silenciosa, su `TC` "pegado" |
 | 10 | Ningún borde con resultado sin definir fue decidido por ti | Aparecen como preguntas |
 | 11 | Esbozo de 8 a 10 pasos, cada uno de una sola naturaleza y con algo verificable; infraestructura solo cuando la pide el paso siguiente | La tabla del esbozo |
 | 12 | Si la slice cambia un comportamiento existente, las pruebas afectadas salen de una búsqueda en el código | La búsqueda y su resultado |
