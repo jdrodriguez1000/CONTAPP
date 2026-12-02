@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-12-02
-**Último ID usado:** D-051
+**Último ID usado:** D-052
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -52,6 +52,7 @@
 - D-049 — Alcance de VS-005: solo F-007, DT-003 fuera; lo borrado no se recupera; sin confirmación; botón igual con el campo vacío; el aviso se queda sus A-002 s; cursor en el campo y teclado abierto; zoom por doble toque espera a la foto
 - D-050 — Diseño de VS-005: `ClearButton` "Borrar" con borrador en la fila del título (`TitleRow`, opción A); verbo "Borrar"; 4 tokens nuevos; opción B descartada
 - D-051 — Plan de VS-005 aprobado (9 pasos, 3 lotes): `clearAll` en `src/main.ts`, foco con `mousedown` + `preventDefault` y `focus()` en `click` (MDN), marca de historial tras borrar (deshacer apagado aceptado); sin dependencias
+- D-052 — Sandbox y guardas del Manager con reglas `deny`/`ask` de `settings.json` se estudian y construyen solo en VEGU (T-010, T-011); en Contapp todo sigue igual hasta entonces
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -411,3 +412,10 @@
 - **Alternativas descartadas:** partir el lote 3 en dos (una sesión más sin ganancia).
 - **Estado:** Vigente
 - **Relacionada con:** D-049, D-050, L-090, DT-003, commit e85265b
+
+### D-052 — 2026-12-02 — Sandbox y guardas del Manager: solo en VEGU
+- **Decisión:** el sandbox (T-010) y las guardas mínimas con reglas `deny`/`ask` de `settings.json`, para todos y solo para el Manager (T-011, lo que se esbozó como MANT-003), se trabajan exclusivamente en VEGU. En Contapp no se cambia nada (ni modo de permisos ni `settings.json`) hasta que VEGU lo entregue.
+- **Razón:** el riesgo real de Contapp es bajo (sin datos, servidor ni secretos); las guardas de los agentes, los worktrees y la CI ya cubren lo probable, y la regla sirve para todos los proyectos. Hallazgos: el sandbox de Claude Code no funciona en Windows nativo; las reglas `deny` valen en todo modo, incluso `bypassPermissions`.
+- **Alternativas descartadas:** MANT-003 en Contapp después de VS-005; migrar a WSL2 para usar el sandbox (mudanza grande sin cambio de riesgo).
+- **Estado:** Vigente
+- **Relacionada con:** T-010, T-011, code.claude.com/docs/en/permission-modes, /permissions, /sandboxing

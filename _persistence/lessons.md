@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-02
-**Último ID usado:** L-102
+**Último ID usado:** L-107
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -64,6 +64,10 @@
 - L-095 — Las capturas que no deben cambiar entre lotes se comparan por hash: cubre lo que la muestra a ojo del designer no cubre → VEGU
 - L-092 — El reloj de Playwright prueba el borde exacto de un temporizador (4999 y 5000 ms) sin esperas: una medida de ±0,5 s deja pasar un aviso de 5,4 s
 - L-096 — Una lista de caracteres escrita a mano ("invisibles") sale de la propiedad Unicode completa: un hueco inofensivo se vuelve grave cuando el rechazo cambia de consecuencia (de "no entra" a "borra todo")
+- L-103 — WebKit de Playwright no da `-webkit-tap-highlight-color` como estilo calculado: se prueba leyendo el CSS servido y se confirma en el iPhone
+- L-104 — Cuando casi toda la suite queda en rojo, un reporter compacto propio (cuenta y agrupa la razón) evita contar a ojo; el Manager borra el archivo temporal → VEGU
+- L-105 — La guarda de Bash del tester bloquea `|` también dentro de `--grep "a|b"`: una corrida por grupo → VEGU
+- L-106 — `npx knip` en la carpeta principal sin `node_modules` da un resultado falso: se compara en el worktree contra `git grep main`
 
 ### Datos y supuestos
 
@@ -98,6 +102,7 @@
 - L-100 — Antes de buscar sitio para un control nuevo, medir el espacio libre a los lados (fila del título, junto al campo), no solo abajo, donde el teclado se come el espacio
 - L-101 — Al listar pruebas viejas que cambian por un control nuevo, buscar también las que miden espacios y posiciones del elemento que cambia de lugar, no solo las que cuentan controles
 - L-102 — Un cambio de la retrospectiva se mete ampliando un punto existente de la lista: así no cambian las cuentas ("los 16 puntos") que citan el playbook y los reportes → VEGU
+- L-107 — El coder corre primero el archivo de pruebas en rojo y lee la aserción; recién después edita (punto 2 de su autorrevisión) → VEGU
 
 ## Registro completo
 
@@ -1120,3 +1125,53 @@
 - **Cómo aplicarla:** en cada retrospectiva, antes de proponer una fila nueva, buscar `"N puntos"` en `.claude/`.
 - **Estado:** Vigente
 - **Relacionada con:** D-048, D-045 → VEGU
+
+### L-103 — 2026-12-02 — El gris del toque del iPhone no se lee calculado
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** En VS-005 lote 1 el plan §5.1 pedía leer `-webkit-tap-highlight-color` como estilo calculado; en WebKit de Playwright queda vacío aunque esté puesto (lo comprobó el tester con su referencia).
+- **Lección:** Lo que el diseño fija de esa propiedad se prueba buscando la regla en el CSS servido (`document.styleSheets` + `fetch`), aceptando las formas que deja el minificador, y se confirma en el iPhone.
+- **Por qué importa:** Evita una prueba imposible en el contrato.
+- **Cómo aplicarla:** El planner no lo pide como estilo calculado; la foto del iPhone (P-9) confirma que no sale el gris.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/tester.md` (lote 1, pregunta 1), L-049, L-069
+
+### L-104 — 2026-12-02 — Reporter compacto cuando casi todo está en rojo (acierto)
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** En VS-005 lote 1 quedaron 273 de 454 E2E en rojo a propósito y la salida normal se truncaba; el tester escribió un reporter propio que cuenta, lista las verdes y agrupa la primera línea de cada razón.
+- **Lección:** Con un rojo masivo, contar y agrupar con un reporter (`--reporter=<archivo>`) en vez de leer la salida a ojo.
+- **Por qué importa:** Permite comprobar que todo el rojo es por la razón esperada.
+- **Cómo aplicarla:** El tester lo usa y pide al Manager borrarlo antes del commit (no puede borrar archivos).
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/tester.md` (lote 1) → VEGU
+
+### L-105 — 2026-12-02 — La guarda bloquea `|` dentro de `--grep`
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** La guarda de Bash del tester rechaza `--grep "a|b"` porque ve el carácter `|`, aunque esté entre comillas.
+- **Lección:** Con la guarda actual, correr un grupo por vez con `--grep` simple.
+- **Por qué importa:** Ahorra intentos fallidos.
+- **Cómo aplicarla:** Considerarlo en T-011 / VEGU al revisar las guardas.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/tester.md` (lote 1), L-046 → VEGU
+
+### L-106 — 2026-12-02 — knip en la carpeta sin dependencias
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** Al verificar el lote 1, el Manager comparó `npx knip` entre la carpeta principal (sin `node_modules`) y el worktree: la principal dio 29 archivos sin uso y errores de carga, un resultado falso.
+- **Lección:** Para saber si un aviso de knip es preexistente, se compara en el worktree contra `git grep <símbolo> main`, no corriendo knip en una carpeta sin dependencias.
+- **Por qué importa:** Evita tomar avisos viejos por nuevos (o al revés).
+- **Cómo aplicarla:** En la etapa 7a y al cerrar lotes.
+- **Estado:** Vigente
+- **Relacionada con:** `numberRow`, `Key` y `PaintClass`: preexistentes
+
+### L-107 — 2026-12-02 — Correr el rojo antes de editar
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** En VS-005 lote 1 el coder editó antes de correr las pruebas en rojo y no pudo leer él mismo la aserción que falla (❌ en el punto 2 de su autorrevisión); se apoyó en el rojo que verificó el Manager en la etapa 7a.
+- **Lección:** El coder corre primero el archivo de pruebas del lote y lee el rojo; recién después edita.
+- **Por qué importa:** Sin eso el TDD visible depende de otro, y un rojo por otra razón pasaría desapercibido.
+- **Cómo aplicarla:** Si se repite, candidato a la retrospectiva de VS-005 (punto 2 del coder).
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/coder.md` (lote 1) → VEGU
