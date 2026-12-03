@@ -1,0 +1,574 @@
+import { test, expect, type Page } from "@playwright/test";
+import {
+  compose,
+  expectColorsAligned,
+  expectPainted,
+  expectSameScroll,
+  readPainted,
+} from "./color-helpers";
+import {
+  expectCleared,
+  expectEmptied,
+  expectState,
+  openApp,
+  openAppPaused,
+  paste,
+  readCounts,
+  select,
+  selectionOf,
+  tapClearButton,
+  type,
+  type App,
+} from "./field-helpers";
+
+// Breaker-user, VS-005 round 1: black-box attacks on the button Borrar.
+
+const C = "\u{00E7}";
+const U = "\u{00FC}";
+const button = (page: Page) => page.getByTestId("clear-button");
+
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return errors;
+}
+
+async function snapshot(app: App) {
+  return {
+    value: await app.field.inputValue(),
+    selection: await selectionOf(app.field),
+    painted: await readPainted(app.page),
+    counts: await readCounts(app.page),
+    shape: await app.field.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      scrollTop: el.scrollTop,
+      scrollHeight: el.scrollHeight,
+    })),
+    page: await app.page.evaluate(() => [
+      window.scrollX,
+      window.scrollY,
+      document.documentElement.scrollHeight,
+      document.documentElement.scrollWidth,
+    ]),
+    focused: await app.page.evaluate(() => document.activeElement?.getAttribute("data-testid")),
+  };
+}
+
+async function center(page: Page, selector: string) {
+  const box = (await page.locator(selector).boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test("A01 ten quick taps, and taps on the icon, the word and the corners of the padding", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  const app = await openApp(page);
+  await type(app, "casa");
+  for (let i = 0; i < 10; i++) await tapClearButton(app);
+  await expectEmptied(app, "ten taps");
+  for (const selector of [".clear-button svg", ".clear-button span"]) {
+    await type(app, "casa");
+    const at = await center(page, selector);
+    await page.touchscreen.tap(at.x, at.y);
+    await expectEmptied(app, selector);
+    await expect(app.field).toBeFocused();
+  }
+  const box = (await button(page).boundingBox())!;
+  for (const [x, y] of [
+    [box.x + 2, box.y + box.height / 2],
+    [box.x + box.width - 2, box.y + box.height / 2],
+    [box.x + box.width / 2, box.y + 2],
+    [box.x + box.width / 2, box.y + box.height - 2],
+  ]) {
+    await type(app, "casa");
+    await page.touchscreen.tap(x, y);
+    await expectEmptied(app, `edge ${x},${y}`);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("A02 touching next to the button (title, empty space of the row) clears nothing", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  const b = (await button(page).boundingBox())!;
+  const t = (await page.getByTestId("app-title").boundingBox())!;
+  for (const [x, y] of [
+    [t.x + t.width / 2, t.y + t.height / 2],
+    [(t.x + t.width + b.x) / 2, b.y + b.height / 2],
+    [b.x + b.width / 2, b.y + b.height + 14],
+    [b.x - 30, b.y + 4],
+  ]) {
+    await page.touchscreen.tap(x, y);
+    expect(await app.field.inputValue(), `touch at ${x},${y}`).toBe("casa");
+    expect(await readCounts(page)).toBe("2/2/0/0");
+  }
+});
+
+// How far from the button a finger still clears: points around it and on the field, by
+// finger (the browser may adjust a touch to a near control) and by pointer (exact point).
+test("A02b map of the reach of the button, by finger and by pointer", async ({ page }) => {
+  const app = await openApp(page);
+  const b = (await button(page).boundingBox())!;
+  const f = (await app.field.boundingBox())!;
+  const mid = b.y + b.height / 2;
+  const right = b.x + b.width;
+  const under = b.y + b.height;
+  const points: Array<[string, number, number]> = [
+    ...[2, 6, 11, 15].map((d): [string, number, number] => [`right +${d}`, right + d, mid]),
+    ...[2, 6, 11, 15, 20].map((d): [string, number, number] => [`left -${d}`, b.x - d, mid]),
+    ...[2, 6, 11, 15, 20].map((d): [string, number, number] => [`below +${d}`, b.x + 60, under + d]),
+    ...[2, 6, 12].map((d): [string, number, number] => [`field top +${d}`, b.x + 60, f.y + d]),
+  ];
+  const result: string[] = [];
+  for (const by of ["finger", "pointer"]) {
+    for (const [name, x, y] of points) {
+      await app.field.fill("casa");
+      if (by === "finger") await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+      const cleared = (await app.field.inputValue()) === "";
+      result.push(`${by} ${name}: ${cleared ? "CLEARS" : "keeps"}`);
+      if (by === "pointer" || name.startsWith("field")) expect(cleared, `${by} ${name}`).toBe(false);
+    }
+  }
+  console.log(result.join("\n"));
+});
+
+test("A03 pressing and sliding away cancels; pressing outside and releasing on it clears nothing; right button clears nothing", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  const at = await center(page, ".clear-button");
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x, at.y + 300);
+  await page.mouse.up();
+  await expectState(app, "casa", "2/2/0/0");
+  await page.mouse.move(20, 700);
+  await page.mouse.down();
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.up();
+  await expectState(app, "casa", "2/2/0/0");
+  await page.mouse.click(at.x, at.y, { button: "right" });
+  await expectState(app, "casa", "2/2/0/0");
+  // after the cancelled press the next real tap still works
+  await tapClearButton(app);
+  await expectEmptied(app, "tap after cancelled press");
+});
+
+test("A04 with a selection (all, middle) and the field with or without focus, then the next word", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  for (const [start, end] of [
+    [0, 4],
+    [1, 3],
+    [2, 2],
+    [0, 0],
+  ]) {
+    for (const blur of [false, true]) {
+      await app.field.focus();
+      await type(app, "casa");
+      await select(app, start, end);
+      if (blur) await app.field.blur();
+      await tapClearButton(app);
+      await expectEmptied(app, `selection ${start}-${end} blur ${blur}`);
+      await page.keyboard.type("sol");
+      await expectState(app, "sol", "1/2/0/0", 3);
+      await tapClearButton(app);
+    }
+  }
+});
+
+test("A05 after Borrar the app behaves as just opened: same long texts, same screen", async ({
+  page,
+  context,
+}) => {
+  const fresh = await openApp(await context.newPage());
+  const used = await openApp(page);
+  const dirty = "mam\u{00E1}\npap\u{00E1}\n1, 2, 3\nsol\nluna\n\u{00A1}hola!\nni\u{00F1}o\nfin";
+  const nexts = [
+    "sol",
+    "el sol sale y la luna se va a dormir en su camita.",
+    "ma ".repeat(40),
+    "\n".repeat(7) + "a",
+    "<script>alert(1)</script> \"' \u{1F600}",
+  ];
+  for (const next of nexts) {
+    await paste(used, dirty);
+    await tapClearButton(used);
+    await paste(used, next);
+    await fresh.page.bringToFront();
+    await fresh.page.reload();
+    await fresh.field.focus();
+    await paste(fresh, next);
+    await page.bringToFront();
+    await page.waitForTimeout(200);
+    expect(await snapshot(used), JSON.stringify(next)).toEqual(await snapshot(fresh));
+    await expectSameScroll(used);
+    await tapClearButton(used);
+  }
+});
+
+test("A06 colors stay on their letters after Borrar and a new long text", async ({ page }) => {
+  const app = await openApp(page);
+  await paste(app, "ma ".repeat(33));
+  await tapClearButton(app);
+  await type(app, "el sol sale y la luna se va a dormir en su camita.");
+  await expectColorsAligned(app);
+});
+
+test("A07 mixed paste with a foreign letter right after Borrar, and Borrar right after the notice, repeated", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  const app = await openAppPaused(page);
+  await type(app, "casa");
+  await tapClearButton(app);
+  await page.keyboard.insertText("fa\u{00E7}ade");
+  await expectCleared(app, "mixed paste after Borrar");
+  await tapClearButton(app);
+  await expectEmptied(app, "Borrar with notice", "shown");
+  await page.clock.runFor(4000);
+  // a second foreign letter after Borrar restarts the notice, as it always did
+  await page.keyboard.type(C);
+  await tapClearButton(app);
+  await page.clock.runFor(4999);
+  await expectEmptied(app, "4999 after second notice", "shown");
+  await page.clock.runFor(1);
+  await expectEmptied(app, "5000 after second notice");
+  for (let i = 0; i < 10; i++) await tapClearButton(app);
+  await page.clock.runFor(6000);
+  await expectEmptied(app, "taps after the notice left");
+  expect(errors).toEqual([]);
+});
+
+test("A08 composition that never ends after Borrar: the next word and a foreign letter behave as always", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  await compose(app, { kind: "start" });
+  await compose(app, { kind: "composing", value: "casa" + C, data: C });
+  await tapClearButton(app);
+  await expectEmptied(app, "while composing");
+  await page.keyboard.type("sol");
+  await expectState(app, "sol", "1/2/0/0", 3);
+  await expectPainted(page, "CVC");
+  await page.keyboard.type(C);
+  await expectCleared(app, "foreign after unfinished composition");
+});
+
+test("A09 composing on an empty field, over a selection, and a new composition after Borrar", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await compose(app, { kind: "start" });
+  await compose(app, { kind: "composing", value: C, data: C });
+  await tapClearButton(app);
+  await compose(app, { kind: "end", data: C });
+  await expectEmptied(app, "composing on empty");
+
+  await type(app, "casa");
+  await select(app, 1, 4);
+  await compose(app, { kind: "start" });
+  await compose(app, { kind: "composing", value: "c" + U, data: U });
+  await tapClearButton(app);
+  await compose(app, { kind: "end", data: U });
+  await compose(app, { kind: "plain input", data: U });
+  await expectEmptied(app, "composing over a selection");
+
+  await compose(app, { kind: "start" });
+  await compose(app, { kind: "composing", value: U, data: U });
+  await compose(app, { kind: "end", data: U });
+  await compose(app, { kind: "plain input", data: U });
+  await expectState(app, U, "1/0/0/0", 1);
+});
+
+const HISTORY = ["ControlOrMeta+z", "ControlOrMeta+Shift+z"];
+
+test("A10 undo and redo after Borrar and NEW writing never bring the old word, nor change or move the new one", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  await tapClearButton(app);
+  await type(app, "sol");
+  for (const key of [HISTORY[0], HISTORY[0], HISTORY[0], HISTORY[1], HISTORY[1], HISTORY[0]]) {
+    await page.keyboard.press(key);
+    await expectState(app, "sol", "1/2/0/0");
+    await expectPainted(page, "CVC");
+  }
+  expect(await selectionOf(app.field), "cursor after undo/redo").toEqual([3, 3]);
+  await page.keyboard.type("a");
+  await expectState(app, "sola", "2/2/0/0", 4);
+  for (const command of ["undo", "redo", "undo"]) {
+    await page.evaluate((c) => document.execCommand(c), command);
+    await expectState(app, "sola", "2/2/0/0");
+  }
+});
+
+test("A11 undo/redo after Borrar with the field emptied by the keyboard, pasting, and two Borrar", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await paste(app, "casa");
+  await page.keyboard.press("Backspace");
+  await tapClearButton(app);
+  await paste(app, "sol");
+  await tapClearButton(app);
+  await tapClearButton(app);
+  for (const key of [HISTORY[0], HISTORY[0], HISTORY[0], HISTORY[0], HISTORY[1], HISTORY[1]]) {
+    await page.keyboard.press(key);
+    await expectEmptied(app, key);
+  }
+});
+
+test("A12 back, forward and reload around Borrar, also with the notice on screen", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  const app = await openApp(page);
+  const home = page.url();
+  await type(app, "casa");
+  await type(app, C);
+  await tapClearButton(app);
+  await page.goto("about:blank");
+  await page.goBack();
+  await page.waitForTimeout(1000);
+  await expectEmptied(app, "back with notice");
+  await page.goForward();
+  await page.goBack();
+  await expect(page).toHaveURL(home);
+  await page.waitForTimeout(1000);
+  await expectEmptied(app, "forward and back");
+  await app.field.focus();
+  await type(app, "sol");
+  await expectState(app, "sol", "1/2/0/0", 3);
+  await page.reload();
+  await page.waitForTimeout(1000);
+  await tapClearButton(app);
+  await expectEmptied(app, "Borrar right after reload");
+  await expect(app.field).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("A13 offline, and a hundred line breaks / spaces / emojis cleared", async ({
+  page,
+  context,
+}) => {
+  const errors = watchErrors(page);
+  const app = await openApp(page);
+  await context.setOffline(true);
+  for (const text of [
+    "\n".repeat(100),
+    " ".repeat(100),
+    "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}".repeat(100),
+    "W".repeat(100),
+    "\t".repeat(100),
+  ]) {
+    await paste(app, text);
+    await tapClearButton(app);
+    await expectEmptied(app, JSON.stringify(text.slice(0, 4)));
+    const shape = await app.field.evaluate((el) => [el.getBoundingClientRect().height, el.scrollTop]);
+    expect(shape[0]).toBeLessThanOrEqual(85);
+    expect(shape[1]).toBe(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+for (const [width, height] of [
+  [390, 427],
+  [360, 427],
+  [320, 427],
+]) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`A14 ${width}x${height} ${colorScheme}: long text, Borrar stays in sight and the page does not jump`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme });
+      const app = await openApp(page);
+      const read = () =>
+        page.evaluate(() => {
+          const r = (id: string) =>
+            document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+          return {
+            scrollY: window.scrollY,
+            scrollX: window.scrollX,
+            buttonTop: r("clear-button").top,
+            buttonRight: r("clear-button").right,
+            fieldTop: r("text-field").top,
+            fieldBottom: r("text-field").bottom,
+            side: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        });
+      await type(app, "el sol sale y la luna se va a dormir en su camita. y el gato");
+      await paste(app, "\n\n\n\n\n\n\n\nfin");
+      const before = await read();
+      await page.screenshot({
+        path: `_project/slices/VS-005/evidence/breaker-user/long-${width}-${colorScheme}.png`,
+      });
+      await tapClearButton(app);
+      const after = await read();
+      await page.screenshot({
+        path: `_project/slices/VS-005/evidence/breaker-user/cleared-${width}-${colorScheme}.png`,
+      });
+      console.log(width, colorScheme, JSON.stringify({ before, after }));
+      expect(after.buttonTop).toBeGreaterThanOrEqual(0);
+      expect(after.buttonRight).toBeLessThanOrEqual(width);
+      expect(after.fieldTop).toBeGreaterThanOrEqual(0);
+      expect(after.fieldBottom).toBeLessThanOrEqual(height);
+      expect(after.side).toBeLessThanOrEqual(0);
+      // with the field not active and the page moved down
+      await paste(app, "casa");
+      await app.field.blur();
+      await page.evaluate(() => window.scrollTo(0, 9999));
+      await tapClearButton(app);
+      const again = await read();
+      console.log(width, colorScheme, "again", JSON.stringify(again));
+      expect(again.fieldTop).toBeGreaterThanOrEqual(0);
+      expect(again.fieldBottom).toBeLessThanOrEqual(height);
+    });
+  }
+}
+
+test("A15 Enter and typing in the field never trigger Borrar; space and enter do not clear", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type(" sol ");
+  await expectState(app, "casa\n sol ", "3/4/0/0");
+});
+
+test("A16 tapping in the middle of fast typing leaves text, colors and counts in agreement", async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  for (const delay of [0, 15, 40]) {
+    const typing = page.keyboard.type("mariposa123mariposa", { delay: 10 });
+    await page.waitForTimeout(delay + 30);
+    await tapClearButton(app);
+    await typing;
+    const value = await app.field.inputValue();
+    expect("mariposa123mariposa".endsWith(value), value).toBe(true);
+    const vowels = [...value].filter((c) => "aeiou".includes(c)).length;
+    const digits = [...value].filter((c) => /\d/.test(c)).length;
+    expect(await readCounts(page)).toBe(`${vowels}/${value.length - vowels - digits}/${digits}/0`);
+    expect((await readPainted(page)).length).toBe(value.length);
+    await tapClearButton(app);
+  }
+});
+
+// Random sequences against a simple model of the field. After the first Borrar, undo and
+// redo must change nothing. Fixed seeds, so a failure can be repeated.
+for (const seed of [7, 2026, 31415]) {
+  test(`A18 random sequence of writing, deleting, selecting, undo and Borrar (seed ${seed})`, async ({
+    page,
+  }) => {
+    let state = seed;
+    const random = (n: number) => {
+      state = (state * 48271) % 2147483647;
+      return state % n;
+    };
+    const errors = watchErrors(page);
+    const app = await openApp(page);
+    await tapClearButton(app);
+    let value = "";
+    let from = 0;
+    let to = 0;
+    const log: string[] = [];
+    const alphabet = ["a", "E", "s", "l", "\u{00F1}", "\u{00E1}", "1", "!", " ", "\n"];
+    const countsFor = (text: string) => {
+      const n = (pattern: RegExp) => [...text.matchAll(pattern)].length;
+      return [/[aeE\u{00E1}]/gu, /[sl\u{00F1}]/gu, /1/g, /!/g].map(n).join("/");
+    };
+    const insert = (text: string) => {
+      value = value.slice(0, from) + text + value.slice(to);
+      from = to = from + text.length;
+    };
+    for (let step = 0; step < 120; step++) {
+      const op = random(10);
+      if (op < 3) {
+        const c = alphabet[random(alphabet.length)];
+        log.push(`type ${JSON.stringify(c)}`);
+        if (c === "\n") await page.keyboard.press("Enter");
+        else await page.keyboard.type(c);
+        insert(c);
+      } else if (op === 3) {
+        const word = "sala 1!".repeat(1 + random(3));
+        if (value.length + word.length <= 90) {
+          log.push(`paste ${word}`);
+          await paste(app, word);
+          insert(word);
+        }
+      } else if (op === 4) {
+        log.push("backspace");
+        await page.keyboard.press("Backspace");
+        if (from === to && from > 0) from -= 1;
+        value = value.slice(0, from) + value.slice(to);
+        to = from;
+      } else if (op === 5) {
+        from = random(value.length + 1);
+        to = from + random(value.length - from + 1);
+        log.push(`select ${from}-${to}`);
+        await select(app, from, to);
+      } else if (op === 6 || op === 7) {
+        const key = HISTORY[op - 6];
+        log.push(key);
+        await page.keyboard.press(key);
+        // undo may put the cursor somewhere else: the model follows the real one
+        [from, to] = await selectionOf(app.field);
+      } else if (op === 8) {
+        log.push("Borrar");
+        await tapClearButton(app);
+        value = "";
+        from = to = 0;
+      } else {
+        log.push("blur + Borrar");
+        await app.field.blur();
+        await tapClearButton(app);
+        value = "";
+        from = to = 0;
+      }
+      if (value.length > 95) {
+        await tapClearButton(app);
+        value = "";
+        from = to = 0;
+      }
+      const trace = log.slice(-12).join(" | ");
+      expect(await app.field.inputValue(), trace).toBe(value);
+      expect(await readCounts(page), trace).toBe(countsFor(value));
+      expect(await page.getByTestId("colored-text").textContent(), trace).toBe(value);
+      expect(await selectionOf(app.field), trace).toEqual([from, to]);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("A17 a tap on Borrar before the script of the page has run does no harm", async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  const errors = watchErrors(page);
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.getByTestId("text-field")).toBeAttached();
+  const seen = await button(page).isVisible();
+  console.log("button visible before script:", seen);
+  if (seen) await button(page).tap();
+  release();
+  await page.waitForLoadState("load");
+  expect(await page.getByTestId("text-field").inputValue()).toBe("");
+  expect(errors).toEqual([]);
+});
