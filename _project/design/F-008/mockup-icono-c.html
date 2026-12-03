@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta F-008 — Ícono de Contapp — Contapp (VS-006)</title>
+<style>
+/* =========================================================
+   1) PÁGINA DE LA MAQUETA. NO es parte de la app.
+   Hojas, fondos de pantalla del iPhone, otros íconos de ejemplo y la hoja "Agregar a inicio".
+   Los tamaños 60 / 40 / 29 px y el redondeo de las esquinas los pone el iPhone, no la app.
+   ========================================================= */
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 64px;background:#E6E6EC;color:#1C1C22;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sheet{max-width:1160px;margin:0 auto 40px;background:#fff;border-radius:16px;padding:24px 32px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sheet .tag{display:inline-block;font-size:13px;font-weight:600;color:#4A4A55;background:#F0F0F5;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.sheet h1{margin:0 0 4px;font-size:30px}
+.sheet h2{margin:20px 0 6px;font-size:20px}
+.sheet p{margin:6px 0}
+.sheet ul{margin:4px 0;padding-left:20px}
+.sheet code{font-size:13px;background:#F3F3F7;border-radius:4px;padding:0 4px}
+.sheet table{border-collapse:collapse;font-size:14px;margin:8px 0}
+.sheet th,.sheet td{border:1px solid #D8D8E0;padding:4px 8px;text-align:left;vertical-align:top}
+.reco{background:#E8F5EC;border-left:4px solid #1F6B33;padding:8px 12px;border-radius:6px;margin:10px 0}
+.warn{background:#FFF6DB;border-left:4px solid #C99A00;padding:8px 12px;border-radius:6px;margin:10px 0}
+.state{max-width:1160px;margin:0 auto 48px}
+.state>h2{font-size:22px;margin:0 0 4px}
+.state>p{margin:0 0 16px;color:#3A3A44;max-width:1000px}
+.row{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-end;justify-content:center}
+figure{margin:0;display:flex;flex-direction:column;align-items:center}
+figcaption{text-align:center;font-weight:600;margin-top:10px;max-width:400px;font-size:15px}
+figcaption small{display:block;font-weight:400;color:#55555F}
+/* El archivo tal cual: cuadrado, sin esquinas redondeadas (la línea punteada solo marca su borde) */
+.raw{display:block;outline:1px dashed #888;outline-offset:4px}
+/* Cómo lo muestra el iPhone: esquinas redondeadas (≈ 22,4 % del lado) */
+.ios{display:block;border-radius:22.37%;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.18)}
+.s180{width:180px;height:180px}.s60{width:60px;height:60px}.s40{width:40px;height:40px}.s29{width:29px;height:29px}
+.ios.s60{border-radius:13.4px}.ios.s40{border-radius:9px}.ios.s29{border-radius:6.5px}
+/* Pantalla de inicio del iPhone (390 de ancho) */
+.homescreen{box-sizing:content-box;width:336px;height:470px;padding:64px 27px 20px;border:10px solid #121214;border-radius:56px;display:grid;grid-template-columns:repeat(4,60px);justify-content:space-between;row-gap:24px;align-content:start}
+.homescreen.light{background:linear-gradient(160deg,#BFD8F2,#F3E6D6)}
+.homescreen.dark{background:linear-gradient(160deg,#1B2333,#0B0D12)}
+.slot{display:flex;flex-direction:column;align-items:center;gap:6px;width:60px}
+.slot span{font:500 12px/1.1 system-ui,-apple-system,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap}
+.other{width:60px;height:60px;border-radius:13.4px;position:relative}
+.other::after{content:"";position:absolute;inset:18px;border-radius:50%;background:rgba(255,255,255,.85)}
+/* Hoja "Agregar a inicio" del iPhone (textos del iPhone, aproximados) */
+.addsheet{width:390px;border-radius:18px;padding:12px 16px 20px;font:15px/1.35 system-ui,-apple-system,sans-serif}
+.addsheet.light{background:#F2F2F7;color:#000}
+.addsheet.dark{background:#1C1C1E;color:#fff}
+.addsheet .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.addsheet .bar span{color:#0A84FF}
+.addsheet .bar .add{font-weight:600}
+.addsheet .card{display:flex;gap:14px;align-items:center;border-radius:12px;padding:12px}
+.addsheet.light .card{background:#fff}
+.addsheet.dark .card{background:#2C2C2E}
+.addsheet .name{font-size:17px;border-bottom:1px solid rgba(128,128,128,.4);padding-bottom:6px;margin-bottom:6px;min-width:220px}
+.addsheet .url{font-size:13px;opacity:.6}
+.addsheet .sw{margin-top:12px;justify-content:space-between}
+.addsheet .toggle{width:51px;height:31px;border-radius:16px;background:#34C759;position:relative}
+.addsheet .toggle::after{content:"";position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff}
+.addsheet .hint{font-size:13px;opacity:.65;margin:8px 4px 0}
+.cmp{display:flex;gap:40px;justify-content:center;flex-wrap:wrap}
+.cmp figure{padding:12px 16px;border-radius:12px}
+.cmp figure.current{background:#E8F5EC;outline:2px solid #1F6B33}
+.small-strip{display:flex;gap:18px;align-items:flex-end;padding:16px 20px;border-radius:14px}
+.small-strip.light{background:#F2F2F7}.small-strip.dark{background:#000}
+
+/* =========================================================
+   2) TOKENS — copia de _project/design-system.md §2 (solo los colores que usa el ícono).
+   El ícono es UNA sola imagen (no cambia con el modo del celular): cada opción toma los valores
+   de UN modo con la clase .theme-light o .theme-dark. Sin colores nuevos.
+   ========================================================= */
+.theme-light{
+  --color-bg:#FFFFFF; --color-surface:#EEF5EE; --color-text:#112211;
+  --color-primary:#1F6B33; --color-on-primary:#FFFFFF;
+  --color-vowel:#C62828; --color-consonant:#1565C0; --color-digit:#A84B00; --color-other:#7B1FA2;
+}
+.theme-dark{
+  --color-bg:#142017; --color-surface:#1C2E20; --color-text:#F5F5EE;
+  --color-primary:#FFDD55; --color-on-primary:#142017;
+  --color-vowel:#FF7B72; --color-consonant:#82B1FF; --color-digit:#FFB74D; --color-other:#CE93D8;
+}
+
+/* =========================================================
+   3) AppIcon (NUEVO VS-006). Dibujo en una cuadrícula de 180 × 180, a sangre (sin bordes vacíos),
+   fondo lleno (ningún punto transparente) y esquinas cuadradas: el iPhone las redondea.
+   Las cifras dentro del SVG son coordenadas del dibujo (como en GroupImage), no medidas de la pantalla.
+   ========================================================= */
+.app-icon{display:block}
+.ai-board{fill:var(--color-bg)}
+.icon-a .ai-board{fill:var(--color-primary)}
+.icon-a .ai-chalk{stroke:var(--color-on-primary)}
+.ai--vowel{--g:var(--color-vowel)}
+.ai--consonant{--g:var(--color-consonant)}
+.ai--digit{--g:var(--color-digit)}
+.ai--other{--g:var(--color-other)}
+.icon-c .ai-chalk{stroke:var(--g)}
+.ai-tile{fill:var(--color-surface);stroke:var(--g)}
+.ai-img{fill:var(--g)}
+.ai-img .ai-edge,.ai-img .ai-line{stroke:var(--g)}
+</style>
+</head>
+<body>
+
+<header class="sheet">
+  <span class="tag" id="tag"></span>
+  <h1 id="h1"></h1>
+  <p id="intro"></p>
+  <table id="facts"></table>
+  <h2>Reglas que cumplen las tres opciones</h2>
+  <ul>
+    <li><strong>Cuadrado y lleno:</strong> la imagen es un cuadrado de 180 × 180 px, con fondo de color en toda su superficie (ningún punto transparente que el iPhone rellene por su cuenta) y <strong>esquinas cuadradas</strong>: el iPhone las redondea solo.</li>
+    <li><strong>Lejos de las esquinas:</strong> el dibujo queda a 12 px o más de los lados y fuera de las esquinas que el iPhone recorta.</li>
+    <li><strong>Trazos, no letra de computador:</strong> las letras y el número están dibujados como trazos de tiza, así que se ven igual en cualquier equipo que genere la imagen.</li>
+    <li><strong>Una sola imagen</strong> para claro y oscuro (el modo oscuro o "tintado" de la pantalla de inicio es un borde que espera, <code>VS-006.md</code> §6).</li>
+    <li><strong>Colores que ya existen</strong> en el sistema de diseño (tabla de arriba). Ningún color nuevo.</li>
+    <li>Nombre debajo: <strong>Contapp</strong> (P-1), lo pone el iPhone en blanco sobre el fondo de pantalla.</li>
+  </ul>
+  <div class="reco" id="reco"></div>
+  <div class="warn"><strong>Ojo:</strong> en el computador los íconos pequeños se ven más borrosos o más nítidos que en el iPhone. El tamaño real en la pantalla de inicio es el de 60 px; la foto del iPhone (TC-121) lo confirma.</div>
+</header>
+
+<section class="state"><h2>1. Las tres opciones, una al lado de la otra (60 px, tamaño de la pantalla de inicio)</h2>
+  <p>Resaltada, la opción de este archivo. Las otras dos están en <code>mockup-icono-a.html</code>, <code>mockup-icono-b.html</code> y <code>mockup-icono-c.html</code>.</p>
+  <div class="cmp" id="cmp"></div></section>
+
+<section class="state"><h2>2. El archivo que publica la app y cómo lo recorta el iPhone</h2>
+  <p>Izquierda: la imagen tal cual (180 × 180, esquinas cuadradas; la línea punteada solo marca su borde). Derecha: como la muestra el iPhone, con las esquinas redondeadas.</p>
+  <div class="row" id="s2"></div></section>
+
+<section class="state"><h2>3. En la pantalla de inicio, junto a otros íconos (fondo claro y fondo oscuro)</h2>
+  <p>Los otros íconos son cuadros de ejemplo, no apps reales. Contapp está en la segunda fila.</p>
+  <div class="row" id="s3"></div></section>
+
+<section class="state"><h2>4. "Agregar a inicio" en Safari (CA-63)</h2>
+  <p>El iPhone propone el nombre <strong>Contapp</strong> y este dibujo, no una captura de la página ni una letra sobre gris. Los textos de esta hoja son del iPhone (aproximados), no de la app.</p>
+  <div class="row" id="s4"></div></section>
+
+<section class="state"><h2>5. Más pequeño: búsqueda (40 px) y Ajustes (29 px)</h2>
+  <p>El dibujo debe seguir reconociéndose. A 29 px <strong>puede</strong> perder detalle (depende de la pantalla); lo que importa es la forma general y el color.</p>
+  <div class="row" id="s5"></div></section>
+
+<script>
+/* ---------- Cuál opción muestra este archivo ---------- */
+const OPTION = 'c';
+
+/* ---------- Los tres dibujos (cuadrícula de 180 × 180) ---------- */
+function iconSVG(opt, cls){
+  if (opt === 'a') return `<svg class="app-icon theme-light icon-a ${cls}" viewBox="0 0 180 180" aria-hidden="true">
+    <rect class="ai-board" width="180" height="180"/>
+    <g class="ai-chalk" fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 130 44 52 66 130M29 106h30"/>
+      <circle cx="108" cy="107" r="23"/><path d="M131 84v46"/>
+      <path d="M144 66 158 52v78"/>
+    </g></svg>`;
+  if (opt === 'b') return `<svg class="app-icon theme-dark icon-b ${cls}" viewBox="0 0 180 180" aria-hidden="true">
+    <rect class="ai-board" width="180" height="180"/>
+    <g stroke-width="5">
+      <rect class="ai-tile ai--vowel" x="17" y="17" width="68" height="68" rx="16"/>
+      <rect class="ai-tile ai--consonant" x="95" y="17" width="68" height="68" rx="16"/>
+      <rect class="ai-tile ai--digit" x="17" y="95" width="68" height="68" rx="16"/>
+      <rect class="ai-tile ai--other" x="95" y="95" width="68" height="68" rx="16"/>
+    </g>
+    <svg class="ai-img ai--vowel" x="28" y="28" width="46" height="46" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M5 31a14 12 0 1 0 28 0a14 12 0 1 0-28 0zM10.5 32a8.5 6.5 0 1 0 17 0a8.5 6.5 0 1 0-17 0zM14 35a5 2.8 0 1 0 10 0a5 2.8 0 1 0-10 0z"/><ellipse cx="37" cy="18" rx="4.6" ry="3.6" transform="rotate(-20 37 18)"/><path d="M39.6 17V4h2v13zM41.6 4l6 2.5v5l-6-2.5z"/></svg>
+    <svg class="ai-img ai--consonant" x="106" y="28" width="46" height="46" viewBox="0 0 48 48"><path class="ai-edge" stroke-width="2" stroke-linejoin="round" d="M8 13h9a5 5 0 0 1 10 0h9v9a5 5 0 0 1 0 10v9H8z"/></svg>
+    <svg class="ai-img ai--digit" x="28" y="106" width="46" height="46" viewBox="0 0 48 48"><rect x="10" y="24" width="28" height="19" rx="8"/><path class="ai-line" fill="none" stroke-width="5.5" stroke-linecap="round" d="M15 27V11M23.5 27V7M32 27V10M36.5 26v-5M11 33l-4-5"/></svg>
+    <svg class="ai-img ai--other" x="106" y="106" width="46" height="46" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M6 24a18 18 0 1 0 36 0a18 18 0 1 0-36 0zM14.5 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM27.5 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM15 27h18a9 9 0 0 1-18 0z"/></svg>
+    </svg>`;
+  return `<svg class="app-icon theme-dark icon-c ${cls}" viewBox="0 0 180 180" aria-hidden="true">
+    <rect class="ai-board" width="180" height="180"/>
+    <g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 -2)">
+      <g class="ai-chalk ai--vowel"><circle cx="40" cy="112" r="20"/><path d="M60 92v40"/></g>
+      <g class="ai-chalk ai--consonant"><path d="M82 52v80"/><circle cx="102" cy="112" r="20"/></g>
+      <g class="ai-chalk ai--digit"><path d="M138 66 152 52v80"/></g>
+    </g></svg>`;
+}
+
+const OPT = {
+  a: {
+    name: 'A · Pizarra «Aa 1»',
+    intro: 'La pizarra verde de Contapp con <strong>«A», «a» y «1»</strong> escritos con tiza blanca. Dice: aquí hay letras y números. La «a» es la de un solo trazo, la que se enseña a escribir.',
+    facts: [['Parte', 'Token (modo)', 'Valor', 'Contraste'],
+            ['Pizarra (fondo)', '<code>--color-primary</code> (claro)', '#1F6B33', '—'],
+            ['Tiza: «A», «a», «1»', '<code>--color-on-primary</code> (claro)', '#FFFFFF', 'sobre la pizarra 6,5:1'],
+            ['A favor', '—', '—', 'Es el verde del título de Contapp; el más simple de los tres; se lee aun muy pequeño'],
+            ['En contra', '—', '—', '«Aa» es la marca de muchas apps de letra o de texto; no se parece a la pantalla de la app (las fichas)']]
+  },
+  b: {
+    name: 'B · Las cuatro fichas',
+    intro: 'Las <strong>4 fichas de la app en miniatura</strong>, cada una con su dibujo y su color: boca que canta (Vocales), rompecabezas (Consonantes), mano que cuenta (Números) y carita feliz (Otros), sobre la pizarra oscura.',
+    facts: [['Parte', 'Token (modo)', 'Valor', 'Contraste'],
+            ['Pizarra (fondo)', '<code>--color-bg</code> (oscuro)', '#142017', '—'],
+            ['Fondo de cada ficha', '<code>--color-surface</code> (oscuro)', '#1C2E20', '—'],
+            ['Borde y dibujo de cada ficha', '<code>--color-vowel</code> · <code>--color-consonant</code> · <code>--color-digit</code> · <code>--color-other</code> (oscuro)', '#FF7B72 · #82B1FF · #FFB74D · #CE93D8', 'dibujo sobre la ficha 5,7 · 6,6 · 8,3 · 6,0 · borde sobre la pizarra 6,7 · 7,8 · 9,7 · 7,0'],
+            ['A favor', '—', '—', 'Es la pantalla de la app: el niño ya conoce esos 4 dibujos y sus colores'],
+            ['En contra', '—', '—', 'El más cargado: a tamaño real cada dibujo mide ≈ 15 px y es el que más detalle pierde al verse pequeño']]
+  },
+  c: {
+    name: 'C · «a b 1» de colores',
+    intro: 'La pizarra oscura con <strong>«a» roja (vocal), «b» azul (consonante) y «1» naranja (número)</strong>, escritas con trazo de tiza, como en el cuaderno. Es lo que hace la app: pinta cada letra con el color de su grupo, igual que en el campo.',
+    facts: [['Parte', 'Token (modo)', 'Valor', 'Contraste'],
+            ['Pizarra (fondo)', '<code>--color-bg</code> (oscuro)', '#142017', '—'],
+            ['«a» · «b» · «1»', '<code>--color-vowel</code> · <code>--color-consonant</code> · <code>--color-digit</code> (oscuro)', '#FF7B72 · #82B1FF · #FFB74D', 'sobre la pizarra 6,7 · 7,8 · 9,7'],
+            ['A favor', '—', '—', 'Dice qué hace la app (letras pintadas por grupo) y usa los mismos colores; 3 trazos grandes que se leen pequeños'],
+            ['En contra', '—', '—', 'Depende de 3 colores para "contar" la idea (con el modo tintado del iPhone se pierden, borde que espera); no muestra el grupo Otros']]
+  }
+};
+const RECO = '<strong>Recomendación del designer: opción C «a b 1» de colores.</strong> Es la única que dice qué hace Contapp (las letras se pintan por grupo, como en el campo), con los mismos colores que el niño ve en la app, y sus tres trazos grandes se reconocen a 60 px y a 40 px. <strong>Su contra:</strong> la idea depende del color; si un día se usa el modo "tintado" de la pantalla de inicio, el iPhone la pinta de un solo tono y queda como «ab1» (se sigue leyendo, pero sin los grupos). La A es la más sencilla; la B, la más parecida a la pantalla, pero la más cargada pequeña.';
+
+const T = OPT[OPTION];
+document.title = 'Maqueta F-008 — Ícono de Contapp, opción ' + OPTION.toUpperCase() + ' — Contapp (VS-006)';
+document.getElementById('tag').textContent = 'VS-006 · F-008 · Dibujo del ícono · opción ' + OPTION.toUpperCase() + ' de 3 · ELEGIDA por el usuario (2026-12-03); A y B descartadas, solo registro';
+document.getElementById('h1').textContent = 'Ícono de Contapp — opción ' + T.name;
+document.getElementById('intro').innerHTML = T.intro;
+document.getElementById('facts').innerHTML = T.facts.map((r, i) => '<tr>' + r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('') + '</tr>').join('');
+document.getElementById('reco').innerHTML = RECO;
+
+/* 1. Comparación */
+document.getElementById('cmp').innerHTML = ['a', 'b', 'c'].map(o =>
+  `<figure class="${o === OPTION ? 'current' : ''}"><span class="ios s60">${iconSVG(o, 's60')}</span><figcaption>${OPT[o].name}${o === OPTION ? '<small>este archivo</small>' : ''}${o === 'c' ? '<small>recomendada</small>' : ''}</figcaption></figure>`).join('');
+
+/* 2. Archivo y recorte */
+document.getElementById('s2').innerHTML =
+  `<figure><span class="raw s180">${iconSVG(OPTION, 's180')}</span><figcaption>Archivo publicado · 180 × 180<small>esquinas cuadradas, sin transparencias</small></figcaption></figure>` +
+  `<figure><span class="ios s180">${iconSVG(OPTION, 's180')}</span><figcaption>Como lo recorta el iPhone</figcaption></figure>`;
+
+/* 3. Pantalla de inicio */
+const OTHERS = [['Notas', '#FFCC00'], ['Reloj', '#3A3A3C'], ['Cámara', '#8E8E93'], ['Fotos', '#FF9500'],
+                ['Mapas', '#34C759'], null, ['Clima', '#007AFF'], ['Música', '#FF2D55'],
+                ['Libros', '#FF9F0A'], ['Correo', '#0A84FF'], ['Calendario', '#F2F2F7'], ['Ajustes', '#636366']];
+function home(mode){
+  const slots = OTHERS.map(x => x
+    ? `<div class="slot"><div class="other" style="background:${x[1]}"></div><span>${x[0]}</span></div>`
+    : `<div class="slot"><span class="ios s60">${iconSVG(OPTION, 's60')}</span><span>Contapp</span></div>`).join('');
+  return `<figure><div class="homescreen ${mode}">${slots}</div><figcaption>Pantalla de inicio · fondo ${mode === 'light' ? 'claro' : 'oscuro'}<small>60 px, el tamaño real en el iPhone de 390</small></figcaption></figure>`;
+}
+document.getElementById('s3').innerHTML = home('light') + home('dark');
+
+/* 4. Agregar a inicio */
+function addSheet(mode){
+  return `<figure><div class="addsheet ${mode}">
+    <div class="bar"><span>Cancelar</span><b>Agregar a inicio</b><span class="add">Agregar</span></div>
+    <div class="card"><span class="ios s60">${iconSVG(OPTION, 's60')}</span><div><div class="name">Contapp</div><div class="url">contapp-tawny.vercel.app</div></div></div>
+    <div class="card sw"><span>Abrir como app web</span><i class="toggle" aria-hidden="true"></i></div>
+    <p class="hint">Se agregará un ícono a tu pantalla de inicio para que puedas acceder rápidamente a este sitio web.</p>
+  </div><figcaption>Safari · ${mode === 'light' ? 'claro' : 'oscuro'}<small>nombre propuesto: Contapp · interruptor encendido (iOS 26)</small></figcaption></figure>`;
+}
+document.getElementById('s4').innerHTML = addSheet('light') + addSheet('dark');
+
+/* 5. Pequeño */
+function strip(mode){
+  return `<figure><div class="small-strip ${mode}"><span class="ios s60">${iconSVG(OPTION, 's60')}</span><span class="ios s40">${iconSVG(OPTION, 's40')}</span><span class="ios s29">${iconSVG(OPTION, 's29')}</span></div><figcaption>60 · 40 · 29 px · fondo ${mode === 'light' ? 'claro' : 'oscuro'}</figcaption></figure>`;
+}
+document.getElementById('s5').innerHTML = strip('light') + strip('dark');
+</script>
+</body>
+</html>
