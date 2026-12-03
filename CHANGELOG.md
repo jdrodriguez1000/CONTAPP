@@ -3,6 +3,14 @@
 Versionado `X.YYY.ZZZ`: **X** mayor (cambio que rompe lo anterior: plataforma o metodología) · **YYY** menor (funcionalidad nueva compatible) · **ZZZ** parche (correcciones y ajustes). Al subir un número, los de la derecha vuelven a cero. `0.YYY.ZZZ` = en construcción; `1.000.000` = la app se usa con los niños en el celular, con los 4 grupos y sus imágenes.
 Solo versionan los cambios al producto (catálogo, reglas o app); los cambios a la memoria del agente no. Cada versión lleva etiqueta git `vX.YYY.ZZZ`. Lo más reciente va arriba.
 
+## [0.008.000] — 2026-12-03
+### Agregado
+- VS-005 "Borrar y empezar de nuevo" en producción: botón **Borrar** con un borrador en la fila del título. Vacía la palabra o frase, sus colores y los 4 conteos, y deja el cursor en el campo con el teclado abierto para escribir la siguiente (F-007). Lo borrado no se recupera y no pide confirmación.
+- Si el aviso para el niño está a la vista, sigue hasta sus 5 segundos. Deshacer y rehacer no traen de vuelta lo borrado.
+### Conocido
+- Después de tocar Borrar, deshacer queda apagado hasta recargar la página (DT-003, aprobado).
+- Con un teclado que siga componiendo una letra (chino, japonés o el dictado), la letra podría volver después de borrar (borde que espera, `VS-005.md` §6).
+
 ## [0.007.000] — 2026-12-01
 ### Agregado
 - VS-004 "Aviso amable" en producción: si llega una letra o un acento de otro idioma (ç, è, ß, α…), escrito, pegado o compuesto, la app borra todo y muestra debajo del campo "¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊" durante 5 segundos; VoiceOver lo lee (F-006).

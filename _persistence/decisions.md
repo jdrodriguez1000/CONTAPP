@@ -1,6 +1,6 @@
 # Decisiones del proyecto
-**Última actualización:** 2026-12-02
-**Último ID usado:** D-052
+**Última actualización:** 2026-12-03
+**Último ID usado:** D-053
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -53,6 +53,7 @@
 - D-050 — Diseño de VS-005: `ClearButton` "Borrar" con borrador en la fila del título (`TitleRow`, opción A); verbo "Borrar"; 4 tokens nuevos; opción B descartada
 - D-051 — Plan de VS-005 aprobado (9 pasos, 3 lotes): `clearAll` en `src/main.ts`, foco con `mousedown` + `preventDefault` y `focus()` en `click` (MDN), marca de historial tras borrar (deshacer apagado aceptado); sin dependencias
 - D-052 — Sandbox y guardas del Manager con reglas `deny`/`ask` de `settings.json` se estudian y construyen solo en VEGU (T-010, T-011); en Contapp todo sigue igual hasta entonces
+- D-053 — VS-005 cierra en una ronda sin correcciones (breakers, reviewer y security sin bloqueantes): S-2 (composición que sigue después de Borrar) como borde que espera; S-1, S-3 y la captura en dos líneas descartadas; H1 a DT-022; aceptada en `f6b08c2` sin fotos (v0.008.000)
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -419,3 +420,10 @@
 - **Alternativas descartadas:** MANT-003 en Contapp después de VS-005; migrar a WSL2 para usar el sandbox (mudanza grande sin cambio de riesgo).
 - **Estado:** Vigente
 - **Relacionada con:** T-010, T-011, code.claude.com/docs/en/permission-modes, /permissions, /sandboxing
+
+### D-053 — 2026-12-03 — Cierre de VS-005
+- **Decisión:** VS-005 se cierra en la ronda 1 sin volver al coder. Fichas D-030 aprobadas por el usuario: S-2 (un teclado que sigue componiendo después de `Borrar` podría devolver la letra) queda como borde que espera junto al dictado (`VS-005.md` §6); S-1 (toque al lado del botón en WebKit de Playwright, cubierto por el riesgo aceptado "Toque accidental") y S-3 (pegado sintético con saltos, no es de VS-005) se descartan; la captura del botón en dos líneas que propuso el designer se descarta (TC-112 lo mide). H1 del reviewer (`openUntouched` copia `openApp`) se suma a DT-022. El usuario aceptó la slice en el commit `f6b08c2` con la comprobación del iPhone 8 de 8 de palabra, sin fotos, y la versión 0.008.000.
+- **Razón:** ningún hallazgo confirmado; las sospechas son de probabilidad baja o del navegador, sin arreglo verificado; la fusión no cambia lo que el usuario probó.
+- **Alternativas descartadas:** un mini-lote para S-2 (sin técnica verificada ni forma de probarlo fuera del iPhone con otro teclado); pedir fotos antes de aceptar (como en D-047, el usuario confirmó de palabra).
+- **Estado:** Vigente
+- **Relacionada con:** D-030, D-047, D-051, `VS-005/reports/clasificacion-9c.md`, PR #6 (fusión `2b13652`)

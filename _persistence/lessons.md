@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-03
-**Último ID usado:** L-111
+**Último ID usado:** L-119
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -29,6 +29,7 @@
 - L-065 — Partir un texto en un `span` por letra le quita el kerning: dos capas que deben coincidir llevan `font-kerning: none` en ambas, y se mide con frases reales en varios anchos → VEGU
 - L-072 — Una prueba de deshacer o rehacer necesita un caso en que el texto sí cambie: si el deshacer está congelado, "todo estado es válido" pasa sin repintar → VEGU
 - L-059 — Antes de poner una política de seguridad de contenido (CSP), inventariar las fuentes de imagen, también las `data:` dentro del CSS: una CSP estricta borra los dibujos sin error
+- L-117 — Mantener el foco con `mousedown` + `preventDefault` también mantiene viva una composición → VEGU
 
 ### Herramienta
 - L-086 — Un script inyectado antes de la app (un `input` en fase de captura) sirve al tester de implementación de referencia también para comportamiento: ve sus pruebas en verde sin leer `src/` y detecta contradicciones del plan → VEGU
@@ -69,6 +70,10 @@
 - L-105 — La guarda de Bash del tester bloquea `|` también dentro de `--grep "a|b"`: una corrida por grupo → VEGU
 - L-106 — `npx knip` en la carpeta principal sin `node_modules` da un resultado falso: se compara en el worktree contra `git grep main`
 - L-111 — Con poca memoria, Claude Code detiene las esperas en segundo plano: el agente sigue; se avisa al usuario y se relanza la espera solo si él lo pide
+- L-114 — Cambiar de referencia o de daño sin editar entre corridas → VEGU
+- L-115 — En WebKit de Playwright, el toque con el dedo alcanza un poco más allá del botón → VEGU
+- L-116 — Sin DOM en Vitest, `main.ts` igual se puede sondear con un DOM falso → VEGU
+- L-118 — Antes de borrar una carpeta de trabajo, cerrar el pane que vive en ella → VEGU
 
 ### Datos y supuestos
 
@@ -107,6 +112,9 @@
 - L-108 — Una prueba de un paso que "todavía no hace nada" no termina afirmando lo que el paso siguiente cambia (soltar sobre el botón es un `click`) → VEGU
 - L-109 — Para demostrar que una prueba de comportamiento con estado interno muerde, la referencia inyectada pasa por el camino de la app (`input`) o envuelve `setTimeout` (amplía L-086) → VEGU
 - L-110 — Un "quedó vacío" se prueba también con un caso que depende del estado interno (un rechazo justo después), no solo con lo que se ve → VEGU
+- L-112 — Un deshacer que ya pasó por una reescritura no tiene historial vivo → VEGU
+- L-113 — Una prueba de disposición no vigila cada regla CSS del contrato → VEGU
+- L-119 — Guardar la salida completa de una corrida que se verifica → VEGU
 
 ## Registro completo
 
@@ -1219,3 +1227,83 @@
 - **Cómo aplicarla:** durante la E2E completa, sugerir cerrar otras sesiones o programas pesados.
 - **Estado:** Vigente
 - **Relacionada con:** playbook §3 punto 5
+
+### L-112 — 2026-12-03 — Un deshacer que ya pasó por una reescritura no tiene historial vivo
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** el plan de VS-005 esperaba TC-110 (b) en rojo (deshacer después de borrar con el aviso a la vista), pero pasaba sin la marca de P-6: el aviso ya había reescrito el campo y dejado el historial viejo. El tester la marcó como control con 3 daños.
+- **Lección:** Al planear el rojo de un paso de historial, anotar en qué camino el historial del navegador sigue vivo (sin reescritura previa).
+- **Por qué importa:** Un rojo imposible obliga al tester a preguntar y al Manager a decidir a mitad del lote.
+- **Cómo aplicarla:** El planner, en cada "Rojo de verdad" de deshacer o rehacer, dice qué reescrituras pasaron antes.
+- **Estado:** Vigente
+- **Relacionada con:** L-072, TC-110, `VS-005/reports/tester.md` lote 3 → VEGU
+
+### L-113 — 2026-12-03 — Una prueba de disposición no vigila cada regla CSS del contrato
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** en VS-005 P-7, la prueba "letra más ancha" pasaba con solo `flex-wrap`, sin `flex: none` ni `white-space: nowrap`; el tester agregó "estilos fijos", que lee los tres valores.
+- **Lección:** Cuando el plan fija valores de estilo, cada uno necesita su lectura directa (`getComputedStyle`), además de la medida del resultado.
+- **Por qué importa:** Con una sola palabra en el botón, quitar una regla no cambia ninguna medida y nadie lo nota.
+- **Cómo aplicarla:** El tester revisa cada regla del contrato con su propio daño; si un daño no pone nada en rojo, falta una prueba.
+- **Estado:** Vigente
+- **Relacionada con:** TC-112, plan VS-005 §5.1 → VEGU
+
+### L-114 — 2026-12-03 — Cambiar de referencia o de daño sin editar entre corridas
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** la guarda del tester no deja pasar variables de entorno; para elegir referencia o daño en cada corrida usó un `beforeEach` temporal con `addInitScript` que elige por `testInfo.timeout` (`--timeout=30001`, `30002`…), y al final quitó el bloque y buscó `TEMP`.
+- **Lección:** Un valor de la línea de comandos que la prueba puede leer sirve de interruptor sin tocar archivos entre corridas.
+- **Por qué importa:** Editar entre corridas deja restos y mezcla referencias.
+- **Cómo aplicarla:** Documentarlo en la definición del tester como técnica permitida, con la búsqueda final de restos.
+- **Estado:** Vigente
+- **Relacionada con:** L-086 → VEGU
+
+### L-115 — 2026-12-03 — En WebKit de Playwright, el toque con el dedo alcanza un poco más allá del botón
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** el breaker-user vio que `touchscreen.tap` 11–15 px al lado de `Borrar` lo activaba; con `mouse.click` en el mismo punto no. Lo atribuyó al ajuste de toques del navegador (S-1, descartada).
+- **Lección:** Para probar "tocar al lado no hace nada" por coordenada exacta se usa `mouse.click`; el alcance del dedo se mide aparte y se confirma en el iPhone.
+- **Por qué importa:** Evita reportar como defecto de la app lo que hace el navegador.
+- **Cómo aplicarla:** En pruebas de zonas de toque, decir qué forma de toque se usa y por qué.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/breaker-user.md`, `clasificacion-9c.md` S-1 → VEGU
+
+### L-116 — 2026-12-03 — Sin DOM en Vitest, `main.ts` igual se puede sondear con un DOM falso
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** la guarda del breaker-code solo deja correr `npx vitest run` (entorno `node`); escribió un DOM falso de ~100 líneas (`vi.stubGlobal` + `vi.resetModules` + `import` dinámico) y ejercitó la máquina de estado real del campo con 12 sondas.
+- **Lección:** Un DOM falso mínimo prueba la lógica y el orden del estado de `main.ts`, no el comportamiento real de WebKit.
+- **Por qué importa:** Sin esto, el breaker-code de una slice que solo toca `main.ts` no tiene cómo demostrar nada.
+- **Cómo aplicarla:** Permitido como técnica del breaker-code; lo que depende del navegador sigue en E2E y en el iPhone.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/breaker-code.md` → VEGU
+
+### L-117 — 2026-12-03 — Mantener el foco con `mousedown` + `preventDefault` también mantiene viva una composición
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** el breaker-code señaló que el truco de P-3 de VS-005, que deja el teclado abierto, no obliga al navegador a terminar una letra a medio componer: si el teclado sigue componiendo, la letra podría volver después de `Borrar` (S-2, borde que espera).
+- **Lección:** Cuando un plan usa esa técnica, anota qué pasa con una composición en curso y lo lleva a la lista del iPhone.
+- **Por qué importa:** Así la pregunta se contesta en el dispositivo y no queda como sospecha al final.
+- **Cómo aplicarla:** El planner lo agrega a los riesgos y a la lista manual cuando un botón conserva el foco del campo.
+- **Estado:** Vigente
+- **Relacionada con:** D-051, `VS-005.md` §6 → VEGU
+
+### L-118 — 2026-12-03 — Antes de borrar una carpeta de trabajo, cerrar el pane que vive en ella
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** al cerrar los breakers de VS-005, `git worktree remove --force` falló con "Permission denied" porque el pane de Herdr seguía con su carpeta abierta; además, la carpeta principal no tiene `node_modules`, así que `test:published` contra producción se corrió desde la carpeta de la slice.
+- **Lección:** Primero se cierra el pane, después se borra la carpeta; las pruebas publicadas se corren desde una carpeta con dependencias instaladas.
+- **Por qué importa:** Un borrado a medias deja carpetas sueltas que `git worktree prune` ya no ve.
+- **Cómo aplicarla:** Playbook §8: cerrar paneles antes de `git worktree remove`; correr `test:published` de producción antes de borrar la carpeta de la slice.
+- **Estado:** Vigente
+- **Relacionada con:** playbook §8 y §9 → VEGU
+
+### L-119 — 2026-12-03 — Guardar la salida completa de una corrida que se verifica
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** al verificar los ataques del breaker-user, la 1.ª corrida dio 2 fallas y el filtro de la salida no dejó ver cuáles; las 104 corridas siguientes pasaron y quedaron como intermitente sin explicar.
+- **Lección:** Una corrida de verificación se guarda entera en un archivo (o con `--reporter=line` sin filtrar las fallas) antes de resumirla.
+- **Por qué importa:** Un fallo intermitente que no se puede nombrar no se puede investigar.
+- **Cómo aplicarla:** Redirigir la salida a la carpeta temporal y filtrar después.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/clasificacion-9c.md`, `debugging-method` → VEGU
