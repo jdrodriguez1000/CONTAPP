@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-03
-**Último ID usado:** L-119
+**Último ID usado:** L-120
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -107,6 +107,7 @@
 - L-099 — El trabajo B del tester en la revisión inicial no tiene tarea si las capturas fueron por lote, el designer ya las revisó y la CI está en verde: se salta y se dice → VEGU
 - L-100 — Antes de buscar sitio para un control nuevo, medir el espacio libre a los lados (fila del título, junto al campo), no solo abajo, donde el teclado se come el espacio
 - L-101 — Al listar pruebas viejas que cambian por un control nuevo, buscar también las que miden espacios y posiciones del elemento que cambia de lugar, no solo las que cuentan controles
+- L-120 — Antes de una slice que agrega algo que el navegador guarda, buscar las ayudas de prueba que exigen "nada guardado" (`caches`, `localStorage`): chocan con la feature aunque la regla siga intacta → VEGU
 - L-102 — Un cambio de la retrospectiva se mete ampliando un punto existente de la lista: así no cambian las cuentas ("los 16 puntos") que citan el playbook y los reportes → VEGU
 - L-107 — El coder corre primero el archivo de pruebas en rojo y lee la aserción; recién después edita (punto 2 de su autorrevisión) → VEGU
 - L-108 — Una prueba de un paso que "todavía no hace nada" no termina afirmando lo que el paso siguiente cambia (soltar sobre el botón es un `click`) → VEGU
@@ -1307,3 +1308,13 @@
 - **Cómo aplicarla:** Redirigir la salida a la carpeta temporal y filtrar después.
 - **Estado:** Vigente
 - **Relacionada con:** `VS-005/reports/clasificacion-9c.md`, `debugging-method` → VEGU
+
+### L-120 — 2026-12-03 — Las pruebas de "nada guardado" chocan con una copia guardada de la app
+- **Categoría:** Producto y estructura
+- **Etapa:** Construcción
+- **Qué pasó:** al definir VS-006, el architect encontró que `expectNothingStored` exige `caches: 0` en 17 llamadas de 6 archivos; la copia de la app para usar sin internet las pondría en rojo aunque C-010 (no guardar lo escrito) siga intacta.
+- **Lección:** Antes de una slice que agrega algo que el navegador guarda, se buscan en las pruebas las ayudas que exigen "nada guardado" (`caches`, `localStorage`…) y se decide con el usuario qué pasan a exigir.
+- **Por qué importa:** Una prueba que exige más que la regla frena la feature o se relaja sin control.
+- **Cómo aplicarla:** El architect lo lista en "Pruebas existentes que cambian" y lo vuelve pregunta (como P-7 → D-055).
+- **Estado:** Vigente
+- **Relacionada con:** D-055, `VS-006.md` §7 → VEGU

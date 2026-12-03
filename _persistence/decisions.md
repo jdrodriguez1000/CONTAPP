@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-12-03
-**Último ID usado:** D-053
+**Último ID usado:** D-055
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -54,6 +54,8 @@
 - D-051 — Plan de VS-005 aprobado (9 pasos, 3 lotes): `clearAll` en `src/main.ts`, foco con `mousedown` + `preventDefault` y `focus()` en `click` (MDN), marca de historial tras borrar (deshacer apagado aceptado); sin dependencias
 - D-052 — Sandbox y guardas del Manager con reglas `deny`/`ask` de `settings.json` se estudian y construyen solo en VEGU (T-010, T-011); en Contapp todo sigue igual hasta entonces
 - D-053 — VS-005 cierra en una ronda sin correcciones (breakers, reviewer y security sin bloqueantes): S-2 (composición que sigue después de Borrar) como borde que espera; S-1, S-3 y la captura en dos líneas descartadas; H1 a DT-022; aceptada en `f6b08c2` sin fotos (v0.008.000)
+- D-054 — Alcance de VS-006: nombre `Contapp`, el usuario elige entre 2 o 3 dibujos del designer; con internet se abre la última versión, sin internet la última abierta, nunca mezcla; sin avisos de conexión; sin Android; volver sin cerrar deja todo igual; DT-004 fuera; A-003 = 3 s
+- D-055 — C-010 permite que el celular guarde una copia de la app para usarla sin internet; nunca lo escrito
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -427,3 +429,17 @@
 - **Alternativas descartadas:** un mini-lote para S-2 (sin técnica verificada ni forma de probarlo fuera del iPhone con otro teclado); pedir fotos antes de aceptar (como en D-047, el usuario confirmó de palabra).
 - **Estado:** Vigente
 - **Relacionada con:** D-030, D-047, D-051, `VS-005/reports/clasificacion-9c.md`, PR #6 (fusión `2b13652`)
+
+### D-054 — 2026-12-03 — Alcance de VS-006
+- **Decisión:** VS-006 con F-008 y F-009 y un esbozo de 10 pasos (el paso 7, wifi sin internet, se queda). P-1 nombre bajo el ícono `Contapp`; P-2 el designer trae 2 o 3 opciones de dibujo con el estilo C2 y el usuario elige; P-3 con internet, al abrir se ve siempre la última versión publicada; sin internet, la última abierta con internet; nunca cambia mientras está abierta y nunca una mezcla de versiones; P-4 sin aviso de "sin conexión"; P-5 sin Android (borde que espera); P-6 al volver desde otra app sin cerrarla, todo queda como estaba; P-8 entra solo "con la copia guardada, las 4 imágenes siempre se ven" y el corte a mitad de la primera carga espera; P-9 DT-004 fuera. A-003 = 3 s.
+- **Razón:** slice pequeña, centrada en el iPhone del usuario y sin texto nuevo en la pantalla del niño; todas según la recomendación del architect.
+- **Alternativas descartadas:** abrir siempre con la copia y ver la versión nueva la vez siguiente (confunde en la aceptación); aviso de versión nueva o de sin conexión (más texto para el niño); paso manual en Android; pagar DT-004 aquí.
+- **Estado:** Vigente
+- **Relacionada con:** F-008, F-009, `VS-006/reports/architect.md`, D-031, A-003, commit 5b8690e
+
+### D-055 — 2026-12-03 — C-010 permite guardar una copia de la app
+- **Decisión:** para usarla sin internet, el celular puede guardar una copia de la app (sus archivos, todos de la dirección de la app); nunca lo escrito. Aclara C-010, no la cambia: las pruebas de "no se guardó nada" pasan a exigir copias solo de la app y sin lo escrito, y lo demás (almacenamiento, cookies, bases de datos) en 0.
+- **Razón:** sin una copia en el celular es imposible abrir sin internet; C-010 trata de no guardar lo escrito ni tener cuentas.
+- **Alternativas descartadas:** no guardar nada y sacar F-009 del roadmap.
+- **Estado:** Vigente
+- **Relacionada con:** C-010, F-009 (CA-72, TC-125), `VS-006.md` §7 (`expectNothingStored`)
