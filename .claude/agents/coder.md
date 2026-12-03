@@ -13,7 +13,7 @@ hooks:
     - matcher: "Write|Edit|NotebookEdit"
       hooks:
         - type: command
-          command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-write-zone.mjs" "src" "index.html" "package.json" "package-lock.json" "tsconfig.json" "vitest.config.ts" "playwright.config.ts" "eslint.config.js" ".gitignore" ".gitattributes" ".github/workflows" "_project/slices/*/reports/coder.md" "!tests" "!.env" "!.env.local" "!.env.production"
+          command: node "$CLAUDE_PROJECT_DIR/.claude/hooks/guard-write-zone.mjs" "src" "index.html" "public" "vite.config.ts" "package.json" "package-lock.json" "tsconfig.json" "vitest.config.ts" "playwright.config.ts" "eslint.config.js" ".gitignore" ".gitattributes" ".github/workflows" "_project/slices/*/reports/coder.md" "!tests" "!.env" "!.env.local" "!.env.production"
     - matcher: "Read|Grep"
       hooks:
         - type: command
