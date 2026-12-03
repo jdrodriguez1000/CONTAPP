@@ -8,6 +8,7 @@ const textField = document.querySelector<HTMLTextAreaElement>("#text-field")!;
 // The layer that shows the letters of the field, each in the color of its group.
 const coloredText = document.querySelector<HTMLElement>("#text-field + .colored-text")!;
 const noticeRegion = document.querySelector<HTMLElement>(".notice")!;
+const clearButton = document.querySelector<HTMLButtonElement>(".clear-button")!;
 
 // "auto" goes back to 2 lines (rows="2"); max-height in the CSS stops it at 5 lines.
 function fitHeightToText(field: HTMLTextAreaElement) {
@@ -102,6 +103,17 @@ textField.addEventListener("input", (event) => {
 });
 textField.addEventListener("compositionend", filterChange);
 textField.addEventListener("scroll", followScroll, { passive: true });
+
+// The button "Borrar": the app is left as just opened. The notice, if it is on screen, is not
+// touched: it goes when its own time ends.
+function clearAll() {
+  textField.value = "";
+  textField.scrollTop = 0;
+  acceptedText = "";
+  selected = { start: 0, end: 0 };
+  refreshScreen();
+}
+clearButton.addEventListener("click", clearAll);
 
 // Coming back with "back", the browser can put the old text back: start empty (D-017). It can
 // also bring the notice back, with its countdown stopped: it goes too.
