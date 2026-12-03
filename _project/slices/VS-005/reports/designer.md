@@ -215,3 +215,115 @@ Capturas: `_project/slices/VS-005/evidence/capturas/lote-1/…/f007-estado-<n>-*
 | 4 | Lo que la captura no puede mostrar quedó listado para el iPhone real | ✅ | 5 puntos en "Lo que la captura no puede mostrar", alineados con §5.11 y TC-114 |
 
 STATUS: DONE
+
+# Revisión visual — lote 2
+**Fecha:** 2026-12-03 · **Trabajo:** Revisión visual · **Lote:** 2 (pasos P-2 a P-4) · **Commit:** 8d5333f
+
+## Resumen
+Revisé las **8 capturas nuevas** del lote 2 contra F-007 §5 (aprobado, D-050), las secciones 4 y 6 de `mockup-a.html` y `design-system.md`:
+- **4b**: el aviso a la vista después de tocar `Borrar`.
+- **6**: la pantalla después de tocar `Borrar`.
+
+Las revisé a 390 × 844 y a 320 × 568, en claro y en oscuro. **No encontré ningún bloqueante, ninguna pega menor ni ninguna sugerencia.**
+- **Estado 6:** después de tocar, el campo queda vacío, en 2 líneas y activo (con el anillo de foco del campo). Las 4 fichas quedan en 0 y no hay aviso. El botón vuelve a su color normal, sin anillo y sin el color de presionado.
+- **Estado 4b:** el campo queda vacío y el aviso es **el mismo**: mismo texto, mismo lugar encima de la 1.ª fila, mismas líneas (2 a 390 y 3 a 320). El botón no queda tapado.
+
+El resto de F-007 y la regresión de VS-001 a VS-004 se ven iguales al lote 1, como se esperaba: el lote solo tocó `src/main.ts`.
+
+## Archivos creados o modificados
+- `_project/slices/VS-005/reports/designer.md` — esta sección (agregada al final).
+
+## Cómo revisar
+- Abre `lote-2/…/f007-estado-6-despues-de-tocar-390x844-claro.png` junto a la sección 6 de `mockup-a.html`. Tiene que verse: campo vacío con el doble borde verde (activo), fichas en 0, sin aviso y el botón verde normal.
+- Abre `lote-2/…/f007-estado-4b-aviso-despues-de-tocar-390x844-claro.png` junto a `f007-estado-4-aviso-a-la-vista-390x844-claro.png`. Tiene que verse: el mismo aviso en el mismo lugar; solo cambia el campo, de "sol" a vacío.
+
+## Qué comparé en las capturas nuevas (contra §5.7 y §5.8)
+| Punto del diseño | Diseño | Captura | Resultado |
+|---|---|---|---|
+| Campo vacío y en 2 líneas | §5.7 y §5.8 estado 6 | El campo va de ≈ 96 a ≈ 178 (≈ 82 px), el mismo alto que el estado 2 vacío del lote 1. Sin letras ni capa pintada (`f007-estado-6-*` y `f007-estado-4b-*`) | ✅ |
+| Campo activo después de tocar | "con el anillo de foco del campo" (§5.7) | Doble borde en `--color-focus`: verde en claro y amarillo en oscuro, en las 8 capturas. En los estados 1 y 8, sin foco, el borde es simple | ✅ |
+| Fichas en 0 / 0 / 0 / 0 | §5.8 estado 6 | Las 4 en "0" con su color de grupo (`f007-estado-6-*`). En el 4b, las 2 que se ven (Números y Otros) están en 0, y el aviso tapa la 1.ª fila, como en el estado 4 | ✅ |
+| Sin aviso en el 6 | §5.8 estado 6 | No aparece | ✅ |
+| El **mismo** aviso en el 4b | §5.7 "no cambia, no se mueve ni vuelve a empezar" y §5.8 estado 4 | El texto es el mismo, letra por letra ("¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊"). El borde está en el mismo lugar (≈ 190–292 a 390). Ocupa 2 líneas a 390 y 3 a 320, igual que el estado 4 del lote 2 y el `f006-estado-3` a 320 | ✅ |
+| El botón en su color normal | §5.7 "no se queda con el foco ni con el aspecto presionado" | Tiene `--color-primary` con `--color-on-primary`, sin anillo y sin `--color-text` (al compararlo con `f007-estado-5-presionado` y con `f007-estado-7-foco`) | ✅ |
+| El botón sin tapar y en su lugar | §5.2 y §5.6 | Está en la fila del título, con el mismo tamaño que en el lote 1 (≈ 116 × 56 a 390 y ≈ 110 × 56 a 320) | ✅ |
+| Sin mensaje ni diálogo | §5.7 | No hay ningún elemento nuevo en la pantalla | ✅ |
+
+## Matriz de la revisión (fila del skill design-system §9 × estado × ancho)
+**C** = claro y **O** = oscuro. ✅ significa que coincide con lo aprobado.
+
+**Lo nuevo del lote (revisado a fondo):**
+
+| Estado (§5.8) → captura | 1 Estructura | 2 Textos | 3 Estado construido | 4 Valores | 5 Tokens | 6 Accesibilidad | 7 Anchos | 8 Detalles finos |
+|---|---|---|---|---|---|---|---|---|
+| 4b Aviso después de tocar · 390×844 C / O | ✅ el aviso sobre la 1.ª fila, el botón sin tapar | ✅ aviso exacto, `Borrar` | ✅ | ✅ 0 / 0 en las fichas que se ven | ✅ `--color-focus` en el campo; aviso sin cambios | ✅ foco visible en el campo; el aviso tiene texto y emoji | ✅ | ✅ |
+| 4b Aviso después de tocar · 320×568 C / O | ✅ | ✅ aviso en 3 líneas, como en VS-004 | ✅ | ✅ | ✅ letra del botón de 18 px | ✅ | ✅ sin desplazamiento | ✅ |
+| 6 Después de tocar · 390×844 C / O | ✅ | ✅ | ✅ | ✅ 0 / 0 / 0 / 0 | ✅ botón en `--color-primary` / `--color-on-primary` | ✅ foco en el campo, no en el botón | ✅ | ✅ |
+| 6 Después de tocar · 320×568 C / O | ✅ | ✅ | ✅ | ✅ 0 / 0 / 0 / 0 | ✅ letra de 18 px | ✅ | ✅ sin desplazamiento | ✅ |
+
+**Lo que no debía cambiar (regresión de F-007, comparado contra el lote 1):**
+
+| Estado → captura del lote 2 | Qué hice | Resultado |
+|---|---|---|
+| 4 Aviso a la vista · 390 C | La abrí: es igual a la del lote 1 ("sol", el aviso y el botón) | ✅ |
+| 5 Presionado · 390 C | La abrí: el botón casi negro con la letra blanca, igual que en el lote 1 | ✅ |
+| 3 Teclado, frase de 50 · 390×427 O | La abrí: la 2.ª fila termina en ≈ 409 de 427, igual que en el lote 1 | ✅ |
+| 7 Foco · 390 O | La abrí: el anillo alrededor del botón y el campo sin foco, igual que en el lote 1 | ✅ |
+| 8 Angosto · 320 O | La abrí: el botón en la misma fila que el título, igual que en el lote 1 | ✅ |
+| 1, 2, 3 (vacío y "casa"), 4 (320 y O), 5 O, 7 C y 8 (360 y 320 C) | No las abrí una por una. Tienen el mismo nombre y la misma prueba que en el lote 1, y el lote no cambió CSS ni HTML. Las 5 que abrí no tienen ninguna diferencia | ✅ por muestreo; no se revisaron a ojo una por una |
+
+**Contraste (fila 6):** no hay colores nuevos ni pares nuevos. El estado 6 usa los pares que ya estaban calculados en §5.6:
+- botón: 6,5:1 en claro y 12,6:1 en oscuro;
+- anillo del campo: 6,5:1 en claro y 12,6:1 en oscuro.
+
+El aviso no cambia (F-006 §5).
+
+**Zona táctil:** 56 de alto y al menos 110 de ancho, sin cambios. **Nunca solo color:** el botón sigue teniendo ícono y palabra, y el aviso, texto.
+
+**Regresión de VS-001 a VS-004 (en el lote 2):** abrí estas 3 capturas:
+- `f006-estado-3-aviso-teclado-cerrado-320x568-oscuro`: el aviso en 3 líneas y el campo sin foco;
+- `estado-6-limite-100-320x568-oscuro`: el campo de 5 líneas completo y los conteos 35 / 40 / 3 / 3;
+- `estado-5-ocho-lineas-abajo-320x568-claro`: el desplazamiento dentro del campo y los conteos 12 / 14 / 3 / 5.
+
+Las 3 son iguales a las del lote 1, y el botón no se cruza con nada. ✅
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| — | — | Ninguno | — |
+
+**Pegas menores:** ninguna. **Sugerencias:** ninguna.
+
+**Notas (no son hallazgos):**
+1. **El cursor no aparece en las capturas del estado 6 ni del 4b.** Playwright esconde el cursor de texto al tomar capturas (opción `caret: 'hide'`, que viene por defecto). Por eso, que el campo esté activo se ve por el anillo de foco, y que el cursor esté en el campo lo comprueba TC-105. No es un defecto del lote.
+2. **El teclado abierto no se puede ver en una captura de 390 × 844.** La sección 6 de la maqueta lo dibuja, pero solo lo confirma la foto del iPhone (§5.11, punto 1; TC-114).
+3. **Lo de §5.9** (`flex-wrap: wrap` en `.title-row` y `white-space: nowrap` / `flex: none` en `.clear-button`) llega en **P-7, lote 3**. En estas capturas no se nota, porque el botón cabe a 320. Lo reviso en el lote 3.
+
+## Lo que la captura no puede mostrar (para el iPhone real, TC-114)
+1. **El teclado sigue abierto** después de tocar `Borrar`, y "sol" se escribe sin tocar el campo (P-5, §5.11 punto 1).
+2. **El cursor parpadea** dentro del campo vacío (la captura lo esconde, nota 1).
+3. **El aviso no se reinicia:** se va a los A-002 s contados desde que apareció. Lo prueba TC-109 con el reloj simulado, y en el iPhone se ve a ojo.
+4. **Lo que sigue pendiente del lote 1:**
+   - el estado presionado en Safari y sin el gris del iPhone;
+   - el zoom con dos toques seguidos (P-6);
+   - VoiceOver dice "Borrar, botón" y, al borrar, lee el campo vacío;
+   - el margen con SF Pro;
+   - CA-62.
+
+## Preguntas para el usuario
+- Ninguna.
+
+## Decisiones o lecciones propuestas
+- Ninguna nueva. **Para el Manager (opcional):** si se quiere que el cursor salga en las capturas del estado 6, se puede pasar `caret: 'initial'` a la captura. No es necesario, porque TC-105 ya comprueba el foco.
+
+## Autorrevisión
+**Trabajo C — Rondas:** 1 · **Ronda 1:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Revisé cada fila del skill (§9) en cada estado y cada ancho, con la matriz completa | ✅ | Lo nuevo (4b y 6): las 8 filas × 4 combinaciones de estado y ancho, en claro y oscuro (8 capturas abiertas). La regresión de F-007 queda en una tabla aparte: 5 capturas abiertas, y las demás dicen "por muestreo", no "revisadas" |
+| 2 | Cada hallazgo cita la captura y lo que dice el diseño aprobado | ✅ | No hay hallazgos. Cada ✅ de la tabla de comparación cita su captura y su punto de §5.7 / §5.8 |
+| 3 | Ningún "Bloqueante" se basa en algo fuera del diseño aprobado | ✅ | 0 bloqueantes. El cursor que no se ve es un efecto de la herramienta de captura, no del diseño (nota 1). `flex-wrap` / `nowrap` están planeados en P-7, lote 3 |
+| 4 | Lo que la captura no puede mostrar quedó listado para el iPhone real | ✅ | 4 puntos en "Lo que la captura no puede mostrar", alineados con §5.11 y TC-114 |
+
+STATUS: DONE
