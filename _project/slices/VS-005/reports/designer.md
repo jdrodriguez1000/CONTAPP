@@ -327,3 +327,110 @@ Las 3 son iguales a las del lote 1, y el botón no se cruza con nada. ✅
 | 4 | Lo que la captura no puede mostrar quedó listado para el iPhone real | ✅ | 4 puntos en "Lo que la captura no puede mostrar", alineados con §5.11 y TC-114 |
 
 STATUS: DONE
+
+# Revisión visual — lote 3
+**Fecha:** 2026-12-03 · **Trabajo:** Revisión visual · **Lote:** 3 (pasos P-6 y P-7; en pantalla solo cambia P-7) · **Commit:** 7f756a5
+
+## Resumen
+Revisé lo único que cambia en pantalla en este lote: P-7. Puse `.title-row` y `.clear-button` de `src/styles.css` y la prueba "TC-112 — letra más ancha" al lado de F-007 §5.9 (aprobado, D-050). **No encontré ningún bloqueante, ninguna pega menor ni ninguna sugerencia.**
+- La fila del título **puede pasar a dos líneas** (`flex-wrap: wrap`).
+- El botón **no se encoge** (`flex: none`) y **no parte su texto** (`white-space: nowrap`). Eso es lo que pide §5.9.
+- Si baja de línea, queda **a la derecha** (`margin-left: auto`) y **debajo del título**, completo y sin desplazamiento a los lados. TC-112 lo comprueba con cifras.
+
+En los anchos normales no cambia nada:
+- las 112 capturas del lote 3 tienen los mismos nombres que las del lote 2;
+- las 2 que abrí se ven como en los lotes 1 y 2, con el botón en la misma fila que el título;
+- la igualdad byte a byte la comprobó el Manager con sha256 (L-095). **Yo no la recalculé**, porque no tengo cómo ejecutar comandos.
+
+## Archivos creados o modificados
+- `_project/slices/VS-005/reports/designer.md`: esta sección, agregada al final.
+
+## Cómo revisar
+- En `src/styles.css`:
+  - `.title-row` tiene `flex-wrap: wrap`;
+  - `.clear-button` tiene `flex: none`, `white-space: nowrap` y `margin: 0 0 0 auto`.
+  - Compáralo con F-007 §5.9: "pasa a la línea de abajo, a la derecha y debajo del título, sin partir su texto ni encogerse".
+- En `tests/e2e/clear-button.spec.ts`, mira la prueba "TC-112 — letra más ancha". Ensancha el título con `letter-spacing: 20px` a 320 × 568 y comprueba 4 cosas:
+  1. que de verdad no caben en una fila;
+  2. que el botón queda debajo del título (`button.top ≥ title.bottom`);
+  3. que su borde derecho coincide con el de la fila (± 0,5 px);
+  4. que el botón está entero en pantalla, mide al menos 56 × 56, tiene el texto en una línea y la página no se mueve a los lados.
+- Abre `lote-3/…/f007-estado-8-angosto-320x568-claro.png`: el título y `Borrar` siguen en una sola fila, igual que en el lote 1.
+
+## Qué comparé (P-7 contra F-007 §5.9)
+| Punto del diseño (§5.9) | Código / prueba | Resultado |
+|---|---|---|
+| La fila puede pasar a dos líneas si no caben | `.title-row { flex-wrap: wrap }`. TC-112 "estilos fijos" lee `flexWrap = "wrap"` | ✅ |
+| El botón no se encoge por debajo de 56 × 56 | `flex: none` y `min-width` / `min-height: var(--size-touch-button)`. TC-112 lee `flexShrink = "0"` y mide ≥ 56 × 56 en 320, 360 y 390, en claro y en oscuro, y también con la letra ancha | ✅ |
+| El texto no se parte | `white-space: nowrap`. TC-112 comprueba que el alto del texto es de una línea y que el texto queda dentro del botón | ✅ |
+| Al bajar, queda **a la derecha** | `margin: 0 0 0 auto`. TC-112 "letra más ancha" comprueba que el borde derecho del botón coincide con el de la fila (± 0,5) | ✅ |
+| Al bajar, queda **debajo del título** | TC-112 comprueba `button.top ≥ title.bottom` | ✅ |
+| Nunca se corta ni hay desplazamiento a los lados | TC-112 comprueba que el botón queda dentro de la ventana y que `scrollWidth − clientWidth ≤ 0` | ✅ |
+| En los anchos normales no cambia nada | Las 112 capturas son iguales a las del lote 2 (hash del Manager). Abrí `f007-estado-8-angosto-320x568-claro` (una fila; botón ≈ 194–304, como en el lote 1) y `f007-estado-3-teclado-frase-50-390x427-claro` (la 2.ª fila termina en ≈ 409 de 427) | ✅ |
+| Solo tokens | En `.title-row` / `.clear-button` solo hay `--space-3`, `--size-touch-button`, `--space-2`, `--radius-input` y los tokens de color y de foco ya revisados en el lote 1. Los valores nuevos (`wrap`, `none`, `nowrap`, `auto`) no son medidas ni colores | ✅ |
+
+## Matriz de la revisión (fila del skill design-system §9 × estado × ancho)
+**Estados y anchos de siempre (estados 1 a 8 de F-007 y regresión de VS-001 a VS-004, a 390, 360 y 320, en claro y en oscuro).** El CSS nuevo solo actúa cuando el título y el botón no caben juntos, y en estos anchos sí caben (sobran ≈ 116 / 86 / 52 px, §5.9). Por eso estas capturas no pueden cambiar. Las 112 son iguales byte a byte a las del lote 2 (hash del Manager, L-095), y las del lote 2 ya quedaron revisadas fila por fila. Así que las 8 filas siguen en ✅ por herencia, y lo confirman las 2 capturas que abrí.
+
+| Estado → capturas del lote 3 | 1 Estructura | 2 Textos | 3 Estado | 4 Valores | 5 Tokens | 6 Accesib. | 7 Anchos | 8 Detalles |
+|---|---|---|---|---|---|---|---|---|
+| F-007 estados 1, 2, 3, 4, 4b, 5, 6, 7 y 8 (390 / 360 / 320 / 390×427, C y O) | ✅ = lote 2 (hash) | ✅ = lote 2 | ✅ = lote 2 | ✅ = lote 2 | ✅ = lote 2 | ✅ = lote 2 | ✅ = lote 2 | ✅ = lote 2 |
+| Abierta: `f007-estado-8-angosto-320x568-claro` | ✅ una fila | ✅ `Borrar` | ✅ | ✅ 2/2/0/0 | ✅ | ✅ | ✅ sin desplazamiento | ✅ |
+| Abierta: `f007-estado-3-teclado-frase-50-390x427-claro` | ✅ | ✅ | ✅ | ✅ 17/20/0/1 | ✅ | ✅ anillo del campo | ✅ termina en ≈ 409 | ✅ |
+| Regresión de VS-001 a VS-004 (f006 y estados 1 a 8, C y O) | ✅ = lote 2 (hash) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+**El caso nuevo: la fila en dos líneas (letra mucho más ancha, 320 × 568).** No tiene captura; lo compruebo con TC-112 y con el CSS.
+
+| Fila §9 | Resultado | Cómo lo sé |
+|---|---|---|
+| 1 Estructura y orden | ✅ | El título arriba y el botón debajo, a la derecha, como en §5.9 (TC-112: `top ≥ title.bottom`, borde derecho = fila). El orden de lectura y de foco no cambia (título → botón → etiqueta), porque el HTML es el mismo |
+| 2 Textos | ✅ | `Borrar` en una sola línea (TC-112: alto del texto ≤ una línea) |
+| 3 Estado construido | ✅ | Es la variante de 320 del estado 8 que describe §5.9. La prueba la provoca con `letter-spacing` en el título |
+| 4 Valores | — | No se muestran valores en la fila |
+| 5 Tokens | ✅ | Sin medidas nuevas (tabla de arriba) |
+| 6 Accesibilidad | ✅ | ≥ 56 × 56 medido. Colores, nombre y anillo sin cambios |
+| 7 Anchos, sin desbordes | ✅ | El botón queda dentro de la ventana y la página no se mueve a los lados (TC-112) |
+| 8 Detalles finos | ✅ (ver nota 1) | §5.9 no fija un espacio entre las dos líneas, y el código no pone ninguno (`column-gap` solo separa a lo ancho) |
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| — | — | Ninguno | — |
+
+**Pegas menores:** ninguna. **Sugerencias:** ninguna.
+
+**Notas (no son hallazgos):**
+1. **Sin separación entre el título y el botón cuando la fila pasa a dos líneas.** El botón queda pegado debajo del título, porque `.title-row` solo tiene `column-gap`. §5.9 no pide separación, así que coincide con lo aprobado. Además, el título ya tiene su propio alto de línea (1,2), y este caso solo pasa con una letra que hoy no existe. Si algún día se ve apretado, es una mejora futura (`row-gap: var(--space-2)`), no algo de este lote.
+2. **Si la fila pasa a dos líneas, la página baja ≈ 56 px** y, con el teclado abierto, la 2.ª fila de fichas quedaría detrás del teclado. §5.9 acepta ese costo a cambio de que el botón nunca se corte, porque solo pasa con una letra "mucho más ancha" que la del iPhone (con SF Pro sobran ≈ 52 px a 320). La foto de TC-114 confirma que en el iPhone real la fila no baja.
+
+## Propuesta (no es bloqueante)
+- **Una captura del caso en dos líneas**, para tener evidencia que se pueda ver y no solo cifras: `f007-estado-8b-dos-lineas-320x568-claro.png` (y `-oscuro`), con el mismo `addStyleTag` de TC-112 ("letra más ancha"). TC-112 ya comprueba lo que pide §5.9, así que no hace falta para aceptar. Es útil si el usuario quiere **ver** cómo queda.
+
+## Lo que la captura no puede mostrar (para el iPhone real, TC-114)
+1. **Que con SF Pro la fila del título no baja de línea** a 320 (si se prueba en un celular angosto) ni a 390. Que esté en una sola fila es lo que mantiene el margen de ≈ 10 a 17 px con el teclado.
+2. **Lo pendiente de los lotes 1 y 2:**
+   - el teclado sigue abierto después de tocar `Borrar` (P-5);
+   - el cursor parpadea en el campo vacío;
+   - el estado presionado se ve sin el gris del iPhone;
+   - dos toques seguidos no acercan la pantalla (P-6, que llega en este lote: se ve a ojo en el iPhone);
+   - VoiceOver dice "Borrar, botón";
+   - el margen con SF Pro;
+   - CA-62.
+
+## Preguntas para el usuario
+- Ninguna.
+
+## Decisiones o lecciones propuestas
+- Ninguna nueva.
+
+## Autorrevisión
+**Trabajo C — Rondas:** 1 · **Ronda 1:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Revisé cada fila del skill (§9) en cada estado y cada ancho, con la matriz completa | ✅ | Hay dos matrices. (a) Los estados de siempre: ✅ por herencia del lote 2. Se apoya en el hash del Manager, que **no recalculé**, en los nombres iguales (112 = 112) y en 2 capturas abiertas. (b) El caso nuevo en dos líneas: las 8 filas, comprobadas con el CSS y con TC-112 (sin captura; está dicho) |
+| 2 | Cada hallazgo cita la captura y lo que dice el diseño aprobado | ✅ | No hay hallazgos. Cada ✅ de "Qué comparé" cita §5.9 y la línea del CSS o la aserción de TC-112 |
+| 3 | Ningún "Bloqueante" se basa en algo fuera del diseño aprobado | ✅ | 0 bloqueantes. Lo que §5.9 no fija (la separación entre las dos líneas) queda como nota y, si hiciera falta, como mejora futura |
+| 4 | Lo que la captura no puede mostrar quedó listado para el iPhone real | ✅ | 2 puntos: la fila en una línea con SF Pro y lo pendiente de los lotes 1 y 2 |
+
+STATUS: DONE
