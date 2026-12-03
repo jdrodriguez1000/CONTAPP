@@ -212,3 +212,105 @@ Ninguno. Los 13 tiempos agotados son el caso conocido de L-076 y pasaron con un 
 | 15 | Prueba del saboteador | ✅ | 101: borra el valor sin repintar → `painted`/`counts`. 102: no vuelve a 2 líneas → alto; se salta el borrado si el conteo es 0 → espacios. 103: borra mostrando el aviso → región. 104: deja el texto aceptado viejo → "٣" trae `casa` (visto en rojo). 105: `focus` sin `preventDefault` → `fieldBlurs`; foco solo si ya lo tenía → (b); foco diferido → lectura única. 106: el segundo toque restaura → vacío. 107: oculta o apaga el botón con el campo vacío → estilo y cajas; no da el foco desde cero → foco. 109: muestra, reinicia, quita o reescribe el aviso (vistos en rojo). 113: propone una palabra → `""`; guarda o envía el texto → red y almacenamiento |
 
 STATUS: DONE
+
+---
+
+# Lote 3 - trabajo A
+**Fecha:** 2026-12-03 · **Slice:** VS-005 · **Pasos:** P-5, P-6, P-7, P-8 (riesgo Alto (2)) · **Base:** 7ffc607
+
+## Resumen
+Escribí TC-108, TC-110, TC-111 y TC-112 (20 pruebas nuevas en `clear-button.spec.ts`), sumé el botón a la aproximación del teclado y amplié `published.spec.ts`. Contra la app de hoy, en los dos archivos de la pantalla: **4 en rojo y 93 en verde** (TC-110 (a) ×2 y TC-112 letra más ancha y estilos fijos). **TC-110 (b) ya pasa sin la marca: es un control.** Con una referencia escrita solo desde el plan: 97 de 97; cada control se puso en rojo con su daño. No leí `src/`, no hice commits, no hay `*-later` ni temporales.
+
+## Archivos tocados
+- `tests/e2e/clear-button.spec.ts`: TC-108, TC-110, TC-111 y TC-112.
+- `tests/e2e/didactic-screen.spec.ts`: la aproximación del teclado suma `clear-button` a lo que termina ≤ `KEYBOARD_LIMIT`; título `TC-061 / TC-112 (aproximación)`. Sin copiar la prueba (L-042).
+- `tests/e2e/published.spec.ts`: `EVIDENCE` a `_project/slices/VS-005/evidence/published`; TC-001 publicada con `screenText("0/0/0/0")` y el comentario nuevo; TC-101 / TC-104 publicada (claro y oscuro, capturas `tc-101-antes-<modo>.png` y `tc-101-despues-<modo>.png`).
+- `_project/slices/VS-005/evidence/tester-lote-3-rojo.md` (nuevo) y este reporte.
+- **Capturas: `captures.spec.ts` no cambia.** El lote no agrega estados de pantalla (plan §4: "Los del lote 2 otra vez"); P-7 solo actúa cuando título y botón no caben, y en los anchos capturados caben. Las 34 `f007` pasan hoy. El coder las corre a `evidence/capturas/lote-3` y la comparación por hash con el lote 2 (L-095) dirá si algo se movió.
+
+## Cobertura
+| Caso | Prueba (archivo) | Paso | Restricción | Resultado hoy y razón exacta del rojo |
+|---|---|---|---|---|
+| TC-108 terminar "ç" · control "ü" | `clear-button`: "control: con casa y una ç / con ping y una ü a medio componer" (2) | P-5 | C-012, C-017, C-018 | **Verde (control)**. Muerde: daños de P-5 |
+| TC-108 cancelar | `clear-button`: "control: … cancelar después" | P-5 | C-012, C-017, C-018 | **Verde (control)** |
+| TC-110 (a) | `clear-button`: teclado y orden de edición (2) | P-6 | C-017 | **Rojo (2):** `everything emptied after redo (step 2)`: `casacasa`, `CVCVCVCV`, `4/4/0/0`. El primer deshacer pasa; el rehacer duplica |
+| TC-110 (b), reloj pausado | `clear-button`: "control: (b)", teclado y orden de edición (2) | P-6 | C-011, C-017, A-002 | **Verde (control)**: el borrado por la "ç" ya dejó el historial viejo (VS-004). Muerde: 3 daños |
+| TC-111 recargar · `about:blank` + `goBack` | `clear-button`: "control" (2) | P-6 | C-010, C-012, D-017 | **Verde (control)**. Muerde: 3 daños |
+| TC-112 teclado (aproximación) | `didactic-screen`: `TC-061 / TC-112 (aproximación)` (4) | P-7 | D-021 | **Verde (control, ya con P-1)**. Muerde: `bottom of clear-button` 464 > 417 |
+| TC-112 separación | `clear-button`: "separación" | P-7 | — | **Verde (control)**. Muerde: 6,39 < 12 |
+| TC-112 anchos 320×568, 360×780, 390×844, claro y oscuro | `clear-button` (6) | P-7 | — | **Verde (control)**. Muerde: `min-width: 400px` y texto en varias líneas, 6 de 6 cada uno |
+| TC-112 letra más ancha | `clear-button`: "letra más ancha" | P-7 | — | **Rojo:** `right side of the button` 340,3 > 320,5; `sideScroll` 35; el botón no baja (`top` 8, el título termina en 52,8) |
+| TC-112 estilos fijos (plan §5.1, "desde P-7") | `clear-button`: "estilos fijos" | P-7 | — | **Rojo:** `rowWrap nowrap`, `shrink 1`, `whiteSpace normal` |
+| TC-112 con el aviso, 320×568 y 390×844 | `clear-button` (2) | P-7 | C-018, A-002 | **Verde (control)**. Muerde: el aviso tapando el botón |
+| TC-001 publicada (reescrita) | `published` | P-8 | C-010, C-012 | **No corrida** (la corre el Manager) |
+| TC-101 / TC-104 publicada, claro y oscuro | `published` (2) | P-8 | C-012, C-017 | **No corrida.** Contra la preview del lote 1 debe fallar en `everything emptied after tapping Borrar` con `casa` todavía en el campo |
+
+## Daños de los controles (salidas exactas en `evidence/tester-lote-3-rojo.md` §3)
+| Daño | Prueba | Aserción que falla |
+|---|---|---|
+| Vacía el campo, no el texto aceptado (plan P-5) | TC-108, 3 de 3 | `layerText "casaç"`, `CVCV_`, `2/2/0/0` con `value ""` |
+| Al terminar la composición mete `event.data` (plan P-5) | TC-108 "ç" y "ü" | "ç": aparece el aviso; "ü": `value "ü"`, `1/0/0/0`. Cancelar pasa, porque no trae letra |
+| Deshacer trae "sol" | TC-110 (b) | `everything emptied after undo (step 1)` |
+| Deshacer reescribe el aviso | TC-110 (b) | `changes of the notice by undo or redo`: 0 esperado, 8 recibido |
+| Deshacer quita el aviso | TC-110 (b) | `the notice after undo (step 1)`: texto esperado, `""` |
+| Repone lo escrito al volver | TC-111 ×2 | `value "sol"`, `1/2/0/0` |
+| Guarda "casa" en el navegador | TC-111 ×2 | `stored in the page` |
+| Esconde el botón al recargar o volver | TC-111 ×2 | `visible text`: falta `Borrar` |
+| `.clear-button { min-width: 400px }` (plan P-7) | anchos ×6 | `right side of the button`, `sideScroll` |
+| Texto del botón en varias líneas | anchos ×6 | `height of the text: one line` |
+| Campo subido 25 px | separación | 6,39 < 12 |
+| Aviso sobre toda la pantalla | con el aviso ×2 | `what is at the center of the button` |
+| Botón corrido 400 px abajo | aproximación ×4 | `bottom of clear-button` |
+| Solo `flex-wrap` | estilos fijos (letra más ancha **pasa**) | `shrink 1`, `whiteSpace normal` |
+| Solo `flex: none` + `nowrap` | letra más ancha y estilos | se sale a 394 px; `rowWrap nowrap` |
+
+## Resultados de la ejecución
+- Pruebas del coder: no aplica (el coder aún no entrega). Unitarias: no las toqué ni las corrí.
+- Pruebas del tester, `clear-button.spec.ts` + `didactic-screen.spec.ts` (97): **93 en verde / 4 en rojo**. Con la referencia: 97 / 0.
+- Capturas `--grep f007`: **34 en verde / 0 en rojo**.
+- `published.spec.ts`: compila (`npm run check`); en `iphone` no corre (`--list`: 0 pruebas); en `published` aparecen las 2 nuevas. **No se corrió contra ninguna preview.**
+- **E2E `iphone` completa: no la corrí en este lote.** No cambié ayudas compartidas (`field-helpers.ts`, `color-helpers.ts` intactos). La corre el coder en su cierre.
+- Regresión: la CI (la verifica el Manager).
+- Evidencia: `_project/slices/VS-005/evidence/tester-lote-3-rojo.md`. La de VS-004 no se tocó (`git status`: solo los 3 archivos de `tests/e2e`, más esta evidencia y el reporte).
+
+## Fallos
+Ninguno nuevo de la app fuera de lo que el lote debe construir: TC-110 (a) es el defecto que cierra P-6 y los dos TC-112 en rojo son P-7.
+
+## Preguntas para el usuario o el Manager
+1. **El "Rojo de verdad" de P-6 vale solo para TC-110 (a).** (b) pasa sin la marca porque el aviso ya reescribió el campo. **Recomiendo** dejarla como control; la línea de P-6 se agrega igual.
+2. **TC-110 (b) es más estricta que la letra de P-6** ("el texto una vez o vacía"): exige que el aviso siga, sin ningún cambio, y se vaya entre 4 999 y 5 000 ms. Sale del plan §5.1 ("no cambian nada … sin aviso nuevo") y del reloj pausado. La referencia la pone en verde. **Recomiendo** dejarla.
+3. **La "letra más ancha" sola no vigila `flex: none` ni `nowrap`** (visto: con solo `flex-wrap` pasa). Agregué "estilos fijos" con los valores del plan §5.1. **Recomiendo** dejarla.
+4. **Otros añadidos sobre el plan:** "sol" entra después de TC-108 y de TC-110 (a) (§5.1, "Después"); TC-111 comprueba que nada queda guardado (F-007 §7, C-010); "con el aviso" corre a 320 y 390.
+5. **Al correr el rojo publicado:** `published.spec.ts` completa escribe todas sus capturas en `VS-005/evidence/published/`; después del rojo contra la preview del lote 1 se borra todo ahí (L-050). Con `--grep "TC-101"` quedan solo las `antes`.
+6. **`npx knip`:** mi guarda lo bloquea. No agregué exportaciones.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- **Cambiar de referencia o de daño sin editar entre corridas ni dejar archivos:** un `beforeEach` temporal con `addInitScript` que elige por `testInfo.timeout` (`--timeout=30001`, `30002`…). La guarda no deja pasar variables de entorno; al final se quita el bloque y se busca `TEMP`. (Amplía L-086.) → VEGU
+- **Un caso de deshacer que ya pasó por una reescritura no tiene historial vivo:** el plan esperaba en rojo TC-110 (b) y no puede estarlo; al planear, anotar en qué camino el historial sigue vivo. (Amplía L-072.) → VEGU
+- **Una prueba de disposición no vigila cada regla CSS:** con una sola palabra en el botón, `nowrap` y `flex: none` no se notan; los valores que fija el contrato necesitan su lectura de estilo. → VEGU
+
+## Autorrevisión
+**Trabajo A — Rondas:** 2 · **Ronda 1:** 2 ❌ → (a) puntos 7 y 8: TC-110 (b) esperaba rojo y pasó: marcada como control en el título y en el comentario, con 3 daños; (b) punto 3: el comentario de TC-110 (a) decía que deshacer trae "casa" y lo medido es que rehacer escribe "casacasa": corregido (y un espacio faltante en el título de (b)) · **Ronda 2:** 0 ❌ (sin la referencia: releí las secciones nuevas desde el disco, `npm run check` y la corrida de 97)
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Cada `TC` del lote con su prueba; cada restricción dura citada | ✅ | Búsqueda `TC-1(08\|10\|11\|12)`: 14 líneas en `clear-button.spec.ts` y 1 en `didactic-screen.spec.ts`; TC-101/TC-104 publicada en `--list`. C-010 (111), C-011 (110 b), C-012 (108, 111), C-017 (108, 110), C-018 (108), A-002 (110 b), D-017 (111) |
+| 2 | Solo pruebas del lote | ✅ | Es el último lote con pruebas; no hay `*-later`. `git status`: 3 archivos de `tests/e2e` |
+| 3 | Cada aserción se apoya en el contrato | ✅ | TC-108: plan P-5 y CA-56. TC-110: P-6, CA-58, §5.1 "Deshacer". TC-111: P-6, CA-59. TC-112: P-7, §5.1 (56, `flex-wrap`, `nowrap`, `flex-shrink 0`), F-007 §5.9. Publicada: plan P-8. Lo más estricto que la letra: preguntas 2 a 4 |
+| 4 | Textos exactos; especiales como escapes | ✅ | `\u{00E7}`, `\u{00FC}`; búsqueda de `\p{Cf}`, `ç`, `ü` y dígitos árabes en `clear-button.spec.ts`: 1, en un comentario. El texto de pantalla publicado sale de `screenText` |
+| 5 | Rechazos con texto exacto y conteo sin cambio | ✅ | TC-110: después de cada paso, campo `""`, `0/0/0/0`, nada pintado y la región con el texto exacto o vacía según el caso (`expectEmptied` + `NOTICE_TEXT`) |
+| 6 | Bordes; reescrituras vigilan su borde | ✅ | 3 anchos × 2 modos; letra que no cabe, con su premisa medida; 4 999 / 5 000 ms; terminar y cancelar; una y tres veces. TC-001 publicada: el texto exacto con los 4 ceros, ruta `/`, sin `password`, y los controles por `expectNoNotice`. TC-061: las 5 partes de antes siguen, más el botón |
+| 7 | Rojo por la razón correcta | ✅ | Leídas las 4 aserciones (evidencia §1); ninguna por importación o tipos |
+| 8 | Ninguna pasa antes del código sin justificar | ✅ | Pasan 16 nuevas (TC-108 ×3, 110 b ×2, 111 ×2, separación, anchos ×6, aviso ×2) y las 4 de la aproximación: todas controles, con daño en rojo |
+| 9 | Prueba de las pruebas | ✅ | Referencia buena 97/97; 15 daños (evidencia §3). `published.spec.ts` no se puso a prueba con referencia: no se corre aquí |
+| 10 | Medidas y transiciones | ✅ | Ningún ancho fijo; premisa de la letra ancha calculada en la misma lectura; ±0,5, 12 y 56 son del plan. Transiciones: componer → vacío → terminar o cancelar; vacío → deshacer/rehacer; salir → volver; una fila → dos filas |
+| 11 | Cada variante con su corrida | ✅ | Terminar, cancelar y "ü"; (a) y (b) × 2 formas; recargar y volver; 6 anchos y modos; aviso a 2 anchos; publicada en 2 modos |
+| 12 | Capturas de todos los estados | ✅ | Sin estados nuevos; las 34 `f007` de los lotes 1 y 2 en verde |
+| 13 | `npm run check` en verde | ✅ | Última corrida, ya sin la referencia: `tsc --noEmit` y `eslint .` sin errores |
+| 14 | Prueba del coder | ✅ | La referencia sale solo de §2.3 puntos 2 y 5 (para P-6, por un camino equivalente a la marca) y pone todo en verde |
+| 15 | Prueba del saboteador | ✅ | 108: no limpia el texto aceptado o repone la letra (vistos). 110: sin marca (rojo hoy), trae texto, toca o quita el aviso (vistos). 111: repone, guarda o pierde el botón (vistos). 112: botón ancho, texto partido, pegado al campo, tapado, bajo el teclado, sin `flex-wrap` o sin `nowrap`/`flex: none` (vistos). 101/104 publicada: botón sin acción → `expectEmptied`; pierde el foco → `page.keyboard` no escribe "sol" (por diseño, sin corrida) |
+
+STATUS: DONE

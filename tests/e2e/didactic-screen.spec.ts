@@ -444,7 +444,7 @@ const KEYBOARD_CASES: { what: string; enter: (field: Locator, empty: number) => 
   ];
 
 for (const { what, enter } of KEYBOARD_CASES) {
-  test(`TC-061 (aproximación): con el campo activo, las 4 fichas terminan dentro de lo que deja el teclado — ${what}`, async ({
+  test(`TC-061 / TC-112 (aproximación): con el campo activo, el botón, el campo y las 4 fichas terminan dentro de lo que deja el teclado — ${what}`, async ({
     page,
   }) => {
     await openApp(page);
@@ -468,7 +468,7 @@ for (const { what, enter } of KEYBOARD_CASES) {
     // The screen was not moved, so these positions count from the start of the page.
     expect(await page.evaluate(() => window.scrollY), "scroll").toBe(0);
 
-    for (const id of ["text-field", ...KEYS.map((key) => `count-card-${key}`)]) {
+    for (const id of ["clear-button", "text-field", ...KEYS.map((key) => `count-card-${key}`)]) {
       const part = await box(page.getByTestId(id));
       expect(part.y, `top of ${id}`).toBeGreaterThanOrEqual(0);
       expect

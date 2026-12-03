@@ -1,14 +1,23 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectPainted, expectSameScroll, scrollField } from "./color-helpers";
+import {
+  compose,
+  expectPainted,
+  expectSameScroll,
+  recordChanges,
+  scrollField,
+} from "./color-helpers";
 import {
   CLEAR_BUTTON_TEXT,
   expectCleared,
+  expectColorsOfTheText,
   expectEmptied,
+  expectEntered,
   expectNoNotice,
   expectNothingStored,
   expectOnlyTheApp,
   expectRejected,
   expectState,
+  HISTORY_WAYS,
   openApp,
   openAppPaused,
   paste,
@@ -17,11 +26,15 @@ import {
   tapClearButton,
   type,
   watchRequests,
+  written,
   type App,
+  type History,
 } from "./field-helpers";
 
 // F-007 (plan VS-005 §3, §5.1 and §5.3): the button Borrar, in the row of the title.
-// Batch 1 (P-1) is how it looks; batch 2 (P-2, P-3, P-4) is what it does when touched.
+// Batch 1 (P-1) is how it looks; batch 2 (P-2, P-3, P-4) is what it does when touched;
+// batch 3 is the letter half composed (P-5), undo, reload and back (P-6), and the narrow
+// screens (P-7; the approximation of the keyboard is in didactic-screen.spec.ts).
 // The measures that depend on the font (the width of the button) are NOT fixed here: they
 // are checked as "at least 56" (L-010, L-044, L-071).
 // After touching the button, "writing without touching the field" is page.keyboard: the
@@ -827,3 +840,328 @@ test('TC-109 — control: sin aviso a la vista, con "casa", tocar Borrar nunca l
   await expectEmptied(app, "6 s after tapping Borrar");
   expect(await noticeRecords(page), "changes of the notice region").toBe(0);
 });
+
+// ---------------------------------------------------------------------------
+// P-5: touching Borrar while the keyboard composes a letter (TC-108), with the
+// composition simulated as in TC-083
+// ---------------------------------------------------------------------------
+
+// `word` written, and `letter` half composed behind it: it is in the field, with no color,
+// and the counts are the ones of the word, all in the same read (L-075).
+async function composeBehind(app: App, word: string, painted: string, letter: string) {
+  await type(app, word);
+  await expectEntered(app, word, painted);
+  await compose(app, { kind: "start" });
+  await compose(app, { kind: "composing", value: `${word}${letter}`, data: letter });
+  await expectEntered(app, `${word}${letter}`, `${painted}_`);
+  await expectNoNotice(app);
+}
+
+// The keyboard finishes the composition after the clearing, without touching the value of
+// the field: it sends `compositionend` and then the `input` that no longer says composing.
+async function finishComposing(app: App, letter: string) {
+  await compose(app, { kind: "end", data: letter });
+  await expectEmptied(app, `compositionend with "${letter}" after Borrar`);
+  await compose(app, { kind: "plain input", data: letter });
+  await expectEmptied(app, `the input after compositionend with "${letter}"`);
+}
+
+for (const { name, word, painted, letter } of [
+  { name: 'con "casa" y una "\u{00E7}"', word: "casa", painted: "CVCV", letter: C_CEDILLA },
+  { name: 'con "ping" y una "\u{00FC}"', word: "ping", painted: "CVCC", letter: "\u{00FC}" },
+]) {
+  test(`TC-108 — control: ${name} a medio componer, tocar Borrar vacía todo sin aviso, y al terminar la composición la letra no vuelve (CA-56, C-012, C-017, C-018)`, async ({
+    page,
+  }) => {
+    const app = await openApp(page);
+    await composeBehind(app, word, painted, letter);
+
+    await tapClearButton(app);
+    await expectEmptied(app, "tapping Borrar while composing");
+
+    await finishComposing(app, letter);
+    // The next word is compared with nothing of before.
+    await expectSolGoesIn(app);
+  });
+}
+
+test('TC-108 — control: con "casa" y una "\u{00E7}" a medio componer, tocar Borrar y cancelar después la composición no la vuelve a meter ni muestra el aviso (CA-56, C-012, C-017, C-018)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await composeBehind(app, "casa", "CVCV", C_CEDILLA);
+
+  await tapClearButton(app);
+  await expectEmptied(app, "tapping Borrar while composing");
+
+  await compose(app, { kind: "end", data: "" });
+
+  await expectEmptied(app, "cancelling the composition after Borrar");
+  await expectSolGoesIn(app);
+});
+
+// ---------------------------------------------------------------------------
+// P-6: undo, redo, reload and back after clearing (TC-110, TC-111)
+// ---------------------------------------------------------------------------
+
+// Once each, and then three times each (CA-58).
+const STEPS: History[] = ["undo", "redo", "undo", "undo", "undo", "redo", "redo", "redo"];
+// The only thing that may be on screen after clearing: the empty field.
+const NOTHING = [written("", "")];
+
+for (const { way, run } of HISTORY_WAYS) {
+  // A page just opened, so the history of the browser is alive (L-072): without the care of
+  // the app, redo writes "casacasa".
+  test(`TC-110 — (a) "casa" y Borrar; deshacer y rehacer ${way}, una y varias veces: el campo sigue vacío, sin pintar, 0/0/0/0 y sin aviso (CA-58, C-017)`, async ({
+    page,
+  }) => {
+    const app = await openApp(page);
+    await type(app, "casa");
+    await tapClearButton(app);
+    await expectEmptied(app, "tapping Borrar");
+    await recordChanges(page);
+
+    for (const [step, action] of STEPS.entries()) {
+      await run(app, action);
+      const what = `${action} (step ${step + 1})`;
+      await expectEmptied(app, what);
+      await expectColorsOfTheText(app, NOTHING, what);
+    }
+
+    await expectSolGoesIn(app);
+  });
+
+  // With the clock paused no time passes from T, the moment the notice appears: undo and
+  // redo change nothing, so the same notice stays, once, until T + 5000 ms. A control: the
+  // clearing by the "ç" already made the history stale (VS-004) before touching Borrar.
+  test(`TC-110 — control: (b) "casa" y "\u{00E7}" (aviso), "sol" y Borrar; deshacer y rehacer ${way}: no vuelve nada, nunca entra la "\u{00E7}" y el aviso sigue una sola vez, sin cambios, hasta sus 5 s (CA-57, CA-58, C-011, C-017, A-002)`, async ({
+    page,
+  }) => {
+    const app = await openAppPaused(page);
+    await type(app, "casa");
+    await type(app, C_CEDILLA);
+    await expectCleared(app, "typing c with cedilla");
+    await type(app, "sol");
+    await tapClearButton(app);
+    await expectEmptied(app, "tapping Borrar", "shown");
+    await recordChanges(page);
+    await countNoticeChanges(page);
+
+    for (const [step, action] of STEPS.entries()) {
+      await run(app, action);
+      const what = `${action} (step ${step + 1})`;
+      await expectEmptied(app, what, "shown");
+      await expectColorsOfTheText(app, NOTHING, what);
+    }
+    expect(await noticeRecords(page), "changes of the notice by undo or redo").toBe(0);
+
+    await page.clock.runFor(4999); // T + 4999 ms
+    await expectEmptied(app, "4999 ms after the notice appeared", "shown");
+    await page.clock.runFor(1); // T + 5000 ms
+    await expectEmptied(app, "5000 ms after the notice appeared");
+  });
+}
+
+// The app as just opened, with the button in sight (CA-59).
+async function expectAsOpenedWithButton(app: App, what: string) {
+  await app.page.waitForLoadState("load");
+  await expect(app.field).toBeVisible();
+  // The browser restores form values some time after the page shows up (TC-043). Without
+  // this fixed wait, an early read would see the empty field and pass by mistake.
+  await app.page.waitForTimeout(1000);
+  await expectEmptied(app, what);
+  const button = app.page.getByTestId(BUTTON);
+  await expect(button, `the button after ${what}`).toBeVisible();
+  await expect(button, `the text of the button after ${what}`).toHaveText(CLEAR_BUTTON_TEXT);
+}
+
+for (const { name, leaveAndReturn } of [
+  {
+    name: "recargar",
+    leaveAndReturn: async (page: Page) => {
+      await page.reload();
+    },
+  },
+  {
+    name: "ir a otra página y volver atrás",
+    leaveAndReturn: async (page: Page) => {
+      const home = page.url();
+      await page.goto("about:blank");
+      await page.goBack();
+      await expect(page).toHaveURL(home);
+    },
+  },
+]) {
+  // A control: the app already comes back empty since VS-001.
+  test(`TC-111 — control: "casa", Borrar, "sol" y ${name}: la app queda como al abrir, con el botón a la vista y sin nada guardado (CA-59, C-010, C-012, D-017)`, async ({
+    page,
+    context,
+  }) => {
+    const app = await openApp(page);
+    await type(app, "casa");
+    await tapClearButton(app);
+    await expectSolGoesIn(app);
+
+    await leaveAndReturn(page);
+
+    await expectAsOpenedWithButton(app, name);
+    await expectNothingStored(page, context);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// P-7: the button with the keyboard open and on narrow screens (TC-112). The
+// approximation of the keyboard (390 x 427, KEYBOARD_LIMIT) is in
+// didactic-screen.spec.ts, "TC-061 / TC-112 (aproximación)".
+// ---------------------------------------------------------------------------
+
+// Where the button, its text, the title and the row are, read together (L-051).
+async function readLayout(page: Page) {
+  await expect(page.getByTestId(BUTTON), "the button of the page").toHaveCount(1);
+  return page.evaluate(() => {
+    const find = (testId: string) =>
+      document.querySelector<HTMLElement>(`[data-testid="${testId}"]`)!;
+    const rect = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return {
+        left: box.left,
+        top: box.top,
+        right: box.right,
+        bottom: box.bottom,
+        width: box.width,
+        height: box.height,
+      };
+    };
+    const button = find("clear-button");
+    const text = button.querySelector("span")!;
+    const title = find("app-title");
+    const root = document.documentElement;
+    return {
+      button: rect(button),
+      text: rect(text),
+      textLineHeight: parseFloat(getComputedStyle(text).lineHeight),
+      title: rect(title),
+      titleLetterSpacing: getComputedStyle(title).letterSpacing,
+      row: rect(find("title-row")),
+      field: rect(find("text-field")),
+      window: { width: window.innerWidth, height: window.innerHeight },
+      // Positive when the page can be moved to the side.
+      sideScroll: root.scrollWidth - root.clientWidth,
+    };
+  });
+}
+
+type Layout = Awaited<ReturnType<typeof readLayout>>;
+
+// The whole button on screen, at least 56 x 56, with its text inside it in one single line,
+// and no side scroll (CA-60, F-007 §5.9).
+function expectWholeButton({ button, text, textLineHeight, window, sideScroll }: Layout) {
+  expect.soft(button.left, "left side of the button").toBeGreaterThanOrEqual(0);
+  expect.soft(button.right, "right side of the button").toBeLessThanOrEqual(window.width + 0.5);
+  expect.soft(button.top, "top of the button").toBeGreaterThanOrEqual(0);
+  expect.soft(button.bottom, "bottom of the button").toBeLessThanOrEqual(window.height);
+  expect.soft(button.width, "width of the button").toBeGreaterThanOrEqual(56);
+  expect.soft(button.height, "height of the button").toBeGreaterThanOrEqual(55.5);
+  expect.soft(text.height, "height of the text: one line").toBeLessThanOrEqual(textLineHeight + 1);
+  expect.soft(text.left, "the text starts inside the button").toBeGreaterThanOrEqual(button.left);
+  expect.soft(text.right, "the text ends inside the button").toBeLessThanOrEqual(button.right);
+  expect.soft(sideScroll, "pixels the page can be moved to the side").toBeLessThanOrEqual(0);
+}
+
+test("TC-112 — separación: a 390 × 427 con el campo activo, el botón está a 12 px o más del campo (CA-60)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 427 });
+  const app = await openApp(page);
+  await expect(app.field).toBeFocused();
+
+  const { button, field } = await readLayout(page);
+
+  expect(field.top - button.bottom, "from the button to the field, in px").toBeGreaterThanOrEqual(12);
+});
+
+for (const { width, height } of [
+  { width: 320, height: 568 },
+  { width: 360, height: 780 },
+  { width: 390, height: 844 },
+]) {
+  for (const { scheme, mode } of MODES) {
+    test(`TC-112 — a ${width} × ${height}, en ${mode}: el botón completo, de 56 × 56 o más, con su texto en una línea y sin desplazamiento horizontal (CA-60)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme: scheme });
+      await openApp(page);
+
+      expectWholeButton(await readLayout(page));
+    });
+  }
+}
+
+test("TC-112 — letra más ancha: a 320 × 568, si el título y el botón no caben en una fila, el botón baja debajo del título, a la derecha, completo y sin desplazamiento horizontal (CA-60)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openApp(page);
+  await page.addStyleTag({ content: ".app-title { letter-spacing: 20px; }" });
+
+  const layout = await readLayout(page);
+  const { button, title, row } = layout;
+
+  // The premise of the test, measured here: they really do not fit side by side (L-071).
+  expect(layout.titleLetterSpacing, "the wider letter is on").toBe("20px");
+  expect(title.width + 12 + button.width, "title, space and button").toBeGreaterThan(row.width);
+  expectWholeButton(layout);
+  expect.soft(button.top, "the button goes below the title").toBeGreaterThanOrEqual(title.bottom);
+  expect
+    .soft(Math.abs(button.right - row.right), `right edge: button ${button.right}, row ${row.right}`)
+    .toBeLessThanOrEqual(0.5);
+});
+
+// Plan §5.1, "desde P-7": what keeps the button whole with any letter.
+test("TC-112 — estilos fijos: la fila del título puede pasar a dos líneas y el botón ni se encoge ni parte su texto (CA-60)", async ({
+  page,
+}) => {
+  await openApp(page);
+  await expect(page.getByTestId(BUTTON)).toHaveCount(1);
+
+  const styles = await page.evaluate(() => {
+    const of = (testId: string) =>
+      getComputedStyle(document.querySelector(`[data-testid="${testId}"]`)!);
+    return {
+      rowWrap: of("title-row").flexWrap,
+      whiteSpace: of("clear-button").whiteSpace,
+      shrink: of("clear-button").flexShrink,
+    };
+  });
+
+  expect(styles).toEqual({ rowWrap: "wrap", whiteSpace: "nowrap", shrink: "0" });
+});
+
+for (const { width, height } of [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+]) {
+  test(`TC-112 — con el aviso a la vista, a ${width} × ${height}: el botón se ve completo, nada lo tapa y al tocarlo borra y el aviso sigue (CA-57, CA-60)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const app = await openAppPaused(page);
+    await type(app, "casa");
+    await type(app, C_CEDILLA);
+    await expectCleared(app, "typing c with cedilla");
+    await type(app, "sol");
+
+    expectWholeButton(await readLayout(page));
+    const onTop = await page.getByTestId(BUTTON).evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const found = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return button.contains(found) ? "the button" : (found?.outerHTML ?? "nothing");
+    });
+    expect(onTop, "what is at the center of the button").toBe("the button");
+
+    await tapClearButton(app);
+
+    await expectEmptied(app, "tapping Borrar with the notice on screen", "shown");
+  });
+}
