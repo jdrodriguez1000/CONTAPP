@@ -178,3 +178,70 @@ Todas según la recomendación: P-1 (a) `Contapp` · P-2 (a) el designer trae 2 
 | 16 | Prueba del tester | ✅ | Sí para los 14: CA-63 (`Contapp` y el ícono que elija el usuario en el diseño, que ve el tester antes de escribir), CA-67 (página oculta y visible: sigue "casa", 2/2/0/0), CA-72 (copias solo de la dirección de la app, sin el texto), CA-73 (texto visible exacto sin mensajes), CA-74 (3 s + 0,5 s), CA-75 (versión 1 / versión 2 con marca, con y sin conexión) |
 
 STATUS: DONE
+
+# Ajuste tras el diseño — VS-006
+**Fecha:** 2026-12-03
+
+## Resumen
+Apliqué las decisiones del usuario sobre el diseño aprobado (commit 6f506d1): el ícono es la **opción C «a b 1» de colores**; a 320 px con el teclado abierto basta con ver `Borrar` y la línea donde se escribe (**P-D2 a**); TC-117 lleva las medidas del designer (55 px a 390, 28 px a 320) y el límite del teclado a 390 pasa de 532 a **486 px**. Las 4 fichas a 320 con el teclado pasan a "Bordes que esperan". No toqué la sección 5, el alcance ni el esbozo.
+
+## Archivos creados o modificados
+- `_project/features/F-008.md`
+  - **CA-63:** "la opción que el usuario elija" → "la opción C «a b 1» de colores (F-008 §5.1; elegida por el usuario el 2026-12-03, P-2)".
+  - **CA-65:** escribe las medidas (390: zona de 47 y fila del título y `Borrar` a 55 px; 320 × 568: zona de 20 y a 28 px; 8 px debajo de la zona). Con el teclado abierto: a 390, `Borrar`, la línea y los 4 grupos (D-021); a 320, solo `Borrar` y la línea (P-D2 a), con el enlace al borde que espera.
+  - **TC-115:** "el aprobado en el diseño" → "la opción C «a b 1» de colores, F-008 §5.1".
+  - **TC-117:**
+    - Arriba: 55 px a 390 (zona simulada de 47) y 28 px a 320 (zona de 20), y nada del título ni de `Borrar` dentro de la zona.
+    - Teclado a 390: el límite pasa de 532 a **486 px** (844 − 302 − 46 de la barra del teclado = 496, − 10 de reserva).
+    - Teclado a 320: `Borrar` y el campo a **298 px o menos**, y no se mide dónde terminan las fichas.
+    - Safari con la barra: sigue en ≤ 417, sin cambios.
+  - **§3 Fuera de alcance:** una línea nueva, "las 4 fichas a 320 con el teclado abierto: borde que espera" (`VS-006.md` §6).
+  - **DoR:** marcadas "Secciones 1 a 7 completas", "Diseño aprobado por el usuario el 2026-12-03" y "Dependencias terminadas" (VS-001 a VS-005, en producción v0.008.000). Sigue abierta "Feature aprobada por el usuario".
+- `_project/features/F-009.md` — **DoR:** marcadas "Secciones 1 a 7 completas" y "Diseño aprobado por el usuario el 2026-12-03 (sin pantalla nueva)". Siguen abiertas "Feature aprobada" y "Dependencias" (F-008 aún no está construida).
+- `_project/slices/VS-006.md`
+  - **§6:** fila nueva "Las 4 fichas a la vista a 320 px con el teclado abierto" → slice "Ver bien en otros tamaños".
+  - **Nota "Entran en esta slice":** dice qué se exige a 320 con el teclado (P-D2 a).
+  - Sin cambios en el alcance (§1 a §4), el esbozo (§8) ni el nivel de riesgo (§9).
+
+## Esbozo de pasos (resumen)
+Sin cambios: siguen los 10 pasos aprobados.
+
+## Trazabilidad de restricciones duras
+Sin cambios respecto de la "Definición". D-021 sigue cubierta por TC-117 (a 390, ahora con el límite de 486) y TC-121.
+
+## Preguntas para el usuario
+- Ninguna. Una nota para el Manager:
+  - El límite de **298 px a 320 con el teclado** de TC-117 lo saqué de las cifras **aproximadas** del designer en F-008 §5.4 (teclado ≈ 216 + barra ≈ 44).
+  - No es un valor nuevo del dominio. Hace falta para que el tester pueda probar la parte de CA-65 a 320.
+  - El campo termina en ≈ 197 px, así que hay margen de sobra.
+  - Si el usuario prefiere que a 320 solo se compruebe con la foto, se quita esa frase.
+
+## Supuestos, decisiones o lecciones propuestas
+- **Decisión a registrar (Manager), coincide con lo que propone el designer:**
+  - El ícono de Contapp es la opción C «a b 1» de colores (F-008 §5.1).
+  - A 320 px con el teclado abierto se exigen `Borrar` y la línea donde se escribe; las 4 fichas se exigen a 390 (P-D2 a).
+  - El límite del teclado a pantalla completa en TC-117 es 486 px.
+
+## Sugerencias fuera de alcance
+- Ninguna nueva.
+
+## Autorrevisión
+**Rondas:** 1 (solo los puntos que tocan el ajuste) · **Ronda 1:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | CA en Dado/Cuando/Entonces | ✅ | Releí CA-63 y CA-65 desde el disco (F-008 líneas 204 y 206). Los dos tienen **Dado**, **cuando** y **entonces**; CA-65 suma un "**Y**" para el teclado, dentro del mismo **entonces** |
+| 2 | Sin palabras vagas | ✅ | Grep de `rápid\|fácil\|adecuad\|correct\|\bbien\b\|intuitiv\|etc\.`. En F-008, F-009 y VS-006 solo sale "Ver bien en otros tamaños", que es el **nombre** de una slice (D-025), no un criterio |
+| 3 | Restricciones duras con TC | ✅ | Ninguna cambia. D-021 → TC-117 (390) y TC-121 |
+| 4 | Cada TC apunta a un CA que existe | ✅ | TC-115 → CA-63 y TC-117 → CA-65, sin cambios |
+| 5 | IDs sin repetir | ✅ | No hay IDs nuevos |
+| 6 | Sin tecnología | ✅ | Los textos nuevos solo nombran el ícono, medidas en px, el teclado, la zona de la hora y las secciones de F-008 |
+| 8 | Valores del dominio = supuesto vigente | ✅ | Las medidas 47, 20, 55, 28, 302, 46, 216 y 44 salen de F-007 §5.2 y F-008 §5.3 y §5.4. Son medidas del diseño, no supuestos. 486 lo aprobó el usuario. 298 se deriva de §5.4 (nota arriba) |
+| 9 | Valores límite | ✅ | 320 con el teclado: lo que se exige quedó como TC-117 y lo que no, como borde que espera (`VS-006.md` §6). Sin reglas silenciosas nuevas |
+| 10 | Ningún borde decidido por mí | ✅ | Lo de 320 con el teclado lo decidió el usuario (P-D2 a). El límite de 486 también lo aprobó el usuario |
+| 11 | Esbozo | ✅ | `VS-006.md` §8 sin tocar |
+| 13 | Sección 5 | ✅ | No toqué la §5 de F-008 ni la de F-009 |
+| 15 | Alcance = fila del roadmap | ✅ | No cambió el alcance. Solo se sumó la fila del borde que espera, por decisión del usuario |
+| 16 | Prueba del tester | ✅ | CA-63: el dibujo exacto está en F-008 §5.1, punto 6, y TC-115 mide 180 × 180 sin transparencias. CA-65: 55 / 28 px, 486 px a 390, 298 px a 320 y qué no se mide a 320. Ya no queda "lo fija el designer" (Grep: 0) |
+
+STATUS: DONE
