@@ -111,6 +111,7 @@ function clearAll() {
   textField.scrollTop = 0;
   acceptedText = "";
   selected = { start: 0, end: 0 };
+  isHistoryStale = true;
   refreshScreen();
   // Inside the touch: the iPhone only opens the keyboard that way.
   textField.focus();
