@@ -4,29 +4,29 @@
 > **Reglas del archivo:** gerencial, no acumulativo: se **reemplaza** en cada cierre (historial en git). Máx. **50 líneas**. Estructura fija: Última actualización · Dónde estamos · Última sesión · En curso · Próximos pasos (desde `tasks.md`) · Bloqueos / pendientes del usuario.
 
 ## Dónde estamos
-- **Fase 0 ✓ · VS-001 a VS-005 ✓ (5 de 6) · VS-006 "Instalar y usar sin internet" en curso: definida y aprobada; sigue el diseño.** Producción: `https://contapp-tawny.vercel.app` (v0.008.000). Página de avance: `https://claude.ai/artifact/GkYgfLAmdVDan5trEmSDhE` (D-019).
-- No hay paneles abiertos ni carpeta de slice (la rama se crea al aprobar el plan).
+- **Fase 0 ✓ · VS-001 a VS-005 ✓ (5 de 6) · VS-006 "Instalar y usar sin internet" en curso: definida, diseñada y planeada (todo aprobado); sigue la construcción, lote 1 de 4.** Producción: `https://contapp-tawny.vercel.app` (v0.008.000). Página de avance: `https://claude.ai/artifact/GkYgfLAmdVDan5trEmSDhE` (D-019).
+- No hay paneles abiertos. La rama y la carpeta de la slice **todavía no existen** (el usuario cerró la sesión antes).
 
 ## Última sesión
-- **2026-12-03 (26.ª):** definición de VS-006 (etapas 1, 1a y 1b):
-  - architect: VS-006.md, F-008, F-009, CA-63 a CA-76, TC-115 a TC-129, esbozo de 10 pasos, preguntas P-1 a P-9; autorrevisión verificada por el Manager (16 puntos, el 16 ❌ solo por las preguntas);
-  - el usuario aprobó todas las recomendaciones, A-003 = 3 s y el esbozo; el architect las aplicó (sin marcas "Pendiente"); commit `5b8690e`;
-  - designer lanzado (trabajo B) y **detenido por el usuario** (se quedaba sin tokens) sin escribir nada.
-- D-054, D-055; A-003; L-120.
+- **2026-12-03 (27.ª):** etapas 2 a 5 de VS-006:
+  - designer (trabajo B) relanzado; 16 puntos verificados; 32 capturas WebKit en `VS-006/evidence/maquetas/`; el usuario eligió el ícono **C «a b 1»** y aprobó las fichas P-D2 (a) y TC-117 = 486 (D-056; commits 6f506d1 y 75ea26f, con el ajuste del architect);
+  - planner: plan de 10 pasos en 4 lotes, ~145 líneas, sin dependencias (`plan.md`); 16 puntos verificados en disco; prueba de humo del Manager: WebKit de Playwright corre el ayudante en Windows (`evidence/humo-service-worker.md`); plan aprobado con Q-1 a Q-4 (D-057, commit 2814ab7); zona del coder con `public` y `vite.config.ts` (0dbf733).
+- D-056, D-057; L-121 a L-123.
 
 ## En curso
-- T-012 (VS-006): etapa 2, diseño. Nada a medio escribir en disco.
+- T-012 (VS-006): etapa 6, crear rama y carpeta. Nada a medio escribir.
 
 ## Próximos pasos (desde tasks.md)
-1. **Relanzar al designer (trabajo B de F-008 y F-009)** con el paquete guardado en `_project/slices/VS-006/manager/paquete-designer.txt` (pane nuevo en la carpeta principal; reporte `VS-006/reports/designer.md`, sección `# Diseño de feature — VS-006`). Trae 2 o 3 dibujos del ícono para que el usuario elija, la parte de arriba a pantalla completa (390 y 320 px), lo que se ve al abrir y teclado abierto.
-2. Etapa 2a: verificar los 16 puntos del designer y **tomar las capturas** de sus maquetas (WebKit, 320 · 360 · 390, claro y oscuro); etapa 3: aprobación del usuario (ícono elegido); luego el planner (debe verificar con documentación vigente el ícono de 180 × 180 px, copias separadas ícono/Safari e iOS 26).
-3. **Pendientes del Manager:** glosario de `project-context` (VS-003 a VS-005: `ClearButton`, `TitleRow`, `clearAll`, `notice`; VS-006: `appIcon`/`AppIcon`, `offlineCopy`, `offline`); `edge-cases` §3 y §5 con C-018; resumir el índice de `lessons.md`.
-4. **Para decidir con el usuario (con ficha):** `z-index` (propuesta: descartar); `test:e2e:fresh` y `.last-run.json` en `.gitignore` (L-070); `gitleaks-action@v2` con Node 20; F-004 §5.7 (L-071).
-5. **Otras tareas:** T-008 (MANT-002); T-004 (incluye L-112 a L-120), T-010 y T-011 (VEGU).
+1. **Crear la carpeta de la slice:** `git worktree add ../CONTAPP-VS-006 -b feature/VS-006-instalar-sin-internet main`, luego `npm ci` y `npx playwright install webkit` en ella.
+2. **Lote 1 (P-1 a P-3):** tester A (`APP_NAME`, `home-screen.spec.ts` TC-115 a TC-120 y capturas) → verificar sus 15 puntos y commit en rojo → coder. El PNG del ícono lo genera el Manager si la guarda del coder no lo deja (plan §2.3, §2.4). Riesgo esperado Normal.
+3. **Al cerrar el lote 1:** comprobación temprana en el iPhone del usuario (plan §2.6, 10 min). Título tapado → bloquea el lote 2; destello → ficha.
+4. **Antes del lote 2:** `src/offlineCopy.ts` a `mutate` de `stryker.config.json` (en la rama, Q-2) y comprobar en la CI Linux que el ayudante corre (Q-1); si falla, decidir con el usuario.
+5. **Pendientes del Manager:** glosario de `project-context` (VS-003 a VS-006: `ClearButton`, `TitleRow`, `clearAll`, `notice`, `appIcon`/`AppIcon`, `offlineCopy`, `serviceWorker`, `statusBar`, `launchScreen`); `edge-cases` §3 y §5 con C-018; resumir los índices de `lessons.md` y `decisions.md`.
+6. **Para decidir con el usuario (con ficha):** `z-index` (propuesta: descartar); `test:e2e:fresh` y `.last-run.json` en `.gitignore` (L-070); `gitleaks-action@v2` con Node 20; F-004 §5.7 (L-071).
+7. **Otras tareas:** T-008 (MANT-002); T-004 (incluye L-112 a L-123), T-010 y T-011 (VEGU).
 
 ## Bloqueos / pendientes del usuario
-- **Elegir el dibujo del ícono** cuando el designer traiga las opciones.
-- En la comprobación final de VS-006: borrar el ícono viejo de Contapp del iPhone y agregarlo de nuevo.
+- Al cerrar el lote 1: 10 min en el iPhone (borrar el ícono viejo, agregar el nuevo, fotos en claro y oscuro, grabación al abrir en oscuro, teclado).
 - **A-001 por revisar:** foto en producción con el teclado cerrado y la frase de 100 caracteres.
 - Intermitente sin explicar en los ataques del breaker-user (VS-005): si vuelve, proponer el debugger.
-- Para decidir cuando convenga: (a) regla contra invisibles (L-018, DT-026); (b) letra + tono de piel suelto (DT-027); (c) lote de mantenimiento con DT-001, DT-025, DT-017, DT-019, DT-020, DT-022 y DT-011 (b); (d) slice "Ver bien en otros tamaños"; (e) dónde se comprueban a mano el teclado y arrastrar y soltar; (f) bordes de VS-005 §6.
+- Para decidir cuando convenga: (a) regla contra invisibles (L-018, DT-026); (b) letra + tono de piel suelto (DT-027); (c) lote de mantenimiento con DT-001, DT-025, DT-017, DT-019, DT-020, DT-022 y DT-011 (b); (d) slice "Ver bien en otros tamaños" (ahora también las 4 fichas a 320 con teclado); (e) dónde se comprueban a mano el teclado y arrastrar y soltar; (f) bordes de VS-005 §6.

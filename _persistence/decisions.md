@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-12-03
-**Último ID usado:** D-055
+**Último ID usado:** D-057
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -56,6 +56,8 @@
 - D-053 — VS-005 cierra en una ronda sin correcciones (breakers, reviewer y security sin bloqueantes): S-2 (composición que sigue después de Borrar) como borde que espera; S-1, S-3 y la captura en dos líneas descartadas; H1 a DT-022; aceptada en `f6b08c2` sin fotos (v0.008.000)
 - D-054 — Alcance de VS-006: nombre `Contapp`, el usuario elige entre 2 o 3 dibujos del designer; con internet se abre la última versión, sin internet la última abierta, nunca mezcla; sin avisos de conexión; sin Android; volver sin cerrar deja todo igual; DT-004 fuera; A-003 = 3 s
 - D-055 — C-010 permite que el celular guarde una copia de la app para usarla sin internet; nunca lo escrito
+- D-056 — Diseño de VS-006: ícono «a b 1» de colores (opción C); pantalla igual a pantalla completa (título a 55 px en 390 y 28 en 320); pantalla lisa al abrir; a 320 con teclado basta `Borrar` y la línea (4 fichas a 320: borde que espera); TC-117 con límite 486
+- D-057 — Plan de VS-006 aprobado (10 pasos, 4 lotes): ayudante (service worker) propio sin dependencias, `NETWORK_WAIT_MS` = 2500, `offlineCopy.ts` a la mutación (amplía D-020), versión de prueba `Contapp 2` temporal; WebKit corre el ayudante en Windows, Linux se comprueba en el lote 2
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -443,3 +445,17 @@
 - **Alternativas descartadas:** no guardar nada y sacar F-009 del roadmap.
 - **Estado:** Vigente
 - **Relacionada con:** C-010, F-009 (CA-72, TC-125), `VS-006.md` §7 (`expectNothingStored`)
+
+### D-056 — 2026-12-03 — Diseño de VS-006
+- **Decisión:** ícono `AppIcon` opción C «a b 1» (a roja, b azul, 1 naranja sobre la pizarra oscura, 180 × 180 sin transparencias); la pantalla no cambia, a pantalla completa empieza debajo de la zona de la hora (título y `Borrar` a 55 px en 390 y a 28 px en 320); mientras abre, pantalla lisa de `--color-bg` sin destello; sin textos nuevos. P-D2 (a): a 320 px con el teclado abierto se exigen `Borrar` y la línea donde se escribe; las 4 fichas a 320 son borde que espera ("Ver bien en otros tamaños"). TC-117: límite del teclado a 390 de 532 a 486 px (barra ⌃ ⌄ Listo) y 298 a 320.
+- **Razón:** la C dice lo que hace la app con los colores que el niño ya conoce; achicar todo para 320 cambia D-010 y D-022 por un caso de probabilidad baja (fichas D-030).
+- **Alternativas descartadas:** A «Aa 1» (se parece a muchas apps de texto), B las cuatro fichas (muy cargada a 60 px); exigir las 4 fichas a 320.
+- **Estado:** Vigente
+- **Relacionada con:** F-008 §5, F-009 §5, `design-system.md` §5, §7, §9, commits 6f506d1 y 75ea26f
+
+### D-057 — 2026-12-03 — Plan de VS-006
+- **Decisión:** plan de 10 pasos en 4 lotes (~145 líneas): lote 1 manifiesto, `apple-touch-icon` y `theme-color` por modo; lote 2 ayudante propio (`src/serviceWorker.ts` → `/sw.js`, `src/offlineCopy.ts`, `vite.config.ts`) que guarda la copia entera de cada versión; lote 3 espera máxima `NETWORK_WAIT_MS` = 2500 ms y versión nueva; lote 4 prueba publicada y lista del iPhone. Respuestas del usuario: Q-1 WebKit corre el ayudante en Windows (prueba de humo del Manager), Linux se comprueba con la primera subida del lote 2; Q-2 `src/offlineCopy.ts` entra a la mutación (amplía D-020); Q-3 versión de prueba temporal `Contapp 2` en la preview para el iPhone; Q-4 2500 ms. Zona del coder ampliada con `public` y `vite.config.ts`.
+- **Razón:** sin dependencias (vite-plugin-pwa abre por defecto con la copia, P-3 b descartada); 2500 ms deja 0,5 s para dibujar dentro de A-003.
+- **Alternativas descartadas:** `vite-plugin-pwa`; imágenes de arranque sin documentación vigente (las decide la grabación del lote 1); `setOffline`/`route` de Playwright.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/plan.md`, `VS-006/evidence/humo-service-worker.md`, D-020, A-003, commits 2814ab7 y 0dbf733

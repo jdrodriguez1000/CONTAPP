@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-03
-**Último ID usado:** L-120
+**Último ID usado:** L-123
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -74,6 +74,8 @@
 - L-115 — En WebKit de Playwright, el toque con el dedo alcanza un poco más allá del botón → VEGU
 - L-116 — Sin DOM en Vitest, `main.ts` igual se puede sondear con un DOM falso → VEGU
 - L-118 — Antes de borrar una carpeta de trabajo, cerrar el pane que vive en ella → VEGU
+- L-121 — Playwright documenta service workers solo en Chromium y `route`/`setOffline` no ven al ayudante: antes de planear pruebas sin conexión en WebKit, prueba de humo con control sin ayudante, y la red se corta con un servidor de prueba propio → VEGU
+- L-123 — Para una prueba de humo con la carpeta principal sin `node_modules`, se instala la misma versión de la herramienta en el scratchpad, fuera del proyecto
 
 ### Datos y supuestos
 
@@ -116,6 +118,7 @@
 - L-112 — Un deshacer que ya pasó por una reescritura no tiene historial vivo → VEGU
 - L-113 — Una prueba de disposición no vigila cada regla CSS del contrato → VEGU
 - L-119 — Guardar la salida completa de una corrida que se verifica → VEGU
+- L-122 — Lo que la documentación vigente no confirma del dispositivo (color de la zona de la hora, pantalla al abrir) se lleva a una comprobación temprana en el iPhone al cerrar el primer lote, antes de construir lo que depende de ello → VEGU
 
 ## Registro completo
 
@@ -1318,3 +1321,33 @@
 - **Cómo aplicarla:** El architect lo lista en "Pruebas existentes que cambian" y lo vuelve pregunta (como P-7 → D-055).
 - **Estado:** Vigente
 - **Relacionada con:** D-055, `VS-006.md` §7 → VEGU
+
+### L-121 — 2026-12-03 — Pruebas sin conexión en WebKit: prueba de humo y servidor propio
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** al planear VS-006, el planner encontró que Playwright 1.64.1 documenta su soporte de service workers "solo en Chromium" y que `BrowserContext.route` no intercepta lo que pide el ayudante. El Manager corrió una prueba de humo en WebKit (Windows): con ayudante la recarga sin servidor abrió la copia; el control sin ayudante falló ("Server returned nothing").
+- **Lección:** Antes de planear pruebas sin conexión en WebKit, una prueba de humo con su control; la red se corta con un servidor de prueba propio, no con `route` ni `setOffline`.
+- **Por qué importa:** todas las E2E de F-009 dependen de que el motor ejecute el ayudante; sin el control, una copia de otra memoria del navegador parecería un éxito.
+- **Cómo aplicarla:** plan §2.3 y §5.3 de VS-006; la comprobación en Linux (CI) va con la primera subida del lote 2.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/plan.md` R-1, `VS-006/evidence/humo-service-worker.md` → VEGU
+
+### L-122 — 2026-12-03 — Comprobación temprana en el dispositivo de lo no documentado (acierto)
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** la documentación vigente no dice si el iPhone pinta la zona de la hora con `theme-color` en modo app ni qué muestra mientras abre; el planner no lo adivinó: lo dejó para fotos y una grabación al cerrar el lote 1, antes del lote 2.
+- **Lección:** Lo que solo el dispositivo confirma y de lo que depende el resto se comprueba al cerrar el primer lote, no al final de la slice.
+- **Por qué importa:** si falla (título tapado, destello), se corrige antes de construir encima, sin rehacer lotes.
+- **Cómo aplicarla:** plan §2.6 de VS-006 (10 min en el iPhone); riesgos R-2, R-3 y R-13.
+- **Estado:** Vigente
+- **Relacionada con:** L-017, `VS-006/plan.md` §2.6 → VEGU
+
+### L-123 — 2026-12-03 — Prueba de humo sin `node_modules` en la carpeta principal
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** la prueba de humo del ayudante falló al importar Playwright: la carpeta principal no tiene `node_modules` (las dependencias se instalan en cada worktree). Se instaló `playwright-core@1.64.1` en el scratchpad y corrió con el WebKit ya descargado.
+- **Lección:** Para una prueba suelta del Manager fuera de una slice, se instala la misma versión exacta de la herramienta en el scratchpad, nunca en el proyecto.
+- **Por qué importa:** no toca `package.json` (riesgo Alto 6) y usa la misma versión que las pruebas.
+- **Cómo aplicarla:** `npm i <herramienta>@<versión del lockfile>` en una carpeta del scratchpad.
+- **Estado:** Vigente
+- **Relacionada con:** L-106
