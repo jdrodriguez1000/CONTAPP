@@ -112,3 +112,67 @@ Ninguno.
 | 15 | Prueba del usuario | ✅ | Ver "Explicación para el usuario" |
 
 STATUS: DONE
+
+# Lote 3 — VS-005
+**Fecha:** 2026-12-03 · **Rama:** feature/VS-005-borrar-todo (sin subir)
+
+## Pasos construidos
+| Paso | Commits (test → feat → refactor) | Casos de prueba cubiertos | Razón del rojo (leída por mí antes de editar) |
+|---|---|---|---|
+| P-5 | sin código (paso de control) | TC-108 (3 pruebas: terminar con "ç" y con "ü", y cancelar) | No tiene rojo propio: 3/3 en verde sobre `9dec9bf`, antes de editar |
+| P-6 | `9dec9bf` test(acceptance) → `bd28354` feat(P-6) → sin refactor | TC-110 (a) y (b), TC-111 | TC-110 (a), con el teclado y con la orden de edición: "everything emptied after redo (step 2)", se esperaba `""`, `""`, `""`, `0/0/0/0` y llegó `casacasa`, `casacasa`, `CVCVCVCV`, `4/4/0/0`. TC-110 (b) y TC-111 son controles: en verde antes y después |
+| P-7 | `9dec9bf` test(acceptance) → `d9a1f93` feat(P-7) → sin refactor | TC-112 (clear-button.spec.ts y `TC-061 / TC-112 (aproximación)` de didactic-screen.spec.ts) | "letra más ancha": "the button goes below the title", esperado `>= 52.796875`, recibido `8`; borde derecho del botón `340.27` contra `304` de la fila. "estilos fijos": esperado `wrap` / `nowrap` / `0`, recibido `nowrap` / `normal` / `1`. Las demás de TC-112 son controles |
+
+Primera corrida de `clear-button.spec.ts` antes de editar: **4 en rojo (las de arriba) y 50 en verde**, como decía el paquete.
+
+## Explicación para el usuario
+### P-5 — Borrar mientras se arma una letra
+No hubo que escribir nada. Como borrar vacía el campo y también el último texto aceptado, la letra que el teclado estaba armando no vuelve cuando termina o cancela, y no sale el aviso. Las pruebas lo confirman con un teclado simulado.
+
+### P-6 — Deshacer no trae nada de vuelta
+El navegador guarda una lista propia de cambios para "deshacer" y "rehacer", y al rehacer después de borrar escribía "casacasa". Ahora `clearAll` (en `src/main.ts`) marca esa lista como vieja con una línea, `isHistoryStale = true;`. Es la marca que la app ya usaba cuando reescribe el campo: con ella, deshacer y rehacer solo vuelven a poner el texto aceptado, que está vacío. La consecuencia, que usted ya aceptó al aprobar el plan, es que deshacer queda apagado hasta recargar.
+
+### P-7 — El botón nunca se corta
+Tres reglas en `src/styles.css`: la fila del título puede pasar a dos líneas, el botón no se encoge y su palabra no se parte. Si algún día "Contapp" y el botón no caben lado a lado (celular angosto con una letra ancha), el botón baja a la línea siguiente, a la derecha y completo. En las capturas de hoy no cambia nada porque sí caben.
+
+## Estado de las pruebas
+- Cierre del lote (sobre `d9a1f93`): revisión estática ok (`npm run check`) · unitarias 628/628 (`npm run test:unit`) · E2E completa `npm run test:e2e -- --reporter=dot` **469 en verde, 27 saltadas, 0 fallas** (496 pruebas, 8 workers, 3,7 min).
+- `npx playwright test tests/e2e/clear-button.spec.ts tests/e2e/didactic-screen.spec.ts --project=iphone`: 97/97.
+- Capturas `npx playwright test --project=captures --output=_project/slices/VS-005/evidence/capturas/lote-3`: 108/108. `git diff --no-index --stat` entre `lote-2/` y `lote-3/` no muestra ninguna diferencia. No las revisé a ojo.
+- **No verificado por mí:** `published.spec.ts` (lo corre el Manager contra la preview), la CI en Linux (el margen del teclado depende de la letra, L-044) y el iPhone real (P-9).
+- `evidence/capturas/lote-3/` y este reporte quedan sin commit.
+
+## Variables de entorno nuevas
+- Ninguna.
+
+## Desviaciones del plan
+- Ninguna. Los commits van sin la línea `Co-Authored-By` (L-046).
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Ninguna nueva.
+
+## Autorrevisión
+**Rondas:** 1 · **Ronda 1:** 0 ❌ (sin commits de refactor; la suite de cierre corrió después de la lista) · **Ronda 2:** no hizo falta · **Líneas en src/:** 4 agregadas / 0 quitadas (estimación del plan: ~5)
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TDD visible | ✅ | `git log --oneline main..HEAD`: `9dec9bf` test(acceptance) → `bd28354` feat(P-6) → `d9a1f93` feat(P-7); P-5 sin código |
+| 2 | Rojo leído | ✅ | Corrí `clear-button.spec.ts` antes de editar y aparte TC-110 (a); aserciones en la tabla de pasos |
+| 3 | Verde fresco | ✅ | Los resultados cambiaron tras cada edición (4 rojos → verdes); check, unitarias, E2E completa y capturas corrieron sobre `d9a1f93` |
+| 4 | Ninguna prueba ablandada | ✅ | `git diff 9dec9bf..HEAD --stat`: solo `src/main.ts` y `src/styles.css` |
+| 5 | Sin `.only`/`.skip`/`.fixme` nuevos | ✅ | Búsqueda en `clear-button.spec.ts` y `src/`: 0; las 27 saltadas son las mismas de los lotes 1 y 2 en número |
+| 6 | Alcance | ✅ | `src/main.ts` es el mapa de P-6 y `src/styles.css` el de P-7 |
+| 7 | Sin configuración tocada | ✅ | El mismo `--stat`: ningún archivo de configuración |
+| 8 | Interfaces exactas | ✅ | `isHistoryStale = true` antes de `refreshScreen()` (plan §5.2); `.title-row { flex-wrap: wrap }` y `.clear-button { flex: none; white-space: nowrap }` (§2.3, punto 2) |
+| 9 | Escapes y banderas | ✅ | El diff no tiene caracteres especiales ni expresiones regulares |
+| 10 | Pantalla (design-system §9, filas 1 a 7) | ✅ | 1 y 2: sin cambios de estructura ni textos; 3: capturas iguales a las del lote 2, aviso a la vista en TC-112; 4: `0/0/0/0` en TC-110; 5: ningún color, tamaño ni espacio nuevo; 6: botón de 56 px o más (TC-112); 7: 320, 360 y 390 px sin desplazamiento horizontal (TC-112) |
+| 11 | Refactor acotado | ✅ | No hubo commit de refactor |
+| 12 | Sin `console.log`/TODO/código comentado | ✅ | Búsqueda en `src/`: 0 resultados |
+| 13 | Tamaño | ✅ | `git diff --shortstat 9dec9bf..HEAD -- src/`: +4; estimación ~5 |
+| 14 | Prueba del saboteador | ✅ | P-5 (sin línea propia): sin `acceptedText = ""` fallaría TC-108 (por razonamiento). P-6: sin la marca falla TC-110 (a) ×2 (visto en el rojo). P-7: sin `flex-wrap`, `flex: none` y `nowrap` fallan "letra más ancha" y "estilos fijos" (visto en el rojo); quitando una sola, "estilos fijos" (por razonamiento) |
+| 15 | Prueba del usuario | ✅ | Ver "Explicación para el usuario" |
+
+STATUS: DONE
