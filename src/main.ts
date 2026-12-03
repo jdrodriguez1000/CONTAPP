@@ -112,8 +112,12 @@ function clearAll() {
   acceptedText = "";
   selected = { start: 0, end: 0 };
   refreshScreen();
+  // Inside the touch: the iPhone only opens the keyboard that way.
+  textField.focus();
 }
 clearButton.addEventListener("click", clearAll);
+// Pressing the button does not take the focus away from the field: the keyboard stays open.
+clearButton.addEventListener("mousedown", (event) => event.preventDefault());
 
 // Coming back with "back", the browser can put the old text back: start empty (D-017). It can
 // also bring the notice back, with its countdown stopped: it goes too.
