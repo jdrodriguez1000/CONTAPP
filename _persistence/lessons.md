@@ -1,6 +1,6 @@
 # Lecciones aprendidas
-**Última actualización:** 2026-12-02
-**Último ID usado:** L-107
+**Última actualización:** 2026-12-03
+**Último ID usado:** L-111
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -68,6 +68,7 @@
 - L-104 — Cuando casi toda la suite queda en rojo, un reporter compacto propio (cuenta y agrupa la razón) evita contar a ojo; el Manager borra el archivo temporal → VEGU
 - L-105 — La guarda de Bash del tester bloquea `|` también dentro de `--grep "a|b"`: una corrida por grupo → VEGU
 - L-106 — `npx knip` en la carpeta principal sin `node_modules` da un resultado falso: se compara en el worktree contra `git grep main`
+- L-111 — Con poca memoria, Claude Code detiene las esperas en segundo plano: el agente sigue; se avisa al usuario y se relanza la espera solo si él lo pide
 
 ### Datos y supuestos
 
@@ -103,6 +104,9 @@
 - L-101 — Al listar pruebas viejas que cambian por un control nuevo, buscar también las que miden espacios y posiciones del elemento que cambia de lugar, no solo las que cuentan controles
 - L-102 — Un cambio de la retrospectiva se mete ampliando un punto existente de la lista: así no cambian las cuentas ("los 16 puntos") que citan el playbook y los reportes → VEGU
 - L-107 — El coder corre primero el archivo de pruebas en rojo y lee la aserción; recién después edita (punto 2 de su autorrevisión) → VEGU
+- L-108 — Una prueba de un paso que "todavía no hace nada" no termina afirmando lo que el paso siguiente cambia (soltar sobre el botón es un `click`) → VEGU
+- L-109 — Para demostrar que una prueba de comportamiento con estado interno muerde, la referencia inyectada pasa por el camino de la app (`input`) o envuelve `setTimeout` (amplía L-086) → VEGU
+- L-110 — Un "quedó vacío" se prueba también con un caso que depende del estado interno (un rechazo justo después), no solo con lo que se ve → VEGU
 
 ## Registro completo
 
@@ -1175,3 +1179,43 @@
 - **Cómo aplicarla:** Si se repite, candidato a la retrospectiva de VS-005 (punto 2 del coder).
 - **Estado:** Vigente
 - **Relacionada con:** `VS-005/reports/coder.md` (lote 1) → VEGU
+
+### L-108 — 2026-12-03 — La prueba de hoy no debe contradecir el paso de mañana
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** en VS-005 lote 1 la prueba de "presionado" soltaba el dedo sobre `Borrar` y exigía "casa" intacta; soltar es un `click` y desde P-2 vacía el campo. El tester la reescribió en el trabajo A del lote 2 (comprueba el texto con el dedo encima) antes de que frenara al coder.
+- **Lección:** una prueba escrita cuando un control "todavía no hace nada" no termina afirmando algo que el paso siguiente cambia.
+- **Por qué importa:** si no, el coder del lote siguiente encuentra una prueba que no puede poner en verde sin tocarla.
+- **Cómo aplicarla:** al escribirla, mirar qué hace ese control en los lotes siguientes del plan; el tester, en su punto 14 (prueba del coder).
+- **Estado:** Vigente
+- **Relacionada con:** `VS-005/reports/tester.md` (lote 2), commit `f59c989` → VEGU
+
+### L-109 — 2026-12-03 — Referencias inyectadas con estado interno (acierto)
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** P-4 de VS-005 no lleva código; para probar que TC-109 muerde, el tester inyectó daños: mostrar el aviso metiendo una "ç" por el camino de la app (despachando `input`), reiniciar el temporizador envolviendo `setTimeout`, quitarlo y reescribirlo. Cada daño puso la prueba en rojo por su razón.
+- **Lección:** cuando el daño debe tocar el estado interno de la app, la referencia pasa por los caminos de la app (eventos) o envuelve las funciones del navegador, sin leer el código.
+- **Por qué importa:** un paso de control sin rojo propio solo prueba algo si se demuestra que sus pruebas fallan ante el error.
+- **Cómo aplicarla:** en pasos "sin código", pedir al tester un daño por cada cosa que la prueba vigila.
+- **Estado:** Vigente
+- **Relacionada con:** L-045, L-086, L-094 → VEGU
+
+### L-110 — 2026-12-03 — "Quedó vacío" también por dentro (acierto)
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** un daño que vaciaba la pantalla sin avisar a la app (el texto aceptado viejo seguía) pasaba TC-101; lo atrapó TC-104 borde: después de borrar, pegar "٣" (rechazo silencioso) hacía volver "casa".
+- **Lección:** una prueba de "todo quedó vacío" necesita al menos un caso que dependa del estado interno, como un rechazo justo después.
+- **Por qué importa:** lo que se ve puede estar vacío mientras la app recuerda el texto viejo y lo devuelve.
+- **Cómo aplicarla:** en todo borrado o reinicio, agregar un paso posterior que use el estado guardado (rechazo, deshacer).
+- **Estado:** Vigente
+- **Relacionada con:** L-098, TC-104 → VEGU
+
+### L-111 — 2026-12-03 — Esperas detenidas por poca memoria
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** con la E2E completa del coder corriendo, Claude Code detuvo la espera en segundo plano del Manager por poca memoria del equipo; el coder siguió y terminó bien. La espera se relanzó cuando el usuario pidió que se le avisara.
+- **Lección:** la espera detenida no es un fallo del agente: se lee una vez su estado, se avisa al usuario y se relanza solo si él lo pide.
+- **Por qué importa:** relanzar sin aviso suma carga a un equipo que ya está justo.
+- **Cómo aplicarla:** durante la E2E completa, sugerir cerrar otras sesiones o programas pesados.
+- **Estado:** Vigente
+- **Relacionada con:** playbook §3 punto 5
