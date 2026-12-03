@@ -763,7 +763,6 @@ test("TC-093 — (c) el aviso no se puede enfocar, no es un control y la página
     await page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? null),
     "focus after Tab",
   ).not.toBe("notice");
-  await expect(page.locator("input, textarea, select, button")).toHaveCount(1);
   await expect(page.locator("[contenteditable='true']")).toHaveCount(0);
 });
 

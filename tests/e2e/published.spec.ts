@@ -15,6 +15,7 @@ import {
 import {
   changeMode,
   expectCleared,
+  expectEmptied,
   expectEntered,
   expectImageBesideNumber,
   expectNoNotice,
@@ -25,8 +26,10 @@ import {
   paste,
   readCounts,
   readNotice,
+  screenText,
   select,
   selectionOf,
+  tapClearButton,
   type,
   watchRequests,
   withPausedClock,
@@ -70,7 +73,7 @@ test("P-2: la dirección publicada abre con el título Contapp", async ({ page }
 // Counts are written as "vowel/consonant/digit/other".
 
 const ZERO = "0/0/0/0";
-const EVIDENCE = "_project/slices/VS-004/evidence/published";
+const EVIDENCE = "_project/slices/VS-005/evidence/published";
 const CARDS = [
   { key: "vowel", name: "Vocales" },
   { key: "consonant", name: "Consonantes" },
@@ -135,11 +138,12 @@ test("TC-001 — publicada: campo vacío, los 4 grupos en 0 y sin pantalla de cu
   );
   await expect(page.locator("html")).toHaveAttribute("lang", "es-CO");
 
-  // No account screen: same path, no password, and the text field is the only control.
+  // No account screen: same path, no password, and the field and the button are the only
+  // controls (expectNoNotice checks them).
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   expect((await page.locator("body").innerText()).replace(/\s+/g, " ").trim()).toBe(
-    "Contapp Escribe una palabra o frase Vocales 0 Consonantes 0 Números 0 Otros 0",
+    screenText("0/0/0/0"),
   );
   await expectNoNotice(app);
 
@@ -578,3 +582,38 @@ test('TC-098 — publicada: al escribir "casa" y "ç", con el aviso, al irse y a
 
   expectOnlyTheApp(requests, process.env.E2E_BASE_URL!, ["casa", C_CEDILLA]);
 });
+
+// ---------------------------------------------------------------------------
+// P-8 (plan VS-005 §3 and §5.1): the button Borrar on the published version. Against a
+// version where the button does nothing (the preview of batch 1), the failure is that
+// the touch does not empty the screen (L-021).
+
+const CLEAR_MODES = [
+  { scheme: "light", mode: "modo claro", suffix: "claro" },
+  { scheme: "dark", mode: "modo oscuro", suffix: "oscuro" },
+] as const;
+
+for (const { scheme, mode, suffix } of CLEAR_MODES) {
+  test(`TC-101 / TC-104 — publicada, ${mode}: "casa", tocar Borrar deja el campo vacío y 0/0/0/0, y "sol" entra sin tocar el campo con 1/2/0/0 (CA-50, CA-52, C-012, C-017)`, async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const app = await openPublished(page);
+    await expectEmptyScreen(app);
+    await app.field.focus();
+    await type(app, "casa");
+    await expectState(app, "casa", "2/2/0/0");
+    await expectPainted(page, "CVCV");
+    await saveEvidence(page, testInfo, `tc-101-antes-${suffix}.png`);
+
+    await tapClearButton(app);
+
+    await expectEmptied(app, "tapping Borrar");
+    await saveEvidence(page, testInfo, `tc-101-despues-${suffix}.png`);
+
+    // page.keyboard writes where the focus is: `type` would focus the field by itself.
+    await page.keyboard.type("sol");
+    await expectState(app, "sol", "1/2/0/0", 3);
+    await expectPainted(page, "CVC");
+  });
+}

@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { expectNoNotice } from "./field-helpers";
+import { expectNoNotice, readVisibleText, screenText } from "./field-helpers";
 
 // P-3 (plan VS-001 §3 and §5.1; F-001 §5): the screen, before it counts.
 // This file keeps running in later batches, so nothing here expects a count of 0
@@ -64,16 +64,14 @@ test("TC-001 — al abrir: campo vacío, los 4 grupos en 0 y sin pantalla de cue
   await expect(page.locator("html")).toHaveAttribute("lang", "es-CO");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contapp");
 
-  // No account screen: same address, and the text field is the only control.
+  // No account screen: same address and no password. That the controls are only the button
+  // and the field is checked by expectNoNotice below (plan VS-005 §7, L-042).
   expect(new URL(page.url()).pathname).toBe("/");
-  await expect(page.locator("input, textarea, select, button")).toHaveCount(1);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 
-  // The visible text is only title, label, names and numbers: no notices.
-  const visibleText = await page.locator("body").innerText();
-  expect(visibleText.replace(/\s+/g, " ").trim()).toBe(
-    `Contapp ${LABEL} Vocales 0 Consonantes 0 Números 0 Otros 0`,
-  );
+  // The visible text is only title, button, label, names and numbers: no notices. The text
+  // comes from the shared function, with the 0 of each group.
+  expect(await readVisibleText(page)).toBe(screenText("0/0/0/0"));
   await expectNoNotice({ page, field, dialogs });
 });
 
