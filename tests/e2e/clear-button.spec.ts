@@ -1,10 +1,32 @@
 import { test, expect, type Page } from "@playwright/test";
-import { CLEAR_BUTTON_TEXT, expectState, openApp, type } from "./field-helpers";
+import { expectPainted, expectSameScroll, scrollField } from "./color-helpers";
+import {
+  CLEAR_BUTTON_TEXT,
+  expectCleared,
+  expectEmptied,
+  expectNoNotice,
+  expectNothingStored,
+  expectOnlyTheApp,
+  expectRejected,
+  expectState,
+  openApp,
+  openAppPaused,
+  paste,
+  readCounts,
+  readVisibleText,
+  tapClearButton,
+  type,
+  watchRequests,
+  type App,
+} from "./field-helpers";
 
-// F-007, batch 1 (plan VS-005 P-1, §5.1 and §5.3): the button Borrar, in the row of the title.
-// It does nothing yet when touched: what it does comes in the next batches.
+// F-007 (plan VS-005 §3, §5.1 and §5.3): the button Borrar, in the row of the title.
+// Batch 1 (P-1) is how it looks; batch 2 (P-2, P-3, P-4) is what it does when touched.
 // The measures that depend on the font (the width of the button) are NOT fixed here: they
 // are checked as "at least 56" (L-010, L-044, L-071).
+// After touching the button, "writing without touching the field" is page.keyboard: the
+// helpers `type` and pressSequentially focus the field by themselves and would hide a lost
+// focus (plan §3).
 
 const MODES = [
   {
@@ -323,12 +345,17 @@ for (const { scheme, mode, rest, pressed } of MODES) {
       transitionDuration: "0s",
     });
 
+    // Nothing is cleared while the finger has not lifted (F-007 §5.7: it happens on letting go).
+    await expectState(app, "casa", "2/2/0/0");
+
+    // Since P-2 letting go on the button is a touch and empties the field (TC-101), so only
+    // the look and the rest of the screen are checked after it.
     await page.mouse.up();
     await expect.poll(read, { message: "after letting go" }).toEqual({
       ...rest,
       transitionDuration: "0s",
     });
-    await expectState(app, "casa", "2/2/0/0");
+    await expectNoNotice(app);
   });
 }
 
@@ -368,3 +395,435 @@ for (const { scheme, mode, focus } of MODES) {
     expect((await active()).testId, "after the second Tab").toBe("text-field");
   });
 }
+
+// ---------------------------------------------------------------------------
+// P-2: touching the button empties everything (TC-101, TC-102, TC-103, TC-106,
+// TC-107, TC-113)
+// ---------------------------------------------------------------------------
+
+const C_CEDILLA = "\u{00E7}";
+
+// The app just opened, with nobody touching the field: openApp would focus it.
+async function openUntouched(page: Page): Promise<App> {
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await page.goto("/");
+  const field = page.getByTestId("text-field");
+  await expect(field).toBeVisible();
+  await expect.poll(() => readCounts(page)).toBe("0/0/0/0");
+  await expect(field, "the field of a page just opened").not.toBeFocused();
+  return { page, field, dialogs };
+}
+
+test('TC-101 — con "casa" pintada, tocar Borrar deja el campo vacío, nada pintado, 0/0/0/0, sin aviso y sin diálogo (CA-50, C-012, C-017, C-018)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  await expectPainted(page, "CVCV");
+  await expectState(app, "casa", "2/2/0/0");
+
+  await tapClearButton(app);
+
+  await expectEmptied(app, "tapping Borrar");
+});
+
+// The same text as EIGHT_LINES of captures.spec.ts (one spec cannot import another).
+const EIGHT_LINES =
+  "mam\u{00E1}\npap\u{00E1}\n1, 2, 3\nsol\nluna\n\u{00A1}hola!\nni\u{00F1}o\n\u{1F600} fin";
+const FAMILY = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+
+// Height, scroll of the field and width of the empty field (CA-51), in one single read.
+async function expectEmptyFieldShape(app: App, what: string) {
+  const shape = await app.field.evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    scrollTop: el.scrollTop,
+  }));
+  expect(shape.height, `height of the field after ${what}`).toBeGreaterThanOrEqual(80);
+  expect(shape.height, `height of the field after ${what}`).toBeLessThanOrEqual(85);
+  expect(shape.scrollTop, `scroll of the field after ${what}`).toBe(0);
+  await expectSameScroll(app, `scroll of the layer after ${what}`);
+}
+
+// Each one starts from the app just opened. The counts before touching prove that the text
+// really got in (C-001 to C-008).
+for (const { name, text, counts } of [
+  { name: '"a" (1 carácter)', text: "a", counts: "1/0/0/0" },
+  {
+    name: "letras, signos, números, emojis de varias partes, tabulación y salto de línea",
+    text: `\u{00A1}Hola, 2026! \u{1F600}${FAMILY}\t\nni\u{00F1}o`,
+    counts: "4/4/4/5",
+  },
+  { name: "solo espacios (ya da 0/0/0/0)", text: "   ", counts: "0/0/0/0" },
+  { name: '100 "a" (el tope)', text: "a".repeat(100), counts: "100/0/0/0" },
+  {
+    name: "8 líneas con el campo desplazado hasta el final",
+    text: EIGHT_LINES,
+    counts: "12/14/3/5",
+  },
+]) {
+  test(`TC-102 — ${name}: tocar Borrar deja el campo vacío, 0/0/0/0, sin pintar, sin aviso, de 2 líneas y arriba (CA-51, C-008, C-012, C-017, A-001)`, async ({
+    page,
+  }) => {
+    const app = await openApp(page);
+    await paste(app, text);
+    await expectState(app, text, counts);
+    if (text === EIGHT_LINES) {
+      const { scrollTop, hidden } = await scrollField(app, 1);
+      expect(hidden, "pixels hidden inside the field").toBeGreaterThan(0);
+      expect(scrollTop, "the field is scrolled before touching").toBeGreaterThan(0);
+    }
+
+    await tapClearButton(app);
+
+    await expectEmptied(app, `tapping Borrar with ${name}`);
+    await expectEmptyFieldShape(app, name);
+  });
+}
+
+test('TC-103 — con "a1" y un emoji con tono, "\u{0663}" no entra en silencio; tocar Borrar vacía todo sin aviso (CA-50, CA-51, C-012, C-015, C-018)', async ({
+  page,
+}) => {
+  const text = "a1\u{1F44D}\u{1F3FD}";
+  const app = await openApp(page);
+  await paste(app, text);
+  await expectState(app, text, "1/0/1/1");
+  await expectRejected(app, () => paste(app, "\u{0663}"), "pasting an arabic digit");
+
+  await tapClearButton(app);
+
+  await expectEmptied(app, "tapping Borrar after a silent rejection");
+});
+
+const pageScroll = (page: Page) => page.evaluate(() => [window.scrollX, window.scrollY]);
+
+test('TC-106 — con "casa", dos toques seguidos en Borrar: campo vacío, 0/0/0/0, sin aviso, sin diálogo y la página no se mueve (CA-54, C-012)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  const scroll = await pageScroll(page);
+
+  await tapClearButton(app);
+  await tapClearButton(app);
+
+  await expectEmptied(app, "tapping Borrar twice");
+  expect(await pageScroll(page), "scroll of the page").toEqual(scroll);
+});
+
+// What must not move or change on screen, read together (L-051).
+async function readScreen(page: Page) {
+  const boxes = await page.evaluate(() => {
+    const button = document.querySelector('[data-testid="clear-button"]')!;
+    const style = getComputedStyle(button);
+    const ids = [
+      "clear-button",
+      "text-field",
+      "count-grid",
+      "count-card-vowel",
+      "count-card-consonant",
+      "count-card-digit",
+      "count-card-other",
+    ];
+    return {
+      button: {
+        background: style.backgroundColor,
+        color: style.color,
+        text: (button.textContent ?? "").trim(),
+      },
+      boxes: ids.map((id) => {
+        const box = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        return { id, sides: [box.x, box.y, box.width, box.height] };
+      }),
+    };
+  });
+  return { ...boxes, text: await readVisibleText(page) };
+}
+
+type Screen = Awaited<ReturnType<typeof readScreen>>;
+
+// Same boxes (±0.5 px) of the first `count` elements.
+function expectSameBoxes(got: Screen, expected: Screen, what: string, count = expected.boxes.length) {
+  for (const [index, { id, sides }] of expected.boxes.slice(0, count).entries()) {
+    for (const [side, value] of sides.entries()) {
+      expect(
+        Math.abs(got.boxes[index].sides[side] - value),
+        `${what}: ${["x", "y", "width", "height"][side]} of ${id}: ${got.boxes[index].sides[side]}, expected ${value}`,
+      ).toBeLessThanOrEqual(0.5);
+    }
+  }
+}
+
+function expectSameScreen(got: Screen, expected: Screen, what: string) {
+  expect(got.button, `${what}: the button`).toEqual(expected.button);
+  expect(got.text, `${what}: visible text`).toBe(expected.text);
+  expectSameBoxes(got, expected, what);
+}
+
+// A control: it is also true while the button does nothing.
+test('TC-107 — control: con la app recién abierta, tocar Borrar no cambia nada de la pantalla, y el botón se ve igual vacío y con "casa" (CA-55, C-012)', async ({
+  page,
+}) => {
+  const app = await openUntouched(page);
+  const empty = await readScreen(page);
+
+  await tapClearButton(app);
+
+  await expectEmptied(app, "tapping Borrar with the field empty");
+  expectSameScreen(await readScreen(page), empty, "after touching with the field empty");
+
+  await type(app, "casa");
+  await expectState(app, "casa", "2/2/0/0");
+  const written = await readScreen(page);
+  expect(written.button, 'the button with "casa"').toEqual(empty.button);
+  // Only the button: it is the first box of the list.
+  expectSameBoxes(written, empty, 'the button with "casa"', 1);
+});
+
+test('TC-107 — con "casa", tocar Borrar deja la pantalla igual que la de la app recién abierta: mismo texto visible y las mismas cajas del botón, el campo y las fichas (CA-50, CA-55, C-012)', async ({
+  page,
+}) => {
+  const app = await openUntouched(page);
+  const empty = await readScreen(page);
+  await type(app, "casa");
+  await expectState(app, "casa", "2/2/0/0");
+
+  await tapClearButton(app);
+
+  await expectEmptied(app, 'tapping Borrar with "casa"');
+  expectSameScreen(await readScreen(page), empty, 'after clearing "casa"');
+});
+
+test('TC-113 — "casa", Borrar y "sol": solo se pide la app, ninguna petición lleva el texto, nada queda guardado y no se propone ninguna palabra (CA-50, C-009, C-010)', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const requests = watchRequests(page, context);
+  const app = await openApp(page);
+  await type(app, "casa");
+
+  await tapClearButton(app);
+
+  expect(await app.field.inputValue(), "no word is proposed after touching Borrar").toBe("");
+  await type(app, "sol");
+  await expectState(app, "sol", "1/2/0/0");
+  expectOnlyTheApp(requests, baseURL!, ["casa", "sol"]);
+  await expectNothingStored(page, context);
+});
+
+// ---------------------------------------------------------------------------
+// P-3: ready for the next word (TC-104, TC-105, TC-107 the focus, state 6)
+// ---------------------------------------------------------------------------
+
+// Where the focus and the cursor are, in one single read with no retries: the plan (§5.1)
+// puts the focus back in the same click, and the iPhone only opens the keyboard that way.
+async function expectReadyToWrite(app: App, what: string) {
+  const ready = await app.field.evaluate((el) => {
+    const area = el as HTMLTextAreaElement;
+    return {
+      focused: document.activeElement === area,
+      selection: [area.selectionStart, area.selectionEnd],
+    };
+  });
+  expect(ready, `the field after ${what}`).toEqual({ focused: true, selection: [0, 0] });
+}
+
+// The next word goes in with the keyboard alone, without touching the field.
+async function expectSolGoesIn(app: App) {
+  await app.page.keyboard.type("sol");
+  await expectState(app, "sol", "1/2/0/0", 3);
+  await expectPainted(app.page, "CVC");
+}
+
+type CountingWindow = Window & { fieldBlurs?: number };
+
+test('TC-105 — (a) con el campo activo y "casa", tocar Borrar no le quita el foco al campo: cursor en 0 y "sol" entra sin tocar nada más (CA-53, C-012)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  await expect(app.field).toBeFocused();
+  // Counts the times the field loses the focus: with it, the keyboard of the iPhone closes
+  // and opens again (plan §5.1: mousedown on the button does not take the focus away).
+  await app.field.evaluate((el) => {
+    const log = window as CountingWindow;
+    log.fieldBlurs = 0;
+    el.addEventListener("blur", () => log.fieldBlurs!++);
+  });
+
+  await tapClearButton(app);
+
+  await expectReadyToWrite(app, "touching Borrar with the field active");
+  expect(
+    await page.evaluate(() => (window as CountingWindow).fieldBlurs),
+    "times the field lost the focus",
+  ).toBe(0);
+  await expectSolGoesIn(app);
+});
+
+test('TC-105 — (b) con "casa" y el campo sin foco, tocar Borrar deja el campo activo con el cursor en 0 y "sol" entra sin tocarlo (CA-53, P-5, C-012)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+  await app.field.blur();
+  await expect(app.field).not.toBeFocused();
+
+  await tapClearButton(app);
+
+  await expectReadyToWrite(app, "touching Borrar with the field not active");
+  await expectSolGoesIn(app);
+});
+
+test('TC-104 — escribir después de borrar: "casa", Borrar y "sol" sin tocar el campo, pintado, 1/2/0/0, cursor en 3 y sin aviso (CA-52, C-017)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+
+  await tapClearButton(app);
+
+  await expectSolGoesIn(app);
+});
+
+test('TC-104 — pegar después de borrar 100 "a": vuelven a caber 100; al pegar 101 "b" sin tocar el campo entran 100, sin aviso (CA-52, A-001, D-007)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await paste(app, "a".repeat(100));
+  await expectState(app, "a".repeat(100), "100/0/0/0");
+
+  await tapClearButton(app);
+  await page.keyboard.insertText("b".repeat(101));
+
+  await expectState(app, "b".repeat(100), "0/100/0/0");
+});
+
+test('TC-104 — una letra de otro idioma después de borrar: "\u{00E7}" borra todo y muestra el aviso con su texto exacto (CA-52, C-011, C-018)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+
+  await tapClearButton(app);
+  await expectEmptied(app, "tapping Borrar");
+  await page.keyboard.type(C_CEDILLA);
+
+  await expectCleared(app, "typing c with cedilla after Borrar");
+});
+
+// The edge of "as just opened" (plan §5.1, "Después"): what does not get in after a clearing
+// is rejected against the empty field, so nothing of before comes back.
+test('TC-104 — borde: después de borrar "casa", pegar "\u{0663}" no entra, en silencio, y lo borrado no vuelve (CA-52, C-015)', async ({
+  page,
+}) => {
+  const app = await openApp(page);
+  await type(app, "casa");
+
+  await tapClearButton(app);
+  await expectEmptied(app, "tapping Borrar");
+  await expectReadyToWrite(app, "tapping Borrar");
+  await expectRejected(app, () => page.keyboard.insertText("\u{0663}"), "pasting an arabic digit");
+
+  await expectEmptied(app, "pasting an arabic digit after Borrar");
+  await expectSolGoesIn(app);
+});
+
+test("TC-107 — foco: con la app recién abierta y el campo sin foco, tocar Borrar deja el campo activo con el cursor en 0 (CA-55, CA-53)", async ({
+  page,
+}) => {
+  const app = await openUntouched(page);
+
+  await tapClearButton(app);
+
+  await expectReadyToWrite(app, "touching Borrar in a page just opened");
+  await expectNoNotice(app);
+});
+
+// State 6 of F-007 §5.8: after touching, the button keeps neither the focus nor the look of
+// pressed (F-007 §5.7).
+for (const { scheme, mode, rest } of MODES) {
+  test(`TC-105 — estado 6, en ${mode}: después de tocar Borrar con "casa", el botón no se queda con el foco ni con el color de presionado (CA-53)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const app = await openApp(page);
+    await type(app, "casa");
+
+    await tapClearButton(app);
+
+    await expectEmptied(app, "tapping Borrar");
+    const after = await page.getByTestId(BUTTON).evaluate((button) => {
+      const style = getComputedStyle(button);
+      return {
+        hasFocus: document.activeElement === button,
+        backgroundColor: style.backgroundColor,
+        color: style.color,
+      };
+    });
+    expect(after, "the button after touching it").toEqual({ hasFocus: false, ...rest });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// P-4: with the notice on screen (TC-109), with the clock paused
+// ---------------------------------------------------------------------------
+
+type NoticeCounter = Window & { noticeRecords?: number };
+
+// Counts what changes inside the notice region from now on (plan §5.3).
+async function countNoticeChanges(page: Page) {
+  await page.getByTestId("notice").evaluate((region) => {
+    const log = window as NoticeCounter;
+    log.noticeRecords = 0;
+    new MutationObserver((records) => {
+      log.noticeRecords! += records.length;
+    }).observe(region, { childList: true, characterData: true, subtree: true });
+  });
+}
+
+const noticeRecords = (page: Page) =>
+  page.evaluate(() => (window as NoticeCounter).noticeRecords!);
+
+test('TC-109 — con el aviso a la vista, tocar Borrar a los 2 s vacía todo; el mismo aviso sigue, sin cambios, a los 4999 ms desde que apareció y se va a los 5000 ms (CA-57, C-018, A-002)', async ({
+  page,
+}) => {
+  const app = await openAppPaused(page);
+  await type(app, "casa");
+  await type(app, C_CEDILLA);
+  await expectCleared(app, "typing c with cedilla"); // The notice appears: time T.
+  await type(app, "sol");
+  await page.clock.runFor(2000);
+  await countNoticeChanges(page);
+
+  await tapClearButton(app);
+
+  await expectEmptied(app, "tapping Borrar with the notice on screen", "shown");
+  expect(await noticeRecords(page), "changes of the notice by the touch").toBe(0);
+  await page.clock.runFor(2999); // T + 4999 ms
+  await expectEmptied(app, "4999 ms after the notice appeared", "shown");
+  expect(await noticeRecords(page), "changes of the notice up to T + 4999 ms").toBe(0);
+  await page.clock.runFor(1); // T + 5000 ms
+  await expectEmptied(app, "5000 ms after the notice appeared");
+  // Proves the counter counts: the notice leaving is a change.
+  expect(await noticeRecords(page), "changes of the notice when it leaves").toBeGreaterThan(0);
+});
+
+test('TC-109 — control: sin aviso a la vista, con "casa", tocar Borrar nunca lo hace aparecer, ni 6 s después (CA-57, C-018)', async ({
+  page,
+}) => {
+  const app = await openAppPaused(page);
+  await type(app, "casa");
+  await countNoticeChanges(page);
+
+  await tapClearButton(app);
+
+  await expectEmptied(app, "tapping Borrar without a notice");
+  await page.clock.runFor(6000);
+  await expectEmptied(app, "6 s after tapping Borrar");
+  expect(await noticeRecords(page), "changes of the notice region").toBe(0);
+});

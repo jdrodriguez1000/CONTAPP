@@ -84,3 +84,131 @@ Ninguno.
 | 15 | Prueba del saboteador por `TC` | ✅ | TC-100: botón de 44 px, color distinto, texto `Borrar todo`, `aria-label`, ícono sin `aria-hidden`, sin `:active`, sin anillo, letra fija de 20 px (todos en rojo, tabla de arriba). TC-001/TC-060: app sin botón o con un segundo botón: texto visible y `controls of the page`. TC-061: título con margen o fila de otra altura: `title off the middle of the row`, `height of the title row`. TC-093 (c): un control de más lo atrapa `expectCleared` |
 
 STATUS: DONE
+
+---
+
+# Lote 2 - trabajo A
+**Fecha:** 2026-12-03 · **Slice:** VS-005 · **Pasos:** P-2, P-3, P-4 (riesgo Alto (2)) · **Base:** ac4cba4
+
+## Resumen
+Escribí las ayudas `tapClearButton` y `expectEmptied`, 22 pruebas nuevas en `clear-button.spec.ts` y 8 capturas (estados 4b y 6). Contra la app de hoy: **21 en rojo y 1 control en verde**; las 8 capturas en rojo. Con una referencia inyectada escrita solo desde el plan: 34 de 34 en `clear-button.spec.ts` y 34 de 34 capturas `f007`. Corregí una prueba mía del lote 1 (presionado), que habría impedido al coder dejar P-2 en verde. No hice commits, no leí `src/`, no hay archivos `*-later` ni temporales.
+
+## Archivos tocados
+- `tests/e2e/field-helpers.ts`: `tapClearButton` y `expectEmptied` (plan §5.3; no comprueba el foco). Las dos se exportan y se importan desde otro archivo.
+- `tests/e2e/clear-button.spec.ts`: 22 pruebas nuevas y el cambio de la prueba de presionado (abajo).
+- `tests/e2e/captures.spec.ts`: estados 4b y 6, a 390 × 844 y 320 × 568, claro y oscuro; los del lote 1 siguen.
+- Este reporte.
+
+## Cobertura
+| Caso | Prueba (`clear-button.spec.ts`) | Paso | Restricción | Resultado hoy y razón exacta del rojo |
+|---|---|---|---|---|
+| TC-101 | con "casa" pintada, tocar Borrar | P-2 | C-012, C-017, C-018 | Rojo: `everything emptied after tapping Borrar`: sigue `casa`, `CVCV`, `2/2/0/0` |
+| TC-102 (5) | "a" · mezcla con emojis, tab y salto · solo espacios · 100 "a" · 8 líneas desplazado | P-2 | C-008, C-012, C-017, A-001 | Rojo (5): `everything emptied`: el texto se queda (`a` `1/0/0/0`; mezcla `4/4/4/5`; los espacios; 100 `a`; 8 líneas `12/14/3/5`) |
+| TC-103 | "a1" + emoji con tono, "٣" no entra, tocar | P-2 | C-012, C-015, C-018 | Rojo: `everything emptied after tapping Borrar after a silent rejection`: sigue `a1👍🏽`, `1/0/1/1` (el rechazo previo ya pasó) |
+| TC-106 | dos toques seguidos | P-2 | C-012 | Rojo: `everything emptied after tapping Borrar twice`: sigue `casa` |
+| TC-107 control | app recién abierta: tocar no cambia nada; el botón igual vacío y con "casa" | P-2 | C-012 | **Verde (control)**: con el campo vacío un botón sin acción cumple. Muerde: ver daños |
+| TC-107 | con "casa", tocar deja la pantalla como recién abierta | P-2 | C-012 | Rojo: `everything emptied after tapping Borrar with "casa"` |
+| TC-113 | red y guardado, "casa" → Borrar → "sol" | P-2 | C-009, C-010 | Rojo: `no word is proposed after touching Borrar`: `""` esperado, `casa` recibido |
+| TC-105 (a) | campo activo: no pierde el foco, cursor 0, "sol" entra | P-3 | C-012 | Rojo: `the field after touching Borrar with the field active`: `focused: false`, selección `[4,4]` |
+| TC-105 (b) | campo sin foco | P-3 | C-012 | Rojo: `... with the field not active`: `focused: false`, `[4,4]` |
+| TC-104 escribir | "sol" sin tocar el campo | P-3 | C-017 | Rojo: `field text`: `sol` esperado, `casa` recibido |
+| TC-104 pegar | 100 "a" → Borrar → pegar 101 "b" | P-3 | A-001, D-007 | Rojo: `field text`: 100 `b` esperadas, siguen 100 `a` |
+| TC-104 "ç" | letra de otro idioma después de borrar | P-3 | C-011, C-018 | Rojo: `everything emptied after tapping Borrar`: sigue `casa` |
+| TC-104 borde (nuevo) | "٣" después de borrar no entra y lo borrado no vuelve | P-3 | C-015 | Rojo: `everything emptied after tapping Borrar`: sigue `casa` |
+| TC-107 foco | página recién abierta, sin foco | P-3 | — | Rojo: `focused: false` (selección `[0,0]`) |
+| TC-105 estado 6 (2) | claro y oscuro: el botón sin foco y en su color | P-3 | — | Rojo (2): `everything emptied after tapping Borrar`. Sus dos aserciones propias son control: ver daños |
+| TC-109 | aviso a la vista, tocar a los 2 s; 4 999 / 5 000 ms | P-4 | C-018, A-002 | Rojo hoy solo porque falta P-2: sigue `sol`. **Control de P-4** |
+| TC-109 control | sin aviso, tocar y 6 s | P-4 | C-018 | Igual: sigue `casa`. **Control de P-4** |
+| Estado 4b (4 capturas) | `captures.spec.ts` | P-4 | — | Rojo (4): `toHaveValue("")`, recibido `sol` |
+| Estado 6 (4 capturas) | `captures.spec.ts` | P-3 | — | Rojo (4): `toHaveValue("")`, recibido `casa` |
+
+### Rojo por etapas (con la referencia)
+- **Solo P-2** (vaciar con el `click`, sin `focus` ni `mousedown`): todo lo de P-2, los dos TC-109 y estado 6 en verde. En rojo exactamente lo de P-3: TC-105 (a) y (b), TC-104 ×4 y TC-107 foco, todos por `focused: false` o porque `page.keyboard` no escribe en el campo. Es lo que dice el plan en "Rojo de verdad".
+- En esa corrida también fallaban las 2 de presionado (mi prueba vieja, ya corregida).
+- **P-2 + P-3** (`preventDefault` + `focus`): **34 de 34 en verde**.
+- `tap()` sí llega como `click` en WebKit de Playwright: `tapClearButton` queda con `tap()` (R-7 resuelto).
+
+## Prueba de presionado de P-1 con el `mousedown` + `preventDefault` (plan P-3, "Terminado cuando")
+- **Verificado hoy con la referencia:** con `preventDefault`, las 2 pruebas de presionado pasan (corrida 34/34); sin esa línea, también (`--grep "presionado"`, 4/4, que incluye estado 6). **El `preventDefault` no apaga `:active` en WebKit de Playwright: no hace falta `test.fail`.**
+- **Cómo se verifica con el código del coder:** `npx playwright test tests/e2e/clear-button.spec.ts --project=iphone --grep "presionado"` después de P-3. Si saliera en rojo, repito la referencia quitando solo el `preventDefault` para saber si es por la técnica; en ese caso manda P-5 (L-080).
+- El iPhone real sigue sin confirmar: P-9 punto 4.
+
+### Prueba vieja reescrita (error mío del lote 1)
+| | Antes | Después |
+|---|---|---|
+| TC-100 presionado | `mouse.down` → colores; `mouse.up` → reposo y `expectState(app, "casa", "2/2/0/0")` | `mouse.down` → colores y `expectState(app, "casa", "2/2/0/0")` **con el dedo encima**; `mouse.up` → reposo y `expectNoNotice(app)` |
+
+Soltar sobre el botón es un `click`: desde P-2 vacía el campo, así que la aserción final contradecía TC-101. Borde que vigilaba ("el campo no cambia, sin aviso, 2 controles"): se vigila ahora mientras el dedo está encima (atrapa además a quien borre al bajar el dedo, F-007 §5.7) y, después de soltar, `expectNoNotice` conserva aviso, controles y texto. Lo que pasa al soltar lo cubre TC-101.
+
+## P-4: daños con la referencia (`--grep "TC-109"`)
+Referencia buena: los dos en verde. Un daño por corrida:
+
+| Daño inyectado | TC-109 | TC-109 control |
+|---|---|---|
+| **Muestra** el aviso al tocar (mete una "ç" por el camino de la app) | **Rojo**: `changes of the notice by the touch` Expected 0, Received 1 | **Rojo**: `live regions of the page: no notice`, `text` `""` esperado, recibido `¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊` |
+| **Reinicia** solo el temporizador (5 000 ms desde el toque, sin tocar el texto) | **Rojo en T + 5 000 ms**: `live regions of the page: no notice`, el aviso sigue (`clear-button.spec.ts`, el `expectEmptied` de "5000 ms after") | Verde (no hay aviso que reiniciar) |
+| **Quita** el aviso en el toque | **Rojo**: `... the notice after tapping Borrar with the notice on screen`, texto esperado, recibido `""` | Verde |
+| **Quita** el aviso 1 s después del toque (L-094) | **Rojo en T + 4 999 ms**: `... the notice after 4999 ms after the notice appeared`, texto esperado, recibido `""` | Verde |
+| **Reescribe** el mismo texto (prueba el observador, L-093) | **Rojo**: `changes of the notice by the touch` Expected 0, Received 1 | Verde |
+
+El observador además se prueba donde sí hay algo que contar: al irse el aviso exige más de 0 registros (pasa con la referencia buena).
+
+## Daños de los demás controles
+| Daño | Prueba | Aserción que falla |
+|---|---|---|
+| Tocar mueve las fichas 2 px (+10 px medidos) | TC-107 control | `after touching with the field empty: y of count-grid: 179.39, expected 189.39` |
+| El botón se queda con el color de presionado | TC-105 estado 6 | `the button after touching it`: fondo `rgb(17, 34, 17)` |
+| El botón se queda con el foco | TC-105 estado 6 | `the button after touching it`: `hasFocus: true` |
+| Sin `preventDefault` (con `focus`) | TC-105 (a) | `times the field lost the focus`: 0 esperado, 1 recibido |
+| Vacía lo que se ve sin que la app se entere (texto aceptado viejo) | TC-104 borde; TC-102 (100 y 8 líneas) | `field text after pasting an arabic digit`: `""` esperado, **vuelve `casa`**; alto del campo 145 y 176 px, máximo 85 |
+
+## Resultados de la ejecución
+- **E2E `iphone` completa** (`npm run test:e2e -- --reporter=dot --workers=3`, 476 pruebas, 19,8 min): **415 en verde / 34 en rojo / 27 saltadas**.
+  - 21 rojos = los nuevos de este lote.
+  - 13 rojos por `Test timeout of 30000ms exceeded`: 10 de `BRK-U-1` (`colored-text.spec.ts`) y 3 de `TC-087` (`notice.spec.ts`). Confirmados con `--workers=1` (L-076): `BRK-U-1` 19 en verde y 22 saltadas; `TC-087` 4 de 4 en verde.
+  - **Cifra confirmada: 428 en verde / 21 en rojo / 27 saltadas.**
+- `clear-button.spec.ts`: 34 = 12 del lote 1 + 1 control nuevo en verde, 21 en rojo.
+- Capturas `--grep f007`: **26 en verde / 8 en rojo** (las nuevas). Con la referencia: 34 de 34; miré `4b` a 320 claro y `6` a 390 claro.
+- `npm run check`: en verde. Unitarias: no las toqué ni las corrí.
+- Regresión: la CI (la verifica el Manager).
+- Evidencia: las salidas del rojo y de los daños quedan transcritas aquí. No guardé capturas en `evidence/` (las corre el coder, L-050).
+
+## Fallos
+Ninguno de la app: P-2 y P-3 aún no existen. Un error de mi prueba, corregido (presionado, arriba).
+
+## Preguntas para el usuario o el Manager
+1. **`npx knip` no lo pude correr:** mi guarda lo bloquea (L-070). Comprobé a mano que `tapClearButton` (spec y capturas) y `expectEmptied` (spec) se importan. **Recomiendo** que lo corra el Manager antes del commit en rojo (L-058).
+2. **TC-107 y el "Rojo de verdad" del plan:** la secuencia literal de "nada más cambia" (tocar con el campo vacío y comparar el botón con "casa") **pasa sin P-2**. La dejé como control, con su daño, y agregué una prueba en rojo apoyada en CA-55 y §5.1: con "casa", tocar deja la pantalla igual que recién abierta. **Recomiendo** dejar las dos.
+3. **La prueba de presionado de P-1 no estaba en el plan §7** como prueba que cambia en el lote 2. **Recomiendo** que el commit en rojo lo mencione.
+4. **Dos comprobaciones más estrictas que la letra de P-3**, ambas apoyadas en §5.1: TC-105 (a) cuenta que el campo no pierda el foco ni una vez (el `preventDefault` del `mousedown`; sin esto ninguna prueba lo vigilaba), y el foco se lee una sola vez, sin reintentos ("en el mismo `click`"). El coder las cumple siguiendo §2.3 y §5.2.
+
+## Fallo sin explicar
+Ninguno. Los 13 tiempos agotados son el caso conocido de L-076 y pasaron con un proceso.
+
+## Lecciones propuestas
+- **Una prueba de un paso "todavía no hace nada" no debe terminar afirmando lo que el paso siguiente cambia** — la de presionado soltaba sobre el botón y exigía el texto intacto; habría frenado al coder en P-2. Se revisa al escribirla mirando qué hace el control en el lote siguiente. → VEGU
+- **Referencia inyectada para comportamiento con estado interno:** cambiar el valor y despachar `input` hace que la app actualice su propio estado; para "reinicia el temporizador sin tocar la pantalla" basta envolver `setTimeout` y reprogramar. (Amplía L-086.) → VEGU
+- **Un control de "lo que se ve quedó vacío" necesita un caso que dependa del estado interno** — el daño que vacía la pantalla sin avisar a la app pasaba TC-101; lo atrapa un rechazo silencioso justo después (L-098). → VEGU
+
+## Autorrevisión
+**Trabajo A — Rondas:** 2 · **Ronda 1:** 2 ❌ → (a) punto 14: la prueba de presionado del lote 1 contradecía P-2: reescrita; (b) punto 13: un `import` sin uso: quitado · **Ronda 2:** 0 ❌ (releído desde disco, `npm run check`, E2E completa y capturas `f007` sin la referencia)
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Cada `TC` del lote con su prueba; cada restricción dura citada | ✅ | Búsqueda `TC-1\d\d`: TC-101, 102, 103, 104, 105, 106, 107, 109, 113 en los títulos. C-008 (102), C-009 y C-010 (113), C-011 (104), C-012 (101 a 107), C-015 (103, 104 borde), C-017 (101, 102, 104), C-018 (101, 103, 104, 109), A-001 (102, 104), A-002 (109), D-007 (104) |
+| 2 | Solo pruebas del lote | ✅ | Sin TC-108, 110, 111 ni 112; sin `*-later`. `git status`: solo los 3 archivos de `tests/e2e` (+ este reporte) |
+| 3 | Cada aserción se apoya en el contrato | ✅ | Vaciado, campo, aviso: §5.1 "Comportamientos al tocar" y CA-50 a CA-55, CA-57; casos y textos: plan P-2 a P-4; alto 80–85 y `scrollTop` 0: P-2 y §5.1; `fieldBlurs` 0 y lectura única del foco: §5.1 "Foco"; "٣" después de borrar: §5.1 "Después"; estado 6: F-007 §5.7 y §5.8; capturas: plan §4 |
+| 4 | Textos exactos; especiales como escapes | ✅ | `\u{00E7}`, `\u{0663}`, `\u{00A1}`, `\u{1F600}`, familia con `\u{200D}`. Búsqueda de `\p{Cf}`, emojis, dígitos árabes, `ç` y `¡` literales en `clear-button.spec.ts`: 0. El texto del aviso sale de `NOTICE_TEXT` |
+| 5 | Rechazos con texto exacto y conteo sin cambio | ✅ | TC-103 y TC-104 borde usan `expectRejected` (texto, cursor, conteos, aspecto, sin aviso y texto visible); TC-104 pegar: 100 exactas y sin aviso; TC-104 "ç": `expectCleared` con el aviso exacto |
+| 6 | Bordes con valores límite; reescrituras vigilan su borde | ✅ | 1 y 100 caracteres, 101 al pegar, solo espacios, 8 líneas desplazado, vacío, dos toques, 4 999 / 5 000 ms. Presionado: tabla antes/después |
+| 7 | Rojo por la razón correcta | ✅ | Leídas las 21 aserciones por grupos con `--grep` (tabla de cobertura) y las 8 de capturas; por etapas con la referencia de solo P-2. Ninguna por importación o tipos |
+| 8 | Ninguna pasa antes del código | ✅ | Pasa 1 de 22: TC-107 control, justificada y con su daño en rojo. 0 de 8 capturas |
+| 9 | Prueba de las pruebas | ✅ | Referencia buena 34/34 y capturas 34/34; 10 daños, cada uno en rojo por su razón (dos tablas) |
+| 10 | Medidas y transiciones | ✅ | Cajas comparadas entre lecturas de la misma prueba (±0,5); 80–85 y ±0,5 son del plan; sin puntos de corte nuevos. Transiciones: tocar → vacío (101–103), 8 líneas → 2 (102), foco (105, 107), presionado → soltar (100), aviso que se va (109) |
+| 11 | Cada variante con su corrida | ✅ | 5 textos de TC-102; foco activo e inactivo; escribir, pegar, "ç" y "٣" (L-091); estado 6 en claro y oscuro; con y sin aviso |
+| 12 | Capturas de todos los estados | ✅ | Estados 1, 2, 3, 4, 5, 7, 8 (lote 1) + 4b y 6 (390 × 844 y 320 × 568, claro y oscuro; 4b con reloj pausado): 34 |
+| 13 | `npm run check` en verde | ✅ | `tsc --noEmit` y `eslint .` sin errores, ya sin la referencia (`knip`: pregunta 1) |
+| 14 | Prueba del coder | ✅ | La referencia, escrita solo desde §2.3 y §5.2, pone todo en verde. P-2 solo ya deja en verde lo que su "Terminado cuando" pide |
+| 15 | Prueba del saboteador | ✅ | 101: borra el valor sin repintar → `painted`/`counts`. 102: no vuelve a 2 líneas → alto; se salta el borrado si el conteo es 0 → espacios. 103: borra mostrando el aviso → región. 104: deja el texto aceptado viejo → "٣" trae `casa` (visto en rojo). 105: `focus` sin `preventDefault` → `fieldBlurs`; foco solo si ya lo tenía → (b); foco diferido → lectura única. 106: el segundo toque restaura → vacío. 107: oculta o apaga el botón con el campo vacío → estilo y cajas; no da el foco desde cero → foco. 109: muestra, reinicia, quita o reescribe el aviso (vistos en rojo). 113: propone una palabra → `""`; guarda o envía el texto → red y almacenamiento |
+
+STATUS: DONE

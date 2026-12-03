@@ -20,6 +20,7 @@ import {
   readCounts,
   select,
   selectionOf,
+  tapClearButton,
   type,
   type App,
 } from "./field-helpers";
@@ -31,7 +32,8 @@ import { CARD_MIN_HEIGHTS, readMinHeights } from "./notice-helpers";
 // And the states 1 to 6 of F-006 (_project/design/F-006/mockup-a.html, plan VS-004 §4),
 // whose files start with "f006-": they are taken with the clock paused.
 // And the states of F-007 (_project/design/F-007/mockup-a.html, plan VS-005 §4): batch 1 has
-// 1, 2, 3, 4 (before touching), 5, 7 and 8, whose files start with "f007-".
+// 1, 2, 3, 4 (before touching), 5, 7 and 8; batch 2 adds 4b (after touching with the notice
+// on screen) and 6 (after touching). Their files start with "f007-".
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -422,6 +424,42 @@ for (const { scheme, name } of SCHEMES) {
       await expectNoticeWithItsHeight(page);
       await expectButtonInSight(page);
       await capture(page, testInfo, `f007-estado-4-aviso-a-la-vista-${suffix}`);
+    });
+
+    // State 4, after touching: everything empty and the same notice, with the clock paused.
+    test(`TC-109 — captura f007-estado-4b-aviso-despues-de-tocar-${suffix}`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ colorScheme: scheme });
+      const app = await openAppPaused(page);
+      await clearCasa(app);
+      await type(app, "sol");
+      await expectScreen(page, "sol", "1/2/0/0");
+      await tapClearButton(app);
+      await expectScreen(page, "", "0/0/0/0");
+      await expect(app.field).toBeFocused();
+      await expectNoticeShown(app);
+      await expectNoticeWithItsHeight(page);
+      await expectButtonInSight(page);
+      await capture(page, testInfo, `f007-estado-4b-aviso-despues-de-tocar-${suffix}`);
+    });
+
+    // State 6: after touching, the field empty and active, the button in its color.
+    test(`TC-105 — captura f007-estado-6-despues-de-tocar-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      const app = { page, field, dialogs: [] };
+      await field.focus();
+      await field.pressSequentially("casa");
+      await expectScreen(page, "casa", "2/2/0/0");
+      await tapClearButton(app);
+      await expectScreen(page, "", "0/0/0/0");
+      await expect(field).toBeFocused();
+      await expectNoNotice(app);
+      await expect(page.getByTestId("clear-button")).not.toBeFocused();
+      await expectButtonInSight(page);
+      await capture(page, testInfo, `f007-estado-6-despues-de-tocar-${suffix}`);
     });
   }
 

@@ -308,6 +308,28 @@ export async function expectCleared(app: App, what: string) {
   await expectNoticeShown(app, `the notice after ${what}`);
 }
 
+// A real touch (touchstart and touchend) on the button Borrar (plan VS-005 §3 and §5.3).
+export async function tapClearButton(app: App): Promise<void> {
+  await app.page.getByTestId("clear-button").tap();
+}
+
+// Everything emptied by the button Borrar (F-007 CA-50, plan VS-005 §5.3): no text, nothing
+// painted, all the counts in 0, and no notice, or the one that was already on screen. One
+// single read of each, with no retries: it all changes in the same click (plan §5.1). It
+// says nothing about the focus: TC-104, TC-105 and TC-107 check it.
+export async function expectEmptied(app: App, what: string, notice: "none" | "shown" = "none") {
+  const left = await app.page.evaluate(() => ({
+    value: document.querySelector<HTMLTextAreaElement>('[data-testid="text-field"]')!.value,
+    layerText: document.querySelector('[data-testid="colored-text"]')?.textContent ?? null,
+  }));
+  expect(
+    { ...left, painted: await readPainted(app.page), counts: await readCounts(app.page) },
+    `everything emptied after ${what}`,
+  ).toEqual({ value: "", layerText: "", painted: "", counts: "0/0/0/0" });
+  if (notice === "shown") await expectNoticeShown(app, `the notice after ${what}`);
+  else await expectNoNotice(app);
+}
+
 // Text, cursor, counts and colors of what is written, saying nothing about a notice: after
 // a clearing, what the child writes next goes in while the notice may still be there.
 export async function expectEntered(
