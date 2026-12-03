@@ -49,3 +49,66 @@ Ninguno.
 | 15 | Prueba del usuario | ✅ | Ver "Explicación para el usuario" |
 
 STATUS: DONE
+
+# Lote 2 — VS-005
+**Fecha:** 2026-12-03 · **Rama:** feature/VS-005-borrar-todo (sin subir)
+
+## Pasos construidos
+| Paso | Commits (test → feat → refactor) | Casos de prueba cubiertos | Razón del rojo (leída por mí antes de editar) |
+|---|---|---|---|
+| P-2 | `f59c989` test(acceptance) → `b05fff4` feat(P-2) → sin refactor | TC-101, TC-102, TC-103, TC-106, TC-107 (nada más cambia y su control), TC-113 | `expectEmptied`: se esperaba `""`, `""`, `""`, `0/0/0/0` y seguían `"casa"`, `"casa"`, `CVCV`, `2/2/0/0` (TC-106, TC-107, estado 6). TC-113: "no word is proposed after touching Borrar": esperado `""`, recibido `"casa"` |
+| P-3 | `f59c989` → `6bf625b` feat(P-3) → sin refactor | TC-104 (4 pruebas), TC-105 (a) y (b), TC-107 foco, estado 6 | Con P-2 ya puesto: `{focused: true}` esperado, `focused: false` (TC-105 a y b, TC-107 foco, TC-104 borde); TC-104 escribir: "field text" esperado `"sol"`, recibido `""` |
+| P-4 | sin código (paso de control) | TC-109 y su control | No tiene rojo propio: en verde desde P-2 porque `clearAll` no toca el aviso |
+
+Estado intermedio tras P-2 (`clear-button.spec.ts`): 27 en verde y 7 en rojo (TC-104 ×4, TC-105 (a) y (b), TC-107 foco). TC-101, TC-102, TC-103, TC-106, TC-107, TC-113, TC-109, su control y el estado 6 ya en verde, como pide el plan.
+
+## Explicación para el usuario
+### P-2 — Tocar el botón borra todo
+Al tocar `Borrar` la app vacía el campo y también olvida "el último texto que había aceptado", que es con lo que compara lo que se escribe después. También sube el desplazamiento del campo y olvida lo que estaba seleccionado. Luego vuelve a pintar la pantalla: campo de 2 líneas, sin letras de colores y los 4 grupos en 0. Todo está en una función nueva, `clearAll`, en `src/main.ts`.
+
+### P-3 — Listo para la siguiente palabra
+Cuando el dedo baja sobre el botón, la app le dice al navegador que no le quite el cursor al campo, para que el teclado no se cierre. Al terminar de borrar, además pone el cursor en el campo, por si no estaba ahí. Así se escribe la palabra siguiente sin tocar nada más. Que el teclado del iPhone de verdad quede abierto solo lo confirma su celular (comprobación temprana del lote 2).
+
+### P-4 — Con el aviso a la vista
+No hubo que escribir nada: el borrado no toca el aviso, así que este cumple sus 5 segundos y se va solo.
+
+## Estado de las pruebas
+- Cierre del lote: revisión estática ok (`npm run check`) · unitarias 628/628 (`npm run test:unit`) · E2E completa `npm run test:e2e -- --reporter=dot` **449 en verde, 27 saltadas, 0 fallas** (476, 8 workers, 4,1 min; no hubo que repetir BRK-U-1 ni TC-087).
+- `clear-button.spec.ts`: 34/34. Prueba de presionado después de P-3 (`--grep "presionado"`): 4/4 en verde (presionado en claro y oscuro, más las 2 del estado 6, que también coinciden con el filtro). El `preventDefault` no la afectó.
+- Capturas `npx playwright test --project=captures --output=_project/slices/VS-005/evidence/capturas/lote-2`: 108/108, con 34 imágenes f007. Miré 2: estado 6 (390 × 844, claro) y 4b (320 × 568, oscuro); las demás no las revisé a ojo.
+- `evidence/capturas/lote-2/` y este reporte quedan sin commit.
+
+## Variables de entorno nuevas
+- Ninguna.
+
+## Desviaciones del plan
+- Ninguna. Los commits van sin la línea `Co-Authored-By` (L-046).
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- La guarda de Bash del coder bloquea `|` también dentro de comillas, así que `--grep "A|B"` no pasa; se usa una clase (`TC-10[45]`) o corridas aparte.
+
+## Autorrevisión
+**Rondas:** 1 · **Ronda 1:** 0 ❌ (sin commits de refactor; la suite de cierre corrió después de la lista) · **Ronda 2:** no hizo falta · **Líneas en src/:** 16 agregadas / 0 quitadas (estimación del plan: ~20)
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TDD visible | ✅ | `git log --oneline main..HEAD`: `f59c989` test(acceptance) → `b05fff4` feat(P-2) → `6bf625b` feat(P-3) |
+| 2 | Rojo leído | ✅ | Corrí `clear-button.spec.ts` antes de editar y otra vez entre P-2 y P-3; aserciones en la tabla de pasos |
+| 3 | Verde fresco | ✅ | `webServer` compila antes de servir (`npm run build && npm run preview`) y los resultados cambiaron tras cada edición (7 rojos → 34 verdes); el cierre corrió sobre `6bf625b` |
+| 4 | Ninguna prueba ablandada | ✅ | `git diff f59c989..HEAD --stat`: solo `src/main.ts` |
+| 5 | Sin `.only`/`.skip`/`.fixme` nuevos | ✅ | Búsqueda en `clear-button.spec.ts` y `src/`: 0; las 27 saltadas son las mismas del lote 1 |
+| 6 | Alcance | ✅ | Solo `src/main.ts`, el mapa de P-2 y P-3; P-4 sin código. Sin `isHistoryStale` (es de P-6) |
+| 7 | Sin configuración tocada | ✅ | El mismo `--stat`: ningún archivo de configuración |
+| 8 | Interfaces exactas | ✅ | `clearButton`, `clearAll`, `click` y `mousedown` como en plan §5.2; orden dentro de `clearAll`: valor, scroll, `acceptedText`, `selected`, `refreshScreen`, `focus` |
+| 9 | Escapes y banderas | ✅ | No hay caracteres especiales ni expresiones regulares nuevas |
+| 10 | Pantalla (design-system §9, filas 1 a 7) | ✅ | 1 a 2: sin cambios de estructura ni textos; 3: estados 6 y 4b en las capturas miradas, presionado en verde; 4: `0/0/0/0` (`expectEmptied`); 5: sin CSS nuevo; 6: cursor en el campo, sin región de anuncio nueva (`expectNoNotice`); 7: 4b a 320 sin desborde |
+| 11 | Refactor acotado | ✅ | No hubo commit de refactor |
+| 12 | Sin `console.log`/TODO/código comentado | ✅ | Búsqueda en `src/`: 0 resultados |
+| 13 | Tamaño | ✅ | `git diff --shortstat f59c989..HEAD -- src/`: +16; estimación ~20 |
+| 14 | Prueba del saboteador | ✅ | P-2: sin el `click` falla TC-101 (visto en el rojo). P-3: sin `focus()` y `mousedown` fallan TC-104, TC-105 y TC-107 foco (visto tras P-2); por separado, sin `focus()` fallaría TC-105 (b) y sin `mousedown` TC-105 (a) por el conteo de pérdidas de foco (por razonamiento, no ejecutado). P-4: añadir `hideNotice` en `clearAll` haría fallar TC-109 (por razonamiento) |
+| 15 | Prueba del usuario | ✅ | Ver "Explicación para el usuario" |
+
+STATUS: DONE
