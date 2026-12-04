@@ -128,3 +128,10 @@ window.addEventListener("pageshow", () => {
   refreshScreen();
   hideNotice(noticeRegion);
 });
+
+// A copy of the app's own files (never what is written, D-055), to open without internet (F-009).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  });
+}
