@@ -31,3 +31,32 @@
 - **reviewer:** 0 Bloqueantes. Mutación `offlineCopy.ts` 52/52 (100 %); `counting.ts` 97,06 % e `inputFilter.ts` 93,55 %, iguales a VS-005. knip sin nada nuevo. 3 sugerencias de estilo (pegas menores, sin ronda ni DT).
 - **security:** 0 Crítica, 0 Alta, 0 Media, 1 Baja (cara de seguridad de DT-031). gitleaks limpio; `npm audit` 13 = 13 en VS-005; producción 0.
 - **Decisión del usuario (2026-12-04, fichas D-030):** R1 → nota en DT-020; R2 → nota en DT-022; R3 → DT-032 (con DT-029); S1 → nota en DT-031; S2 → nota en DT-004; líneas de DT-019 y DT-022 actualizadas. Sin ronda 2.
+
+## Métricas de la slice
+| Rondas | Nivel por entrega | Breakers (corregidos · bordes · descartados) | Reviewer bloqueantes | Security Crítica/Alta | Designer bloqueantes | Mutación | Debugger |
+|---|---|---|---|---|---|---|---|
+| 1 | Alto | 0 · 4 (DT-029, DT-030, DT-031 y un borde en §6) · 0 | 0 | 0 (1 Baja → nota en DT-031) | 0 (lotes 1, 2 y 3) | offlineCopy 100 % (52/52) · counting 97,06 % · inputFilter 93,55 % (igual a VS-005) | No se usó |
+
+- **Duración:** del 2026-12-03 (`5b8690e`, definición) al 2026-12-04 (v0.009.000 en producción, merge `ef48994`): 2 días y 6 sesiones (26.ª a 31.ª).
+- **Por lote** (suite E2E en la CI · líneas estimadas contra reales en `src/`):
+  - Lote 1: 4,9 min (493 E2E, `2bb32d2`) · ~25 → +10/−1 (**−60 %**; el resto del lote fue `index.html` y `public/`, fuera de `src/`)
+  - Lote 2: 5,2 min (502 E2E, `16ac1dc`) · ~95 → +108 (**+14 %**)
+  - Lote 3: 5,3 min (508 E2E, `79f703d`) · ~25 → +42/−11 (**+68 %**)
+  - Lote 4: 4,3 min (508 E2E, `36e3890`) · 0 → 0
+  - Total: ~145 → +160 (**+10 %**). VS-005 se desvió −7 %.
+- **Autorrevisión** (❌ en la ronda 1):
+  - architect 4 (definición), 0 y 0 (respuestas y ajuste); designer B 1, ajuste 0, C 0 · 0; planner 5.
+  - tester A 3 · 2 · 2 · 2 (lotes 1 a 4); coder 0 · 0 · 0 (lotes 1 a 3).
+  - reviewer 2, security 2, breaker-user 3, breaker-code 2.
+  - Puntos no confirmados por el Manager en 1a, 2a, 4a y 7a: 0 en la 31.ª sesión (7a del lote 4: los puntos 7 y 8 del tester los corrió el Manager, rojo 22/1 y verde 23/23); las sesiones anteriores están en git.
+- **Comparación:** VS-005 cerró en 1 ronda sin hallazgos de breakers; VS-006 cerró en 1 ronda con 4 hallazgos que esperan (los dos breakers encontraron los mismos 4 por caminos distintos). Primera slice con lógica de almacenamiento (Cache Storage): ahí aparecieron todos los hallazgos. Ficha D-030: 0 Ahora, 7 Deuda o nota (DT-029 a DT-032 y notas en DT-004, DT-020, DT-022), 1 borde, 0 Descartar. P-10 en el iPhone: 14 sí, 1 no se pudo (12), 1 no aplica (15); la versión nueva se probó con "Contapp 2" temporal (`84e363a`, CI en rojo esperado por el título).
+
+## Retrospectiva de agentes
+1. **¿Qué se escapó y quién debió atraparlo?** Nada llegó al reviewer, al security, al designer C, a la CI ni a la aceptación. Los 4 hallazgos de los breakers:
+   - **H1 y H2 (copia perdida, apertura sin archivos) · architect:** §6 tenía "versión nueva justo mientras abre" y "corte a mitad de la primera carga", pero con su peor resultado mal estimado ("podría abrir la vieja o la nueva"; "solo en la primera apertura").
+   - **H4 (red siempre lenta) · planner:** la regla 2 de §5.2 descarta la respuesta tardía sin decir qué pasa si la red es lenta siempre.
+   - **H3 · ninguna capa:** solo aparece atacando; el coder lo dejó como pista y el breaker-code lo confirmó (el circuito funcionó).
+2. **¿Qué punto no sirvió?** Ya hay 3 slices con autorrevisión (VS-004 a VS-006), pero el análisis por punto (qué punto nunca marcó ❌ ni dejó escapes) no se hizo en esta sesión: queda pendiente del Manager. Señal a mirar: el coder marcó 0 ❌ en la ronda 1 en 5 de sus últimos 6 lotes.
+3. **¿El cambio anterior funcionó?** R-1 a R-3 de VS-004: sin escapes de su tipo en VS-006 (R-3: el coder corrió la E2E completa en los 3 cierres).
+
+**Cambios propuestos a las definiciones:** ninguno. Los escapes de H1, H2 y H4 son propios de la primera slice con almacenamiento y el roadmap no tiene otra; quedan como lecciones (la del breaker-user sobre aperturas cruzadas y la del breaker-code sobre demoras distintas).

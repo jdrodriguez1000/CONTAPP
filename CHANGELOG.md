@@ -3,6 +3,14 @@
 Versionado `X.YYY.ZZZ`: **X** mayor (cambio que rompe lo anterior: plataforma o metodología) · **YYY** menor (funcionalidad nueva compatible) · **ZZZ** parche (correcciones y ajustes). Al subir un número, los de la derecha vuelven a cero. `0.YYY.ZZZ` = en construcción; `1.000.000` = la app se usa con los niños en el celular, con los 4 grupos y sus imágenes.
 Solo versionan los cambios al producto (catálogo, reglas o app); los cambios a la memoria del agente no. Cada versión lleva etiqueta git `vX.YYY.ZZZ`. Lo más reciente va arriba.
 
+## [0.009.000] — 2026-12-04
+### Agregado
+- VS-006 "Instalar y usar sin internet" en producción: Contapp se agrega a la pantalla de inicio del iPhone con su nombre y el ícono «a b 1» de colores, y se abre como cualquier app, sin la barra de Safari (F-008).
+- Después de abrirla una vez con internet, abre y funciona **sin internet** (modo avión o salón sin wifi), con todo lo que ya hacía; con internet trae la versión nueva en esa misma apertura; con una red que no responde, aparece en 3 s o menos. Nunca guarda lo escrito (F-009, C-010, D-055).
+### Conocido
+- Al publicar una versión nueva, con un wifi que falla: dos aperturas cruzadas pueden dejar el celular sin la copia, o esa apertura puede quedar sin dibujos ni conteo; con una red siempre lenta la versión nueva no llega (DT-029, DT-030 y borde que espera). Abrir en Safari la dirección de un archivo de la app daña la copia de Safari (DT-031).
+- Al abrir en modo oscuro puede verse un destello blanco muy corto (borde que espera, D-058).
+
 ## [0.008.000] — 2026-12-03
 ### Agregado
 - VS-005 "Borrar y empezar de nuevo" en producción: botón **Borrar** con un borrador en la fila del título. Vacía la palabra o frase, sus colores y los 4 conteos, y deja el cursor en el campo con el teclado abierto para escribir la siguiente (F-007). Lo borrado no se recupera y no pide confirmación.
