@@ -23,13 +23,17 @@ export const NOTICE_TEXT =
 // the one place of the tests that has it (L-042).
 export const CLEAR_BUTTON_TEXT = "Borrar";
 
+// The name of the app, letter by letter (plan VS-006 §5.1, F-008 §5.2): title of the tab,
+// title of the screen and name under the icon. The one place of the tests that has it (L-042).
+export const APP_NAME = "Contapp";
+
 // The visible text of the whole screen in one line (plan VS-005 §5.3): `counts` is
 // "vowel/consonant/digit/other" and can be "#/#/#/#"; the notice, if any, goes between the
 // label and the cards.
 export function screenText(counts: string, notice = ""): string {
   const [vowel, consonant, digit, other] = counts.split("/");
   return (
-    `Contapp ${CLEAR_BUTTON_TEXT} Escribe una palabra o frase` +
+    `${APP_NAME} ${CLEAR_BUTTON_TEXT} Escribe una palabra o frase` +
     (notice ? ` ${notice}` : "") +
     ` Vocales ${vowel} Consonantes ${consonant} N\u{00FA}meros ${digit} Otros ${other}`
   );

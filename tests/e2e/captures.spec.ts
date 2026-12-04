@@ -34,6 +34,8 @@ import { CARD_MIN_HEIGHTS, readMinHeights } from "./notice-helpers";
 // And the states of F-007 (_project/design/F-007/mockup-a.html, plan VS-005 §4): batch 1 has
 // 1, 2, 3, 4 (before touching), 5, 7 and 8; batch 2 adds 4b (after touching with the notice
 // on screen) and 6 (after touching). Their files start with "f007-".
+// And the states of F-008 (F-008 §5.6, plan VS-006 §4, batch 1): 4, 5, 6, 7 and 9, in the
+// size of the full screen. Their files start with "f008-".
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -363,16 +365,131 @@ for (const { scheme, name } of SCHEMES) {
   }
 }
 
-// F-007, batch 1: the button Borrar (the states of F-007 §5.8). Each screenshot proves first
-// what is on screen: the button is there, with the counts and the notice of its state.
-const NARROWEST_WITH_20PX = { width: 360, height: 780 };
-const PRESSED_BACKGROUND = { light: "rgb(17, 34, 17)", dark: "rgb(245, 245, 238)" };
-// What the page keeps in sight with the keyboard open: the 4 groups end above the limit.
+// What is written in the screenshots with the keyboard open (F-007 and F-008). For F-007 the
+// page keeps in sight there the 4 groups, which end above the limit.
 const F007_KEYBOARD = [
   { slug: "vacio", text: "", counts: "0/0/0/0" },
   { slug: "casa", text: "casa", counts: "2/2/0/0" },
   { slug: "frase-50", text: FIFTY_PHRASE, counts: "17/20/0/1" },
 ];
+
+// F-008, batch 1 of VS-006: the app at full screen (simulated), that is, the screen less
+// the zone of the hour, which the page does not draw (plan VS-006 §5.1). With the keyboard
+// open, also less the keyboard and its bar. Whether things fit is TC-117 in
+// home-screen.spec.ts: each screenshot only proves what is written and that Borrar is whole.
+const FULL_SCREENS = [
+  { width: 390, height: 797 },
+  { width: 320, height: 548 },
+];
+const FULL_SCREENS_WITH_KEYBOARD = [
+  { width: 390, height: 449 },
+  { width: 320, height: 288 },
+];
+// State 9: the narrow screens, with "casa", as in the mockup (section 6).
+const NARROW_FULL_SCREENS = [
+  { width: 320, height: 548 },
+  { width: 360, height: 733 },
+];
+
+async function expectNoSidewaysScroll(page: Page) {
+  const sizes = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  expect(sizes.scroll, "horizontal scroll of the page").toBeLessThanOrEqual(sizes.client);
+}
+
+for (const { scheme, name } of SCHEMES) {
+  for (const size of FULL_SCREENS) {
+    const suffix = `${size.width}x${size.height}-${name}.png`;
+
+    // State 4: just opened from the icon.
+    test(`TC-117 — captura f008-estado-4-recien-abierta-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      await expectScreen(page, "", "0/0/0/0");
+      await expectButtonInSight(page);
+      await expectNoNotice({ page, field: page.getByTestId("text-field"), dialogs: [] });
+      await capture(page, testInfo, `f008-estado-4-recien-abierta-${suffix}`);
+    });
+
+    // State 5: with text, keyboard closed.
+    test(`TC-117 — captura f008-estado-5-con-texto-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.pressSequentially("casa");
+      await field.blur();
+      await expect(field).not.toBeFocused();
+      await expectScreen(page, "casa", "2/2/0/0");
+      await expectButtonInSight(page);
+      await expectNoNotice({ page, field, dialogs: [] });
+      await capture(page, testInfo, `f008-estado-5-con-texto-${suffix}`);
+    });
+  }
+
+  // State 6: keyboard open, the field active: empty, "casa" and the phrase of 50.
+  for (const size of FULL_SCREENS_WITH_KEYBOARD) {
+    for (const { slug, text, counts } of F007_KEYBOARD) {
+      const fileName = `f008-estado-6-teclado-${slug}-${size.width}x${size.height}-${name}.png`;
+
+      test(`TC-117 — captura ${fileName}`, async ({ page }, testInfo) => {
+        await open(page, size, scheme);
+        const field = page.getByTestId("text-field");
+        await field.focus();
+        if (text) await field.pressSequentially(text);
+        await expect(field).toBeFocused();
+        await expectScreen(page, text, counts);
+        expect(await page.evaluate(() => window.scrollY), "scroll").toBe(0);
+        await expectButtonInSight(page);
+        await expectNoNotice({ page, field, dialogs: [] });
+        await capture(page, testInfo, fileName);
+      });
+    }
+  }
+
+  // State 7: the notice on screen ("casa", "ç", then "sol"), with the keyboard closed and
+  // open. The clock is paused, so the notice is there in the screenshot.
+  for (const [size, keyboard] of [
+    ...FULL_SCREENS.map((size) => [size, false] as const),
+    ...FULL_SCREENS_WITH_KEYBOARD.map((size) => [size, true] as const),
+  ]) {
+    const slug = keyboard ? "aviso-teclado" : "aviso";
+    const fileName = `f008-estado-7-${slug}-${size.width}x${size.height}-${name}.png`;
+
+    test(`TC-118 — captura ${fileName}`, async ({ page }, testInfo) => {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ colorScheme: scheme });
+      const app = await openAppPaused(page);
+      await clearCasa(app);
+      await type(app, "sol");
+      if (!keyboard) await app.field.blur();
+      await expectScreen(page, "sol", "1/2/0/0");
+      await expectNoticeShown(app);
+      await expectNoticeWithItsHeight(page);
+      await expectButtonInSight(page);
+      await capture(page, testInfo, fileName);
+    });
+  }
+
+  for (const size of NARROW_FULL_SCREENS) {
+    const fileName = `f008-estado-9-angosto-${size.width}x${size.height}-${name}.png`;
+
+    test(`TC-117 — captura ${fileName}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.pressSequentially("casa");
+      await field.blur();
+      await expectScreen(page, "casa", "2/2/0/0");
+      await expectButtonInSight(page);
+      await expectNoSidewaysScroll(page);
+      await capture(page, testInfo, fileName);
+    });
+  }
+}
+
+// F-007, batch 1: the button Borrar (the states of F-007 §5.8). Each screenshot proves first
+// what is on screen: the button is there, with the counts and the notice of its state.
+const NARROWEST_WITH_20PX = { width: 360, height: 780 };
+const PRESSED_BACKGROUND = { light: "rgb(17, 34, 17)", dark: "rgb(245, 245, 238)" };
 
 async function expectButtonInSight(page: Page) {
   const button = page.getByTestId("clear-button");
