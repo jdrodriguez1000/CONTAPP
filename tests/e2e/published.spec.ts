@@ -1,4 +1,5 @@
-import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { test, expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { startAppServer } from "./app-server";
 import {
   expectColoredLetters,
   expectColorsAligned,
@@ -13,7 +14,9 @@ import {
   TRANSPARENT,
 } from "./color-helpers";
 import {
+  APP_NAME,
   changeMode,
+  CLEAR_BUTTON_TEXT,
   expectCleared,
   expectEmptied,
   expectEntered,
@@ -31,6 +34,7 @@ import {
   selectionOf,
   tapClearButton,
   type,
+  waitForOfflineCopy,
   watchRequests,
   withPausedClock,
   type App,
@@ -73,7 +77,7 @@ test("P-2: la dirección publicada abre con el título Contapp", async ({ page }
 // Counts are written as "vowel/consonant/digit/other".
 
 const ZERO = "0/0/0/0";
-const EVIDENCE = "_project/slices/VS-005/evidence/published";
+const EVIDENCE = "_project/slices/VS-006/evidence/published";
 const CARDS = [
   { key: "vowel", name: "Vocales" },
   { key: "consonant", name: "Consonantes" },
@@ -617,3 +621,234 @@ for (const { scheme, mode, suffix } of CLEAR_MODES) {
     await expectPainted(page, "CVC");
   });
 }
+
+// ---------------------------------------------------------------------------
+// P-9 (plan VS-006 §3 and §5.1): the name, the icon, the full screen and the opening without
+// internet on the published version. TC-115 and TC-116 ask the same as in home-screen.spec.ts.
+
+// The full screen of the iPhone of 390 x 844, below its zone of the hour of 47 px.
+const FULL_SCREEN = { width: 390, height: 797 };
+
+// The one <link> of this kind, in the head, with the exact address of the contract, and where
+// it points: the published address itself.
+async function declaredAddress(page: Page, rel: string, href: string) {
+  await expect(page.locator(`link[rel="${rel}"]`), `link rel="${rel}"`).toHaveCount(1);
+  await expect(page.locator(`head > link[rel="${rel}"]`), `rel="${rel}" in the head`).toHaveCount(1);
+  await expect(page.locator(`link[rel="${rel}"]`)).toHaveAttribute("href", href);
+  const address = new URL(href, page.url());
+  expect(address.origin, `address of the ${rel}`).toBe(new URL(page.url()).origin);
+  return address.href;
+}
+
+async function readManifest(page: Page, context: BrowserContext) {
+  const address = await declaredAddress(page, "manifest", "/manifest.webmanifest");
+  const response = await context.request.get(address);
+  expect(response.status(), "HTTP status of the manifest").toBe(200);
+  return { manifest: (await response.json()) as Record<string, unknown>, address };
+}
+
+type Rgb = [number, number, number];
+const BOARD: Rgb = [20, 32, 23]; // #142017
+const VOWEL: Rgb = [255, 123, 114]; // #ff7b72
+const CONSONANT: Rgb = [130, 177, 255]; // #82b1ff
+const DIGIT: Rgb = [255, 183, 77]; // #ffb74d
+const ICON_SIZE = 180;
+const COLOR_TOLERANCE = 12;
+// F-008 §5.1, rule 3: the drawing stays 12 px or more away from each side.
+const MARGIN = 12;
+
+// Points of the PNG and their color (plan §5.1 and the exact drawing of F-008 §5.1).
+const SAMPLES: Array<{ what: string; x: number; y: number; color: Rgb }> = [
+  { what: "board, top left", x: 10, y: 10, color: BOARD },
+  { what: "board, bottom right", x: 170, y: 170, color: BOARD },
+  { what: 'stick of "a"', x: 64, y: 120, color: VOWEL },
+  { what: 'stick of "b"', x: 86, y: 70, color: CONSONANT },
+  { what: 'stick of "1"', x: 156, y: 100, color: DIGIT },
+  { what: 'left of the circle of "a"', x: 24, y: 110, color: VOWEL },
+  { what: 'top of the circle of "a"', x: 44, y: 90, color: VOWEL },
+  { what: 'inside the circle of "a"', x: 44, y: 110, color: BOARD },
+  { what: 'right of the circle of "b"', x: 126, y: 110, color: CONSONANT },
+  { what: 'top of the circle of "b"', x: 106, y: 90, color: CONSONANT },
+  { what: 'inside the circle of "b"', x: 106, y: 110, color: BOARD },
+  { what: 'little stroke of "1"', x: 149, y: 57, color: DIGIT },
+];
+
+// The pixels of the downloaded file, decoded in an empty page (L-049).
+async function decodeIcon(context: BrowserContext, file: Buffer) {
+  const decoder = await context.newPage();
+  const result = await decoder.evaluate(
+    async ({ source, points, board, margin, tolerance }) => {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const drawing = canvas.getContext("2d") as CanvasRenderingContext2D;
+      drawing.drawImage(image, 0, 0);
+      const { data } = drawing.getImageData(0, 0, canvas.width, canvas.height);
+      let notOpaque = 0;
+      let inTheMargin = 0;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          const at = (y * canvas.width + x) * 4;
+          if (data[at + 3] !== 255) notOpaque++;
+          const inside =
+            x >= margin && x < canvas.width - margin && y >= margin && y < canvas.height - margin;
+          if (!inside && board.some((channel, c) => Math.abs(data[at + c] - channel) > tolerance)) {
+            inTheMargin++;
+          }
+        }
+      }
+      const colors = points.map(({ x, y }) => [
+        ...data.slice((y * canvas.width + x) * 4, (y * canvas.width + x) * 4 + 3),
+      ]);
+      return { width: image.width, height: image.height, notOpaque, inTheMargin, colors };
+    },
+    {
+      source: `data:image/png;base64,${file.toString("base64")}`,
+      points: SAMPLES.map(({ x, y }) => ({ x, y })),
+      board: BOARD,
+      margin: MARGIN,
+      tolerance: COLOR_TOLERANCE,
+    },
+  );
+  await decoder.close();
+  return result;
+}
+
+// The usual screen, with its title, its button, its label and its 4 painted images.
+async function expectUsualScreen(app: App) {
+  const { page } = app;
+  await expect(page).toHaveTitle(APP_NAME);
+  await expect(page.getByTestId("app-title")).toHaveText(APP_NAME);
+  await expect(page.getByTestId("clear-button")).toBeVisible();
+  await expect(page.getByTestId("clear-button")).toHaveText(CLEAR_BUTTON_TEXT);
+  await expect(page.getByLabel("Escribe una palabra o frase")).toHaveAttribute(
+    "data-testid",
+    "text-field",
+  );
+  await expectEmptyScreen(app);
+  await expectNoNotice(app);
+  await expectImagesPainted(page);
+}
+
+test("TC-115 — publicada: la app publica su nombre, exactamente Contapp, desde su propia dirección (CA-63, C-010, C-013)", async ({
+  page,
+  context,
+}) => {
+  await openPublished(page);
+
+  const { manifest } = await readManifest(page, context);
+
+  expect(manifest.name, "name of the manifest").toBe(APP_NAME);
+  expect(manifest.short_name, "short_name of the manifest").toBe(APP_NAME);
+  expect(manifest.lang, "lang of the manifest").toBe("es-CO");
+  expect(Object.keys(manifest), "keys of the manifest").not.toContain("icons");
+  await expect(page).toHaveTitle(APP_NAME);
+  await expect(page.getByTestId("app-title")).toHaveText(APP_NAME);
+});
+
+test("TC-115 — publicada: el ícono se descarga de la dirección publicada: PNG de 180 × 180, sin ningún píxel transparente y con el dibujo «a b 1» de colores (CA-63, C-010)", async ({
+  page,
+  context,
+}) => {
+  await openPublished(page);
+  const address = await declaredAddress(page, "apple-touch-icon", "/apple-touch-icon.png");
+  await expect(page.locator('link[rel="apple-touch-icon"]')).not.toHaveAttribute("sizes");
+
+  const response = await context.request.get(address);
+
+  expect(response.status(), "HTTP status of the icon").toBe(200);
+  expect(response.headers()["content-type"], "content-type of the icon").toMatch(/^image\/png/);
+  const file = await response.body();
+  expect(file.subarray(0, 8).toString("hex"), "first bytes of a PNG file").toBe("89504e470d0a1a0a");
+  const icon = await decodeIcon(context, file);
+  expect({ width: icon.width, height: icon.height }, "size of the icon").toEqual({
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+  });
+  expect(icon.notOpaque, "pixels with any transparency").toBe(0);
+  const wrong = SAMPLES.flatMap((sample, index) => {
+    const seen = icon.colors[index];
+    const off = sample.color.some((channel, c) => Math.abs(seen[c] - channel) > COLOR_TOLERANCE);
+    return off ? [`${sample.what} (${sample.x}, ${sample.y}): ${seen} for ${sample.color}`] : [];
+  });
+  expect(wrong, "points of the drawing with another color").toEqual([]);
+  expect(icon.inTheMargin, `pixels of the drawing less than ${MARGIN} px from a side`).toBe(0);
+});
+
+test("TC-116 — publicada: la app declara que se abre a pantalla completa desde su dirección, y esa página de inicio abre como recién abierta (CA-64, C-012)", async ({
+  page,
+  context,
+}, testInfo) => {
+  await page.setViewportSize(FULL_SCREEN);
+  await page.emulateMedia({ colorScheme: "light" });
+  const app = await openPublished(page);
+  const origin = new URL(page.url()).origin;
+
+  const { manifest, address } = await readManifest(page, context);
+
+  expect(manifest.display, "display of the manifest").toBe("standalone");
+  expect(new URL(String(manifest.start_url), address).href, "start page").toBe(`${origin}/`);
+  expect(new URL(String(manifest.scope), address).href, "scope").toBe(`${origin}/`);
+  expect(manifest, "the whole manifest").toEqual({
+    name: APP_NAME,
+    short_name: APP_NAME,
+    lang: "es-CO",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+  });
+
+  const response = await page.goto(new URL(String(manifest.start_url), address).href);
+
+  expect(response?.status(), "HTTP status of the start page").toBe(200);
+  expect(page.url(), "no redirect from the start page").toBe(`${origin}/`);
+  await expectUsualScreen(app);
+  await expectPainted(page, "");
+  await expectGroupImages(page, COLORS.light);
+
+  await saveEvidence(page, testInfo, "tc-116-al-abrir.png");
+});
+
+// The published version seen through the test server, which only passes on each request and
+// its answer, so that the network can be cut (plan §5.3). `setOffline` is not used: it is not
+// documented to reach a service worker in WebKit (L-121).
+test('TC-122 — publicada, sin conexión: abrir, cortar la red y recargar: la pantalla de siempre con sus 4 imágenes pintadas, y "casa" da 2/2/0/0 (CA-70, C-010, C-012, D-017)', async ({
+  page,
+  context,
+}, testInfo) => {
+  const publishedUrl = process.env.E2E_BASE_URL;
+  expect(publishedUrl, "E2E_BASE_URL must hold the published address").toBeTruthy();
+  const server = await startAppServer({ upstream: publishedUrl });
+  try {
+    await page.emulateMedia({ colorScheme: "light" });
+    const dialogs: string[] = [];
+    page.on("dialog", (dialog) => {
+      dialogs.push(dialog.message());
+      void dialog.dismiss();
+    });
+    const response = await page.goto(server.url);
+    expect(response?.status(), "HTTP status of the published page").toBe(200);
+    const app: App = { page, field: page.getByTestId("text-field"), dialogs };
+    await expectUsualScreen(app);
+    await waitForOfflineCopy(page);
+
+    server.setNetwork("down");
+    // Proves the network is really cut: asked without the service worker, nothing answers.
+    await expect(context.request.get(server.url), "the network is cut").rejects.toThrow();
+    await page.reload();
+
+    await expectUsualScreen(app);
+    await type(app, "casa");
+    await expectState(app, "casa", "2/2/0/0");
+    await expectPainted(page, "CVCV");
+
+    // The picture shows the text with the keyboard closed.
+    await app.field.blur();
+    await saveEvidence(page, testInfo, "tc-122-sin-conexion.png");
+  } finally {
+    await server.close();
+  }
+});

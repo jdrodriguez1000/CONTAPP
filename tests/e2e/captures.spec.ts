@@ -22,8 +22,12 @@ import {
   selectionOf,
   tapClearButton,
   type,
+  waitForOfflineCopy,
+  withPausedClock,
   type App,
 } from "./field-helpers";
+import { startAppServer, type AppServer } from "./app-server";
+import { COLORS, imageStyle, KEYS } from "./group-helpers";
 import { CARD_MIN_HEIGHTS, readMinHeights } from "./notice-helpers";
 
 // Screenshots for the designer's visual review: the states of F-004
@@ -34,6 +38,9 @@ import { CARD_MIN_HEIGHTS, readMinHeights } from "./notice-helpers";
 // And the states of F-007 (_project/design/F-007/mockup-a.html, plan VS-005 §4): batch 1 has
 // 1, 2, 3, 4 (before touching), 5, 7 and 8; batch 2 adds 4b (after touching with the notice
 // on screen) and 6 (after touching). Their files start with "f007-".
+// And the states of F-008 (F-008 §5.6, plan VS-006 §4, batch 1): 4, 5, 6, 7 and 9, in the
+// size of the full screen. Their files start with "f008-".
+// And the states 1 and 5 of F-009 without internet (plan VS-006 §4, batch 2), "f009-".
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -363,16 +370,224 @@ for (const { scheme, name } of SCHEMES) {
   }
 }
 
-// F-007, batch 1: the button Borrar (the states of F-007 §5.8). Each screenshot proves first
-// what is on screen: the button is there, with the counts and the notice of its state.
-const NARROWEST_WITH_20PX = { width: 360, height: 780 };
-const PRESSED_BACKGROUND = { light: "rgb(17, 34, 17)", dark: "rgb(245, 245, 238)" };
-// What the page keeps in sight with the keyboard open: the 4 groups end above the limit.
+// What is written in the screenshots with the keyboard open (F-007 and F-008). For F-007 the
+// page keeps in sight there the 4 groups, which end above the limit.
 const F007_KEYBOARD = [
   { slug: "vacio", text: "", counts: "0/0/0/0" },
   { slug: "casa", text: "casa", counts: "2/2/0/0" },
   { slug: "frase-50", text: FIFTY_PHRASE, counts: "17/20/0/1" },
 ];
+
+// F-008, batch 1 of VS-006: the app at full screen (simulated), that is, the screen less
+// the zone of the hour, which the page does not draw (plan VS-006 §5.1). With the keyboard
+// open, also less the keyboard and its bar. Whether things fit is TC-117 in
+// home-screen.spec.ts: each screenshot only proves what is written and that Borrar is whole.
+const FULL_SCREENS = [
+  { width: 390, height: 797 },
+  { width: 320, height: 548 },
+];
+const FULL_SCREENS_WITH_KEYBOARD = [
+  { width: 390, height: 449 },
+  { width: 320, height: 288 },
+];
+// State 9: the narrow screens, with "casa", as in the mockup (section 6).
+const NARROW_FULL_SCREENS = [
+  { width: 320, height: 548 },
+  { width: 360, height: 733 },
+];
+
+async function expectNoSidewaysScroll(page: Page) {
+  const sizes = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  expect(sizes.scroll, "horizontal scroll of the page").toBeLessThanOrEqual(sizes.client);
+}
+
+for (const { scheme, name } of SCHEMES) {
+  for (const size of FULL_SCREENS) {
+    const suffix = `${size.width}x${size.height}-${name}.png`;
+
+    // State 4: just opened from the icon.
+    test(`TC-117 — captura f008-estado-4-recien-abierta-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      await expectScreen(page, "", "0/0/0/0");
+      await expectButtonInSight(page);
+      await expectNoNotice({ page, field: page.getByTestId("text-field"), dialogs: [] });
+      await capture(page, testInfo, `f008-estado-4-recien-abierta-${suffix}`);
+    });
+
+    // State 5: with text, keyboard closed.
+    test(`TC-117 — captura f008-estado-5-con-texto-${suffix}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.pressSequentially("casa");
+      await field.blur();
+      await expect(field).not.toBeFocused();
+      await expectScreen(page, "casa", "2/2/0/0");
+      await expectButtonInSight(page);
+      await expectNoNotice({ page, field, dialogs: [] });
+      await capture(page, testInfo, `f008-estado-5-con-texto-${suffix}`);
+    });
+  }
+
+  // State 6: keyboard open, the field active: empty, "casa" and the phrase of 50.
+  for (const size of FULL_SCREENS_WITH_KEYBOARD) {
+    for (const { slug, text, counts } of F007_KEYBOARD) {
+      const fileName = `f008-estado-6-teclado-${slug}-${size.width}x${size.height}-${name}.png`;
+
+      test(`TC-117 — captura ${fileName}`, async ({ page }, testInfo) => {
+        await open(page, size, scheme);
+        const field = page.getByTestId("text-field");
+        await field.focus();
+        if (text) await field.pressSequentially(text);
+        await expect(field).toBeFocused();
+        await expectScreen(page, text, counts);
+        expect(await page.evaluate(() => window.scrollY), "scroll").toBe(0);
+        await expectButtonInSight(page);
+        await expectNoNotice({ page, field, dialogs: [] });
+        await capture(page, testInfo, fileName);
+      });
+    }
+  }
+
+  // State 7: the notice on screen ("casa", "ç", then "sol"), with the keyboard closed and
+  // open. The clock is paused, so the notice is there in the screenshot.
+  for (const [size, keyboard] of [
+    ...FULL_SCREENS.map((size) => [size, false] as const),
+    ...FULL_SCREENS_WITH_KEYBOARD.map((size) => [size, true] as const),
+  ]) {
+    const slug = keyboard ? "aviso-teclado" : "aviso";
+    const fileName = `f008-estado-7-${slug}-${size.width}x${size.height}-${name}.png`;
+
+    test(`TC-118 — captura ${fileName}`, async ({ page }, testInfo) => {
+      await page.setViewportSize(size);
+      await page.emulateMedia({ colorScheme: scheme });
+      const app = await openAppPaused(page);
+      await clearCasa(app);
+      await type(app, "sol");
+      if (!keyboard) await app.field.blur();
+      await expectScreen(page, "sol", "1/2/0/0");
+      await expectNoticeShown(app);
+      await expectNoticeWithItsHeight(page);
+      await expectButtonInSight(page);
+      await capture(page, testInfo, fileName);
+    });
+  }
+
+  for (const size of NARROW_FULL_SCREENS) {
+    const fileName = `f008-estado-9-angosto-${size.width}x${size.height}-${name}.png`;
+
+    test(`TC-117 — captura ${fileName}`, async ({ page }, testInfo) => {
+      await open(page, size, scheme);
+      const field = page.getByTestId("text-field");
+      await field.pressSequentially("casa");
+      await field.blur();
+      await expectScreen(page, "casa", "2/2/0/0");
+      await expectButtonInSight(page);
+      await expectNoSidewaysScroll(page);
+      await capture(page, testInfo, fileName);
+    });
+  }
+}
+
+// F-009, batch 2 of VS-006: the app opened without internet (F-009 §5.1), states 1 (empty)
+// and 5 ("pingüino"; the notice, after a "ç"), at full screen, with the keyboard closed. Each
+// one has its own server, whose network is cut once the copy of the app is there.
+const OFFLINE_STATES: Array<{
+  tc: string;
+  slug: string;
+  reach: (app: App) => Promise<void>;
+}> = [
+  {
+    tc: "TC-122",
+    slug: "f009-estado-1-sin-conexion-vacio",
+    reach: async (app) => {
+      // The loading above leaves the field with focus; state 1 is just opened (D-059).
+      await app.field.blur();
+      await expect(app.field).not.toBeFocused();
+      await expectScreen(app.page, "", "0/0/0/0");
+      await expectNoNotice(app);
+    },
+  },
+  {
+    tc: "TC-124",
+    slug: "f009-estado-5-sin-conexion-pinguino",
+    reach: async (app) => {
+      await type(app, "ping\u{00FC}ino");
+      await app.field.blur();
+      await expectScreen(app.page, "ping\u{00FC}ino", "4/4/0/0");
+      await expectNoNotice(app);
+    },
+  },
+  {
+    tc: "TC-124",
+    slug: "f009-estado-5-sin-conexion-aviso",
+    reach: async (app) => {
+      await type(app, "ping\u{00FC}ino");
+      await type(app, C_CEDILLA);
+      await expectCleared(app, "typing c with cedilla without internet");
+      await app.field.blur();
+      await expectNoticeShown(app);
+      await expectNoticeWithItsHeight(app.page);
+    },
+  },
+];
+
+// The 4 images are there, each in the color of its group. Their size changes with the width
+// of the screen, so it is not asked here.
+async function expectImagesOfTheGroups(page: Page, scheme: "light" | "dark") {
+  for (const key of KEYS) {
+    const image = await imageStyle(page, key);
+    expect(image.mask, `image of ${key}`).toContain("data:image/svg+xml");
+    expect(image.backgroundColor, `color of the image of ${key}`).toBe(COLORS[scheme][key]);
+  }
+}
+
+// Opens with internet, waits for the copy, cuts the network and loads again, with the clock
+// paused so the notice is still there in the screenshot.
+async function openWithoutInternet(page: Page, server: AppServer): Promise<App> {
+  const field = page.getByTestId("text-field");
+  await page.goto(server.url);
+  await expect(field).toBeVisible();
+  await waitForOfflineCopy(page);
+  server.setNetwork("down");
+  return withPausedClock(page, async () => {
+    await page.reload();
+    await expect(field).toBeVisible();
+    await expect.poll(() => readCounts(page)).toBe("0/0/0/0");
+    await field.focus();
+    return { page, field, dialogs: [] };
+  });
+}
+
+for (const { scheme, name } of SCHEMES) {
+  for (const size of FULL_SCREENS) {
+    for (const { tc, slug, reach } of OFFLINE_STATES) {
+      const fileName = `${slug}-${size.width}x${size.height}-${name}.png`;
+
+      test(`${tc} — captura ${fileName}`, async ({ page }, testInfo) => {
+        await page.setViewportSize(size);
+        await page.emulateMedia({ colorScheme: scheme });
+        const server = await startAppServer();
+        try {
+          const app = await openWithoutInternet(page, server);
+          await reach(app);
+          await expectImagesOfTheGroups(page, scheme);
+          await expectButtonInSight(page);
+          await capture(page, testInfo, fileName);
+        } finally {
+          await server.close();
+        }
+      });
+    }
+  }
+}
+
+// F-007, batch 1: the button Borrar (the states of F-007 §5.8). Each screenshot proves first
+// what is on screen: the button is there, with the counts and the notice of its state.
+const NARROWEST_WITH_20PX = { width: 360, height: 780 };
+const PRESSED_BACKGROUND = { light: "rgb(17, 34, 17)", dark: "rgb(245, 245, 238)" };
 
 async function expectButtonInSight(page: Page) {
   const button = page.getByTestId("clear-button");

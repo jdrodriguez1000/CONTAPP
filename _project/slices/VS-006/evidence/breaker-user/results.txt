@@ -1,0 +1,35 @@
+VS-006 — breaker-user — results of tests/e2e/BRK-U-repro.spec.ts (project iphone, workers=1), commit b7d79af, 2026-12-04
+Transcribed by hand from the output of the compact reporter (the guard does not allow redirecting it).
+
+Runs of each test with its final code:
+  BRK-U-1 (4 red + 2 controls): --repeat-each=3, then once more in the final full run.
+  BRK-U-2, BRK-U-3, BRK-U-4, resisted: --repeat-each=3, then once more in the final full run.
+  Controls: also --repeat-each=3 with --grep=control (21 of 21 passed).
+
+Final full run: 16 failed, 9 passed.
+
+BRK-U-1  reload, 500                 FAIL  copies of the app left: 0 | did not open: page.goto: Response served by service worker is an error
+BRK-U-1  new page, 500               FAIL  copies of the app left: 0 | did not open: (same)
+BRK-U-1  reload, cut                 FAIL  copies of the app left: 0 | did not open: (same)
+BRK-U-1  close and open again, 500   FAIL  copies of the app left: 0 | did not open: (same)
+BRK-U-1  control: one online opening brings the copy back                PASS
+BRK-U-1  control: two overlapping openings without failure keep a copy   PASS
+BRK-U-2  all files silent            FAIL  counts 0/0/0/0, images false
+BRK-U-2  all files cut               FAIL  counts 0/0/0/0, images false
+BRK-U-2  only the code cut           FAIL  counts 0/0/0/0
+BRK-U-2  only the code silent        FAIL  counts 0/0/0/0
+BRK-U-2  only the style cut          FAIL  images false
+BRK-U-2  files take 10 s             FAIL  counts 0/0/0/0, images false
+BRK-U-2  control: old version opens whole afterwards (silent)            PASS
+BRK-U-2  control: old version opens whole afterwards (cut)               PASS
+BRK-U-2  control: same version, only the page answers                    PASS
+BRK-U-3  manifest.webmanifest        FAIL  no app on screen, it shows: { "name": "Contapp", ...
+BRK-U-3  apple-touch-icon.png        FAIL  no app on screen, it shows: PNG bytes
+BRK-U-3  sw.js                       FAIL  no app on screen, it shows: code
+BRK-U-3  the code in /assets/        FAIL  no app on screen, it shows: code
+BRK-U-3  control: one online opening repairs it                          PASS
+BRK-U-4  every answer takes 3 s      FAIL  version on each of the three openings: 1, 1, 1
+BRK-U-4  only the page takes 3 s     FAIL  version on each of the three openings: 1, 1, 1
+BRK-U-4  control: answers of 1.5 s                                       PASS
+resisted server answers 500 to /                                         PASS
+resisted server answers 500 to everything                                PASS

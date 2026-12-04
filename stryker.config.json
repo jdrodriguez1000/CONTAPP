@@ -3,7 +3,7 @@
   "vitest": {
     "configFile": "vitest.config.ts"
   },
-  "mutate": ["src/counting.ts", "src/inputFilter.ts"],
+  "mutate": ["src/counting.ts", "src/inputFilter.ts", "src/offlineCopy.ts"],
   "reporters": ["clear-text", "progress"],
   "tempDirName": ".stryker-tmp",
   "thresholds": {

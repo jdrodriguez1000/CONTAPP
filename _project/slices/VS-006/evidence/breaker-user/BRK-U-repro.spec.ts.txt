@@ -1,0 +1,291 @@
+import { createServer } from "node:http";
+import type { AddressInfo, Socket } from "node:net";
+import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { startAppServer, type AppServer } from "./app-server";
+import { readCopies, readCounts, waitForOfflineCopy } from "./field-helpers";
+
+// Reproductions of the breaker-user, VS-006. In front of the server of the tester there is a
+// small proxy that can slow down, cut, silence or fail single files.
+
+type Action = { delay?: number; end?: "silent" | "cut" | 500 };
+
+async function startProxy(base: AppServer) {
+  let rule: (path: string) => Action = () => ({});
+  let down = false;
+  const sockets = new Set<Socket>();
+  const server = createServer(async (req, res) => {
+    if (down) return void req.socket.destroy();
+    const path = req.url ?? "/";
+    const { delay = 0, end } = rule(path);
+    if (end === "silent") return;
+    if (delay) await new Promise((done) => setTimeout(done, delay));
+    if (end === "cut") return void req.socket.destroy();
+    if (end === 500) {
+      res.writeHead(500);
+      return void res.end("error");
+    }
+    const answer = await fetch(new URL(path, base.url)).catch(() => null);
+    if (!answer) return void res.destroy();
+    const body = Buffer.from(await answer.arrayBuffer());
+    res.writeHead(answer.status, {
+      "Content-Type": answer.headers.get("content-type") ?? "",
+      "Cache-Control": "no-cache",
+    });
+    res.end(body);
+  });
+  server.on("connection", (socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+  });
+  await new Promise<void>((listening) => server.listen(0, "localhost", listening));
+  return {
+    url: `http://localhost:${(server.address() as AddressInfo).port}/`,
+    set(next: (path: string) => Action) {
+      rule = next;
+    },
+    network(up: boolean) {
+      down = !up;
+      if (down) sockets.forEach((socket) => socket.destroy());
+    },
+    async close() {
+      const closed = new Promise<void>((done) => server.close(() => done()));
+      sockets.forEach((socket) => socket.destroy());
+      await closed;
+    },
+  };
+}
+
+let base: AppServer;
+let proxy: Awaited<ReturnType<typeof startProxy>>;
+
+test.beforeEach(async () => {
+  base = await startAppServer();
+  proxy = await startProxy(base);
+});
+test.afterEach(async () => {
+  await proxy.close();
+  await base.close();
+});
+
+async function openWithCopy(page: Page) {
+  await page.goto(proxy.url);
+  await expect(page.getByTestId("text-field")).toBeVisible();
+  await waitForOfflineCopy(page);
+  await page.waitForLoadState("networkidle");
+}
+
+const versionOf = (page: Page) =>
+  page.evaluate(() => document.querySelector('meta[name="test-version"]')?.getAttribute("content"));
+
+// What a teacher gets from the screen that is open: does "casa" count, and are the images there?
+async function useIt(page: Page, testInfo: TestInfo) {
+  if ((await page.getByTestId("count-vowel").count()) === 0) {
+    await page.screenshot({ path: testInfo.outputPath("screen.png"), timeout: 2000 }).catch(() => undefined);
+    const text = await page.evaluate(() => document.body?.innerText.slice(0, 60) ?? "");
+    return { counts: `no app on screen, it shows: ${JSON.stringify(text)}`, images: false };
+  }
+  const field = page.getByTestId("text-field");
+  await field.pressSequentially("casa", { timeout: 2000 }).catch(() => undefined);
+  await page.screenshot({ path: testInfo.outputPath("screen.png"), timeout: 2000 }).catch(() => undefined);
+  const counts = await readCounts(page);
+  const images = await page.evaluate(() => {
+    const number = document.querySelector('[data-testid="count-vowel"]');
+    return !!number && getComputedStyle(number, "::before").content !== "none";
+  });
+  return { counts, images };
+}
+
+// With no network at all: opens the address in a new page and uses it.
+async function useWithoutInternet(page: Page, testInfo: TestInfo) {
+  proxy.network(false);
+  const other = await page.context().newPage();
+  const opened = await other.goto(proxy.url, { timeout: 8000 }).then(
+    () => "opened",
+    (error: Error) => `did not open: ${error.message.split("\n")[0]}`,
+  );
+  if (opened !== "opened") return { opened, counts: "", images: false };
+  return { opened, ...(await useIt(other, testInfo)) };
+}
+
+const WORKS = { counts: "2/2/0/0", images: true };
+
+// BRK-U-1: a second opening while the new version is still being copied, and it fails.
+for (const [second, failure] of [
+  ["reload", 500],
+  ["new page", 500],
+  ["reload", "cut"],
+  ["close and open again", 500],
+] as const) {
+  test(`BRK-U-1 — two openings of a new version overlap and the second download fails (${second}, ${failure}): the phone is left with no copy`, async ({
+    page,
+  }, testInfo) => {
+    const target = await twoOpenings(page, second, failure);
+    expect.soft((await readCopies(target)).names.length, "copies of the app left").toBeGreaterThan(0);
+    expect(await useWithoutInternet(target, testInfo), "opening without internet").toEqual({
+      opened: "opened",
+      ...WORKS,
+    });
+  });
+}
+
+// Two openings of a new version that overlap; the second download of one file fails.
+async function twoOpenings(page: Page, second: "reload" | "new page" | "close and open again", failure: 500 | "cut") {
+  await openWithCopy(page);
+  base.publishVersion(2);
+  // First opening: a file that only the copy asks for takes 2 s.
+  proxy.set((path) => (path === "/apple-touch-icon.png" ? { delay: 2000 } : {}));
+  await page.reload();
+  await page.waitForTimeout(500);
+  // Second opening: its request of that file fails, after the first one has finished.
+  proxy.set((path) => (path === "/apple-touch-icon.png" ? { delay: 3500, end: failure } : {}));
+  const target = second === "reload" ? page : await page.context().newPage();
+  if (second === "close and open again") await page.close();
+  if (second === "reload") await target.reload();
+  else await target.goto(proxy.url);
+  // A cut request is asked again by the browser, up to 4 times of 3.5 s each.
+  await target.waitForTimeout(failure === "cut" ? 18_000 : 7000);
+  return target;
+}
+
+// Control of BRK-U-1: one opening with internet brings the copy back.
+test("BRK-U-1 control — after losing the copy, one opening with internet brings it back", async ({
+  page,
+}, testInfo) => {
+  const target = await twoOpenings(page, "reload", 500);
+  expect((await readCopies(target)).names).toEqual([]);
+  proxy.set(() => ({}));
+  await openWithCopy(target);
+  expect(await useWithoutInternet(target, testInfo)).toEqual({ opened: "opened", ...WORKS });
+});
+
+// Control of BRK-U-1: the same two openings with no failure keep a copy.
+test("BRK-U-1 control — two overlapping openings with no failure: a copy is left and opens without internet", async ({
+  page,
+}, testInfo) => {
+  await openWithCopy(page);
+  base.publishVersion(2);
+  proxy.set((path) => (path === "/apple-touch-icon.png" ? { delay: 2000 } : {}));
+  await page.reload();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await page.waitForTimeout(7000);
+  expect(await useWithoutInternet(page, testInfo)).toEqual({ opened: "opened", ...WORKS });
+});
+
+// BRK-U-2: the new page arrives but its files do not, with a whole old copy on the phone.
+const ASSETS = (path: string) => path.startsWith("/assets/");
+const NOT_THE_PAGE = (path: string) => path !== "/" && path !== "/sw.js";
+for (const [name, which, action] of [
+  ["all files silent", NOT_THE_PAGE, { end: "silent" }],
+  ["all files cut", NOT_THE_PAGE, { end: "cut" }],
+  ["only the code cut", (p: string) => ASSETS(p) && p.endsWith(".js"), { end: "cut" }],
+  ["only the code silent", (p: string) => ASSETS(p) && p.endsWith(".js"), { end: "silent" }],
+  ["only the style cut", (p: string) => ASSETS(p) && p.endsWith(".css"), { end: "cut" }],
+  ["files take 10 s", ASSETS, { delay: 10_000 }],
+] as Array<[string, (p: string) => boolean, Action]>) {
+  test(`BRK-U-2 — new version, the page arrives and its files do not (${name}): 3.5 s after opening the app is not usable`, async ({
+    page,
+  }, testInfo) => {
+    await openWithCopy(page);
+    base.publishVersion(2);
+    proxy.set((path) => (which(path) ? action : {}));
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForTimeout(3500);
+    expect(await useIt(page, testInfo), "3.5 s after asking to open").toEqual(WORKS);
+  });
+}
+
+// Control of BRK-U-2: the old copy stays whole, and without internet it opens.
+for (const end of ["silent", "cut"] as const) {
+  test(`BRK-U-2 control — after that opening (files ${end}), without internet the old version opens whole`, async ({
+    page,
+  }, testInfo) => {
+    await openWithCopy(page);
+    base.publishVersion(2);
+    proxy.set((path) => (NOT_THE_PAGE(path) ? { end } : {}));
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForTimeout(3500);
+    proxy.network(false);
+    const other = await page.context().newPage();
+    await other.goto(proxy.url);
+    expect(await versionOf(other)).toBe("1");
+    expect(await useIt(other, testInfo)).toEqual(WORKS);
+  });
+}
+
+// Control of BRK-U-2: same version, only the page answers: the copy gives the files.
+test("BRK-U-2 control — same version, only the page answers: the app works", async ({ page }, testInfo) => {
+  await openWithCopy(page);
+  proxy.set((path) => (NOT_THE_PAGE(path) ? { end: "silent" } : {}));
+  await page.reload({ waitUntil: "commit" });
+  await page.waitForTimeout(3500);
+  expect(await useIt(page, testInfo)).toEqual(WORKS);
+});
+
+// BRK-U-3: opening the address of a file of the app replaces the copy with that file.
+for (const file of ["manifest.webmanifest", "apple-touch-icon.png", "sw.js", "the code in /assets/"]) {
+  test(`BRK-U-3 — with internet, opening ${file} and then the app without internet: it no longer opens as the app`, async ({
+    page,
+  }, testInfo) => {
+    await openWithCopy(page);
+    const path = file.startsWith("the code")
+      ? await page.locator('script[type="module"]').getAttribute("src")
+      : `/${file}`;
+    await page.goto(new URL(path!, proxy.url).href).catch(() => undefined);
+    await page.waitForTimeout(1500);
+    expect(await useWithoutInternet(page, testInfo), "opening without internet").toEqual({
+      opened: "opened",
+      ...WORKS,
+    });
+  });
+}
+
+// Control of BRK-U-3: one more opening of the app with internet repairs the copy.
+test("BRK-U-3 control — after that, one opening of the app with internet repairs it", async ({ page }, testInfo) => {
+  await openWithCopy(page);
+  await page.goto(new URL("/manifest.webmanifest", proxy.url).href);
+  await page.waitForTimeout(1500);
+  await openWithCopy(page);
+  expect(await useWithoutInternet(page, testInfo)).toEqual({ opened: "opened", ...WORKS });
+});
+
+// BRK-U-4: internet that works but takes more than 2.5 s never brings the new version.
+for (const [name, slow] of [
+  ["every answer", () => true],
+  ["only the page", (path: string) => path === "/"],
+] as Array<[string, (p: string) => boolean]>) {
+  test(`BRK-U-4 — slow internet (${name} takes 3 s): after three openings the new version has not arrived`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await openWithCopy(page);
+    base.publishVersion(2);
+    proxy.set((path) => (slow(path) ? { delay: 3000 } : {}));
+    const seen: Array<string | null | undefined> = [];
+    for (let opening = 0; opening < 3; opening++) {
+      await page.reload();
+      seen.push(await versionOf(page));
+      await page.waitForTimeout(5000);
+    }
+    expect(seen[2], `version on each of the three openings: ${seen.join(", ")}`).toBe("2");
+  });
+}
+
+// Control of BRK-U-4: with answers of 1.5 s the first opening already shows the new version.
+test("BRK-U-4 control — answers of 1.5 s: the first opening shows the new version", async ({ page }) => {
+  await openWithCopy(page);
+  base.publishVersion(2);
+  proxy.set(() => ({ delay: 1500 }));
+  await page.reload();
+  expect(await versionOf(page)).toBe("2");
+});
+
+// What resisted: errors of the server with a copy on the phone.
+for (const path of ["/", "everything"]) {
+  test(`resisted — the server answers 500 to ${path}: the copy opens and works`, async ({ page }, testInfo) => {
+    await openWithCopy(page);
+    proxy.set((asked) => (path === "everything" || asked === path ? { end: 500 } : {}));
+    await page.reload();
+    expect(await useIt(page, testInfo)).toEqual(WORKS);
+  });
+}
