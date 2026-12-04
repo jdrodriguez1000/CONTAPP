@@ -372,3 +372,107 @@ Ninguno.
 | 15 | Saboteador | ✅ | TC-127: ayudante que no pasa el límite, lo pone en 0 o en 4 s, o pide los archivos por la red → reloj falso, cotas, carga. TC-128: abre la copia primero → marcas; no borra o mezcla → cachés; recarga sola o guarda sin abrir → (a); borra antes de completar → orden y "queda la vieja"; borra cachés ajenas → nombres |
 
 STATUS: DONE
+
+# Lote 4 - trabajo A — VS-006
+**Fecha:** 2026-12-04
+
+## Resumen
+Amplié `published.spec.ts` (P-9): TC-115 (2 pruebas) y TC-116 publicadas, y TC-122 "sin conexión, publicada" a través de `startAppServer({ upstream })`; `EVIDENCE` pasa a VS-006. **No corrí nada contra Vercel: mi guarda bloquea `E2E_BASE_URL=… npm run test:published`.** El rojo y el verde publicados los corre el Manager (comandos abajo). Ensayé contra la construcción local de HEAD `79f703d`: 23 de 23 en verde, y cada daño probado en rojo.
+
+## Archivos tocados
+| Archivo | Cambio |
+|---|---|
+| `tests/e2e/published.spec.ts` | `EVIDENCE` → `_project/slices/VS-006/evidence/published`; 4 pruebas nuevas al final y sus ayudas; imports. Las 19 anteriores y sus 8 llamadas de `expectNothingStored`, sin cambios |
+| `_project/slices/VS-006/reports/tester.md` | Esta sección |
+
+`app-server.ts` tuvo un arnés temporal de daños y quedó igual que en HEAD. Búsqueda de `TEMP|DAMAGE|ensayo|localhost:4173` en `tests/`: nada. `git status --porcelain --untracked-files=all`: solo `published.spec.ts` (antes de escribir este reporte); `_project/slices/VS-005/evidence/published/` sin cambios; no se creó `VS-006/evidence/published/`.
+
+## Para el Manager: comandos que faltan (Git Bash, en la carpeta de la rama)
+**1. Rojo, preview del último commit del lote 1:**
+`E2E_BASE_URL=https://contapp-fsr9zq18y-jdrodriguez1000-8207s-projects.vercel.app npm run test:published -- --global-timeout=600000`
+
+Esperado: **22 en verde y 1 en rojo** (inferido del ensayo local; no corrido contra esa dirección).
+- Rojo: TC-122 sin conexión. **La primera aserción que cae es `waitForOfflineCopy`: `Received: "no active service worker"`** (es el orden del plan: abrir → esperar la copia → cortar → recargar). La razón que escribe P-9, "la recarga sin conexión no abre", la comprobé en local sin ayudante y quitando por un momento esa espera: `page.reload: Failure when receiving data from the peer`.
+- TC-115 (×2) y TC-116 publicadas **deben pasar ahí: son control** (L-094), porque el lote 1 ya publicaba ícono y manifiesto. Sus daños, abajo.
+- **Después, borrar `_project/slices/VS-006/evidence/published/`** (L-050): las pruebas en verde de esa corrida también guardan capturas.
+
+**2. Control con ayudante, preview estable de la rama (`79f703d`):**
+`E2E_BASE_URL=https://contapp-git-feature-vs-00-9c11c6-jdrodriguez1000-8207s-projects.vercel.app npm run test:published -- --global-timeout=600000`
+
+Esperado: 23 en verde. El verde que cuenta como evidencia es el de la preview del **commit que se va a aceptar** (la dirección estable se mueve con cada subida: L-026, L-089). Si TC-055 o una de "nada guardado" falla, mirar primero la barra de Vercel (L-048, L-054).
+
+## Cobertura
+| Caso | Prueba (`published.spec.ts`) | Tipo | Restricción | Resultado (ensayo local) y rojo |
+|---|---|---|---|---|
+| TC-115 | Nombre en el manifiesto publicado, pestaña y pantalla | E2E publicada | C-010, C-013 | Verde. Control: rojo con el daño del nombre |
+| TC-115 | Ícono descargado: PNG 180 × 180, opaco, dibujo y margen (píxeles leídos, L-049) | E2E publicada | C-010 | Verde. Control: rojo con el daño de tamaño y el del dibujo |
+| TC-116 | `standalone`, `start_url` y `scope`; la página de inicio abre recién abierta, con las 4 imágenes pintadas; captura `tc-116-al-abrir.png` | E2E publicada | C-012 | Verde. Control: rojo con los daños de `display` y del nombre |
+| TC-122 | Sin conexión: abrir por el servidor, copia, cortar, recargar, 4 imágenes pintadas, "casa" `2/2/0/0`; captura `tc-122-sin-conexion.png` | E2E publicada | C-010, C-012 | Verde. Sin ayudante: rojo (arriba) |
+
+### Lo que las pruebas fijan además del texto de P-9 (todo del contrato)
+| Aserción | Origen |
+|---|---|
+| TC-115/TC-116: las mismas de `home-screen.spec.ts` (manifiesto entero, 12 puntos, margen de 12 px) | P-9 "como en `home-screen.spec.ts`"; §5.1; F-008 §5.1 |
+| La página de inicio responde 200 y sin redirección | §5.1 (`start_url` = `/`) |
+| TC-122: la pantalla completa también se comprueba antes de cortar | F-009 §5.1, estado 1 |
+| TC-122: tras `down`, `context.request.get` (sin ayudante) debe fallar | §5.3, `setNetwork("down")`; prueba que el corte es real |
+| TC-122: "casa" pintada `CVCV` y sin aviso | §5.1 y §5.3 (`expectState`) |
+
+## Prueba de las pruebas (arnés temporal, ya retirado)
+`baseURL` y `E2E_BASE_URL` apuntaban a `localhost` (construcción local; nunca una dirección publicada); para los daños, a un `startAppServer` intermedio que alteraba la respuesta. Capturas del ensayo en `test-results/`. El daño se escogía con `--timeout`.
+
+| Daño | Rojo observado |
+|---|---|
+| `/sw.js` da 404 (estado del lote 1) | TC-122: `no active service worker` |
+| Lo mismo, sin la espera de la copia | TC-122: `page.reload: Failure when receiving data from the peer` |
+| Ayudante que copia solo `/` | TC-122: tras recargar sin conexión, `empty pixels left in the image of vowel` |
+| `display: "browser"` | TC-116: `display of the manifest` |
+| `name: "Contapp "` | TC-115 `name of the manifest`; TC-116 `the whole manifest` |
+| Ícono de 1 × 1 | TC-115: `size of the icon` |
+| Ícono de 180 × 180 de un solo color | TC-115: 8 `points of the drawing with another color` |
+
+## Resultados de la ejecución
+- Ensayo local (`npx playwright test --project=published --global-timeout=600000`): 23 de 23 en verde, dos veces (la primera a través del intermedio sin daño; la segunda directa).
+- Contra Vercel: **no corrido** (guarda).
+- `npm run check`: en verde con los archivos finales. `--list`: 23 pruebas.
+- E2E local (`iphone`) y unitarias: no las corrí; no cambié sus archivos. Regresión: la CI.
+- Evidencia: ninguna nueva en `evidence/`. Miré la captura del ensayo de TC-122: pantalla completa con "casa" y 2/2/0/0.
+- Procesos: todas mis corridas fueron en primer plano y terminaron solas; mi guarda no me deja listar procesos, así que **no verifiqué** que no quede ninguno.
+
+## Fallos
+Ningún defecto de la app.
+
+## Preguntas para el usuario o el Manager
+1. Correr los dos comandos de arriba. El ensayo local no cubre lo propio de Vercel (cabeceras que pasan por el modo `upstream`, barra de herramientas): eso solo lo dice la corrida publicada.
+2. El rojo de TC-122 se detiene en la espera de la copia, no en la recarga. Recomendación: aceptarlo (es el orden que fija P-9 y la razón de fondo es la misma: no hay ayudante); no relajar ni reordenar la prueba.
+3. `published.spec.ts` repite ahora las ayudas del manifiesto y del ícono de `home-screen.spec.ts` (~90 líneas): P-9 solo pide ampliar ese archivo y un `.spec.ts` no puede importar otro. Recomendación: sumarlo al "lote de mantenimiento de pruebas" (con DT-017, DT-019, DT-020 y DT-022) para llevarlas a un archivo de ayudas.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Un daño al ayudante en una prueba de punta a punta tiene que estar activo **desde la primera carga**: mi primer arnés lo activó después de que el ayudante real se instalara y la prueba pasó en verde.
+- El paso que manda un rojo contra una versión publicada debe dar el comando a quien su guarda se lo permite: la del tester no deja anteponer `E2E_BASE_URL`.
+
+## Autorrevisión
+**Trabajo A — Rondas:** 2 · **Ronda 1:** 2 ❌ → (puntos 9 y 15) mi daño "sin ayudante, sin espera" no actuaba desde la primera carga y pasó en verde: se corrigió el arnés y se vio el rojo; (punto 7) el rojo contra Vercel no lo puedo correr · **Ronda 2:** 2 ❌ (puntos 7 y 8, dependen del Manager: pregunta 1). En la ronda 2 releí desde el disco y volví a correr las 23, `check` y `--list`; los daños no los repetí, porque la lógica de las pruebas no cambió desde que se vieron en rojo.
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TC con su prueba | ✅ | `--list`: TC-115 (2), TC-116, TC-122 publicadas; C-010 y C-012 en ellas |
+| 2 | Solo el lote | ✅ | Solo P-9; P-10 sin tocar; no hace falta `*-later` |
+| 3 | Aserciones sobre el contrato | ✅ | P-9, §5.1, §5.3; lo adicional, en su tabla |
+| 4 | Textos exactos y escapes | ✅ | `APP_NAME` y `CLEAR_BUTTON_TEXT` importados; sin caracteres especiales nuevos que se tecleen; `\u{…}` existentes sin tocar |
+| 5 | Rechazos | ✅ | No aplica: el lote no tiene rechazos de entrada |
+| 6 | Bordes | ✅ | Sin bordes nuevos en P-9; no reescribí pruebas viejas |
+| 7 | Rojo por la razón correcta | ❌ (Manager) | Aserciones leídas en el ensayo local; **no corrido contra la preview del lote 1** |
+| 8 | Nada pasa antes del código sin justificación | ❌ (Manager) | TC-115 y TC-116 son control justificado, con daño en rojo; falta ver el 22 / 1 en la preview |
+| 9 | Prueba de las pruebas | ✅ | Referencia (construcción real) en verde y tabla de 7 daños en rojo |
+| 10 | Medidas y transiciones | ✅ | No aplica: sin medidas de posición ni transiciones nuevas |
+| 11 | Cada variante con su corrida | ✅ | Nombre, ícono, pantalla completa y sin conexión, cada una en su prueba |
+| 12 | Capturas | ✅ | No aplica: ninguna pantalla cambia; las dos publicadas las guarda la corrida verde |
+| 13 | `npm run check` | ✅ | `tsc` y `eslint` sin errores con los archivos finales |
+| 14 | Prueba del coder | ✅ | No hay código en el lote; las 4 pasan con la app tal como está en HEAD |
+| 15 | Saboteador | ✅ | TC-115: nombre con un espacio, ícono pequeño o sin dibujo → nombre, tamaño, puntos. TC-116: se abre en Safari → `display`. TC-122: sin ayudante → copia y recarga; copia incompleta → imágenes; corte falso → `the network is cut` (este último sin daño corrido) |
+
+STATUS: DONE
