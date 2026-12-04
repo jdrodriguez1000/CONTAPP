@@ -25,7 +25,7 @@ import {
 } from "./field-helpers";
 import { COLORS, expectGroupImages } from "./group-helpers";
 
-// F-009, the app works without internet (plan VS-006 §3, P-4 to P-6, §5.2 and §5.3). Each
+// F-009, the app works without internet (plan VS-006 §3, P-4 to P-8, §5.2 and §5.3). Each
 // test has its own server, so its own address, service worker and copy. The network is cut in
 // that server, not with the tools of Playwright (L-121).
 
@@ -403,4 +403,235 @@ test('TC-126 — control: "ca" con internet, cortar, "sa", volver, " sol": "casa
   expect(await otherThanTheApp(page, context, server.requests), "requests for other things").toEqual(
     [],
   );
+});
+
+// ---------------------------------------------------------------------------
+// P-7: a network that does not answer (CA-74). Real time: the clock of Playwright only moves
+// the page, not the service worker.
+
+// A-003 (3 s) plus 0.5 s of margin of the test machine (plan §5.1).
+const ON_SCREEN_MS = 3500;
+// The worker waits NETWORK_WAIT_MS = 2500 for a network that does not answer (plan §2.4 and
+// §5.2), counted from after the page asked to open. 100 ms less, for the rounding of clocks.
+const WAITED_MS = 2400;
+// Far over the limit: only so that a screen that never comes is told as such.
+const GIVE_UP_MS = 10_000;
+
+// Asks for the app and says how long it took to be on screen: field and the 4 cards in 0,
+// with its code run.
+async function timeToScreen(page: Page, ask: () => Promise<unknown>) {
+  const asked = Date.now();
+  await ask();
+  const field = page.getByTestId("text-field");
+  await expect(field).toBeVisible({ timeout: GIVE_UP_MS });
+  await expect.poll(() => readCounts(page), { intervals: [50] }).toBe("0/0/0/0");
+  await page.waitForLoadState("domcontentloaded", { timeout: GIVE_UP_MS });
+  return { elapsed: Date.now() - asked, app: { page, field, dialogs: [] } as App };
+}
+
+async function expectOpenedAfterWaiting(opened: { elapsed: number; app: App }, what: string) {
+  const { elapsed, app } = opened;
+  expect(elapsed, `${what}: ms until the screen is there`).toBeLessThanOrEqual(ON_SCREEN_MS);
+  expect(elapsed, `${what}: ms the network was waited for`).toBeGreaterThanOrEqual(WAITED_MS);
+  await expectOpensComplete(app, what);
+  await app.field.focus();
+  await type(app, "casa");
+  await expectState(app, "casa", "2/2/0/0");
+  await expectPainted(app.page, "CVCV");
+}
+
+test('TC-127 — con una red que no responde, recargar: la pantalla de siempre, vacía y completa, aparece en 3 s o menos (3,5 s en la prueba) después de esperar a la red, y "casa" da 2/2/0/0 (CA-74, A-003, C-012)', async ({
+  page,
+}) => {
+  const first = await openWithCopy(page);
+  // Something written, so that an empty screen can only be the new one.
+  await type(first, "sol");
+  await expectState(first, "sol", "1/2/0/0");
+  server.setNetwork("silent");
+
+  const opened = await timeToScreen(page, () =>
+    page.reload({ waitUntil: "commit", timeout: GIVE_UP_MS }),
+  );
+
+  await expectOpenedAfterWaiting(opened, "reloading with a network that does not answer");
+});
+
+test('TC-127 — con una red que no responde, abrir la dirección en una página nueva: la pantalla de siempre en 3 s o menos (3,5 s en la prueba), y "casa" da 2/2/0/0 (CA-74, A-003, C-012)', async ({
+  page,
+  context,
+}) => {
+  await openWithCopy(page);
+  await page.close();
+  const again = await context.newPage();
+  server.setNetwork("silent");
+
+  const opened = await timeToScreen(again, () =>
+    again.goto(server.url, { waitUntil: "commit", timeout: GIVE_UP_MS }),
+  );
+
+  await expectOpenedAfterWaiting(opened, "a new page with a network that does not answer");
+});
+
+// ---------------------------------------------------------------------------
+// P-8: a new version is published (CA-75). The two versions are told apart by marks that
+// only the test sees, and by the names of the files of /assets/ (plan §5.3).
+
+type Version = 1 | 2;
+
+// The three marks of the page that is open.
+function readMarks(page: Page) {
+  return page.evaluate(() => ({
+    html: document.querySelector('meta[name="test-version"]')?.getAttribute("content") ?? null,
+    style: getComputedStyle(document.documentElement)
+      .getPropertyValue("--test-version")
+      .replace(/["'\s]/g, ""),
+    script: document.documentElement.dataset.testVersion ?? null,
+  }));
+}
+
+const marksOf = (version: Version) => ({
+  html: `${version}`,
+  style: `${version}`,
+  script: `${version}`,
+});
+
+// The page is of that version in every piece: the three marks, and every file of /assets/ it
+// loaded has the name that version gives it.
+async function expectWholeVersion(page: Page, version: Version, what: string) {
+  expect(await readMarks(page), `marks of the page: ${what}`).toEqual(marksOf(version));
+  const assets = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .map((entry) => new URL(entry.name).pathname)
+      .filter((path) => path.startsWith("/assets/")),
+  );
+  // Proves the list works: the code and the style are in it.
+  expect(assets, `files of /assets/ loaded: ${what}`).toEqual(
+    expect.arrayContaining([expect.stringMatching(/\.js$/), expect.stringMatching(/\.css$/)]),
+  );
+  expect(
+    assets.filter((path) => path.startsWith("/assets/v2-") !== (version === 2)),
+    `files of the other version: ${what}`,
+  ).toEqual([]);
+}
+
+// One single copy, of the version the address publishes now: named after its page, with that
+// page as "/" and exactly the files it names (plan §5.2).
+async function expectCopyOfPublished(page: Page, context: BrowserContext, version: Version) {
+  const html = await (await context.request.get(server.url)).text();
+  expect(html, "mark of the published page").toContain(`name="test-version" content="${version}"`);
+  const digits = createHash("sha256").update(html, "utf8").digest("hex").slice(0, 16);
+  const declared = await filesNamedBy(page, html);
+  await expect
+    .poll(async () => (await readCopies(page)).names, { message: "caches of the browser" })
+    .toEqual([`contapp-${digits}`]);
+  const { entries } = await readCopies(page);
+  expect(entries.map((entry) => pathOf(entry.url)).sort(), "entries of the copy").toEqual(
+    ["/", ...declared].sort(),
+  );
+  const root = entries.find((entry) => pathOf(entry.url) === "/")!;
+  expect(Buffer.from(root.body, "base64").toString("utf8"), "the / of the copy").toBe(html);
+}
+
+// Version 1 opened with internet, with its copy, and "casa" written.
+async function openVersionOne(page: Page): Promise<App> {
+  server.publishVersion(1);
+  const app = await openWithCopy(page);
+  await expectWholeVersion(page, 1, "the first opening");
+  await type(app, "casa");
+  await expectState(app, "casa", "2/2/0/0");
+  return app;
+}
+
+test('TC-128 — control: se publica una versión nueva con la app abierta y "casa" escrito: texto, colores y conteos siguen iguales, la página sigue siendo la versión 1, sin aviso; y sin haberla abierto con internet, sin conexión abre la versión 1 completa (CA-75, C-010, C-017)', async ({
+  page,
+  context,
+}) => {
+  const app = await openVersionOne(page);
+  await markDocument(page);
+
+  server.publishVersion(2);
+
+  // Right away and two seconds later: a change that comes late is seen.
+  for (const wait of [0, 2000]) {
+    await page.waitForTimeout(wait);
+    await expectState(app, "casa", "2/2/0/0");
+    await expectPainted(page, "CVCV");
+    expect(await readMarks(page), `marks ${wait} ms after publishing`).toEqual(marksOf(1));
+    await expectSameDocument(page, `${wait} ms after publishing a new version`);
+  }
+
+  server.setNetwork("down");
+  await loadAsOffline(context);
+  const again = await reload(page);
+
+  await expectWholeVersion(page, 1, "without internet, never opened version 2");
+  await expectOpensComplete(again, "without internet, never opened version 2");
+  await expectCounts(again);
+});
+
+test('TC-128 — versión nueva publicada: al recargar con internet toda la página es la versión 2 en esa misma apertura, la copia pasa a ser la única y la de la versión 2, y sin conexión abre la versión 2 completa, sin ningún archivo de la 1 (CA-75, C-010, C-017)', async ({
+  page,
+  context,
+}) => {
+  await openVersionOne(page);
+  server.publishVersion(2);
+
+  const fresh = await reload(page);
+
+  await expectWholeVersion(page, 2, "the first opening after publishing");
+  await expectOpensComplete(fresh, "the first opening after publishing");
+  await waitForOfflineCopy(page);
+  await expectCopyOfPublished(page, context, 2);
+  await type(fresh, "casa");
+  await expectState(fresh, "casa", "2/2/0/0");
+  await expectPainted(page, "CVCV");
+  await expectNothingStored(page, context, { typed: ["casa"] });
+
+  server.setNetwork("down");
+  await loadAsOffline(context);
+  const offline = await reload(page);
+
+  await expectWholeVersion(page, 2, "without internet after opening version 2");
+  await expectOpensComplete(offline, "without internet after opening version 2");
+  await expectCounts(offline);
+});
+
+test("TC-128 — se publica la versión 2, se abre, y se vuelve a publicar la 1: cada apertura con internet muestra la publicada, la copia es solo la de esa versión y sin conexión abre la última abierta (CA-75, C-017)", async ({
+  page,
+  context,
+}) => {
+  await openVersionOne(page);
+  for (const version of [2, 1] as const) {
+    server.publishVersion(version);
+    await reload(page);
+    await expectWholeVersion(page, version, `with internet, version ${version} published`);
+    await waitForOfflineCopy(page);
+    await expectCopyOfPublished(page, context, version);
+  }
+
+  server.setNetwork("down");
+  await loadAsOffline(context);
+  const app = await reload(page);
+
+  await expectWholeVersion(page, 1, "without internet after going back to version 1");
+  await expectOpensComplete(app, "without internet after going back to version 1");
+});
+
+test("TC-128 — después de abrir la versión 2 con internet, con una red que no responde abre la versión 2 completa (CA-74, CA-75, A-003, C-017)", async ({
+  page,
+}) => {
+  await openVersionOne(page);
+  server.publishVersion(2);
+  await reload(page);
+  await expectWholeVersion(page, 2, "the first opening after publishing");
+  await waitForOfflineCopy(page);
+  server.setNetwork("silent");
+
+  const opened = await timeToScreen(page, () =>
+    page.reload({ waitUntil: "commit", timeout: GIVE_UP_MS }),
+  );
+
+  await expectWholeVersion(page, 2, "a network that does not answer after opening version 2");
+  await expectOpenedAfterWaiting(opened, "version 2 with a network that does not answer");
 });

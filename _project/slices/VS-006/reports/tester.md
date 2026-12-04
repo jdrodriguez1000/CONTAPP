@@ -246,3 +246,129 @@ Ninguno.
 | 15 | Saboteador | ✅ | TC-122: copia incompleta o aviso de "sin conexión" → imágenes y texto visible. TC-123: ayudante que no abre la copia tras una sola apertura → recarga sin conexión. TC-124: app que sin conexión abre sin su código, o aviso con otro tiempo → conteos y 4999/5000. TC-125: guardar lo escrito, en la copia o fuera → byte por byte y reglas de guardado. TC-126: mensaje, recarga o envío al volver → texto visible, mismo documento, peticiones. TC-025: envío al escribir → cero peticiones |
 
 STATUS: DONE
+
+# Lote 3 - trabajo A — VS-006
+**Fecha:** 2026-12-04
+
+## Resumen
+Escritas las pruebas del lote 3 (P-7 y P-8): 17 unitarias (TC-127, TC-128) y 6 E2E. Antes del código: **12 unitarias y 5 E2E en rojo**; 5 unitarias y 1 E2E (TC-128 (a)) son controles en verde. Con una referencia temporal las 56 unitarias y las 15 E2E de `offline.spec.ts` pasan, y cada daño probado se detecta. Agregado el `blur` de D-059 en las capturas. Sin commits; no toqué `src/`.
+
+## Archivos tocados
+| Archivo | Cambio |
+|---|---|
+| `tests/unit/offline-copy.test.ts` | + `NETWORK_WAIT_MS` en el import; 5 pruebas de borrado (P-8) y 12 de tiempo (P-7). Las 39 del lote 2 sin cambios |
+| `tests/e2e/offline.spec.ts` | + TC-127 (2) y TC-128 (4). Las 9 anteriores sin cambios |
+| `tests/e2e/captures.spec.ts` | D-059: `app.field.blur()` y `not.toBeFocused()` en el `reach` del estado 1 de `OFFLINE_STATES` |
+| `_project/slices/VS-006/reports/tester.md` | Esta sección |
+
+`tests/e2e/app-server.ts` tuvo la referencia temporal y quedó igual que antes (`git status` no lo muestra).
+
+## Cobertura
+| Caso | Prueba (archivo) | Tipo | Restricción | Resultado (y razón del rojo) |
+|---|---|---|---|---|
+| TC-127 | `NETWORK_WAIT_MS` es 2500 | Unitaria | A-003 | Rojo: recibe `undefined` |
+| TC-127 | Con copia: nada a 2499 ms, la copia a 2500 · `ok` a 2501 ya es tarde · la red falla después de elegir la copia · límite de 100 ms (99 / 100) | Unitaria (4) | A-003 | Rojo: a la hora del límite la apertura sigue sin resolverse (no hay tiempo límite) |
+| TC-127 | Sin copia: sigue esperando y entrega lo que dé la red (`ok`, 500 o error) | Unitaria (3) | A-003 | Rojo: `the copy looked for when the limit passed` (nunca se busca la copia) |
+| TC-127 | Controles: `ok` a 2499 · falla a 100 · 500 a 100 · sin copia, falla a 100 | Unitaria (4) | — | **Pasan** (reglas 1 a 3, ya existen) |
+| TC-127 | Red callada, recargar | E2E | A-003, C-012 | Rojo: `page.reload: Timeout 10000ms`, la pantalla nunca llega |
+| TC-127 | Red callada, página nueva | E2E | A-003, C-012 | Rojo: `page.goto: Timeout 10000ms` |
+| TC-128 | Se borra la vieja solo después del `/` nuevo · todas las demás · las que no empiezan por `contapp-` quedan · A, B, C y otra vez A | Unitaria (4) | C-017 | Rojo: la copia vieja sigue en la lista de cachés |
+| TC-128 | Control: si falla un archivo de la nueva, queda solo la vieja, entera | Unitaria | C-017 | **Pasa** |
+| TC-128 | Control (a): publicar con la app abierta no cambia nada; sin haberla abierto, sin conexión abre la 1 | E2E | C-010, C-017 | **Pasa** |
+| TC-128 | (b) y (c): versión 2 completa con internet, copia única de la 2, y sin conexión | E2E | C-010, C-017 | Rojo: (b) pasa las marcas y se agota `waitForOfflineCopy`: `the / of the copy does not name /assets/v2-index-….js` |
+| TC-128 | Publicar la 2 y volver a la 1 | E2E | C-017 | Rojo: misma razón |
+| TC-128 | Después de abrir la 2, red callada → 2 completa | E2E | C-017, A-003 | Rojo: misma razón |
+
+Los rojos son los del "Rojo de verdad" del plan. (c) "abre la versión 1" no se alcanza porque la prueba se detiene antes, en (b).
+
+### Lo que las pruebas fijan además del texto del paso (todo del contrato)
+| Aserción | Origen |
+|---|---|
+| TC-127: la pantalla no aparece antes de **2400 ms** (comprueba que el ayudante pasa 2500, no un número menor) | Plan §2.4 punto 4 y §5.2, regla 4 |
+| TC-127: segunda variante con página nueva | CA-74, "el usuario abre la app" |
+| Sin copia, la copia se busca al pasar el límite | §5.2, regla 2 |
+| TC-128 (a): sin haber abierto la 2, sin conexión abre la 1 | CA-75, "la última versión que abrió con internet" |
+| Volver de la 2 a la 1 | CA-75 y P-10, punto 13 |
+| Copia única con nombre por huella, entradas exactas | §5.2 |
+| Después de abrir la 2, red callada | CA-74 con CA-75 |
+
+## Prueba de las pruebas (referencia temporal, ya retirada)
+Referencia: `pickOpening` y `saveCopy` locales en la unitaria; para las E2E, un `/sw.js` servido por `app-server.ts`. El daño se escogía con `--testTimeout` / `--timeout`. Búsqueda de `TEMP|REF_` en `tests/`: nada.
+
+| Daño | Rojo observado |
+|---|---|
+| Ignora `waitMs` | 7 unitarias de TC-127 |
+| 2500 fijo aunque se pida otro | límite de 100 ms |
+| 2500 también sin `waitMs` | TC-122 "sin tiempo límite" |
+| Ante falla o 500 espera el límite | controles de 100 ms (3) |
+| Límite de 2501 | 4 unitarias (2500 ms) |
+| Sin copia, al límite da error propio | 5 unitarias |
+| Lee la copia desde el principio | 7 unitarias ("copy read") |
+| Deja un rechazo suelto | Vitest: `Unhandled Rejection`, salida 1 |
+| Borra antes de `addAll` | orden, y las 2 de "falla: queda la vieja" |
+| Borra también lo que no es `contapp-` · usa "contiene" en vez de "empieza por" | prueba de cachés ajenas |
+| Borra solo la primera | "todas las demás" |
+| Se borra a sí misma | 10 unitarias |
+| Borra antes de poner `/` | orden del registro |
+| E2E: el ayudante espera 0 | TC-127 ×2: 118 y 133 ms, esperado ≥ 2400 |
+| E2E: espera 4000 | TC-127 ×2: 4138 y 4114 ms, esperado ≤ 3500 |
+| E2E: archivos primero por la red | TC-127 ×2: la app no termina de cargar |
+| E2E: no borra la copia vieja | TC-128 ×3: `copies of the app: 2` |
+| E2E: abre primero la copia | TC-128 ×3: marcas en 1, esperado 2 |
+| E2E: solo cambia `/` en la copia vieja (mezcla) | TC-128 ×3: nombre de la caché; red callada, la app no carga |
+| E2E: la página recarga sola al ver versión nueva (daño del plan) | TC-128 (a): campo `""`, esperado "casa" |
+| E2E: guarda la versión nueva sin haberla abierto | TC-128 (a): sin conexión marcas en 2, esperado 1 |
+
+## Capturas
+- **Se espera que cambien respecto al lote 2 (4):** `f009-estado-1-sin-conexion-vacio-` `390x797-claro`, `390x797-oscuro`, `320x548-claro`, `320x548-oscuro` (D-059: ahora sin foco).
+- **Deben salir iguales por hash (L-095):** las 8 `f009-estado-5-…` y todas las de F-008 y anteriores.
+- Corrí las 12 `f009-…` sin `--output` (van a `test-results/`): 12 de 12 en verde. Miré una del estado 1 (390 claro): campo sin foco. **No comparé hashes.**
+- El lote 3 no agrega pantallas; los estados 2 y 6 de F-009 §5.1 no tienen dibujo propio.
+
+## Resultados de la ejecución
+- `offline-copy.test.ts`: 44 en verde / 12 en rojo (56). `npm run test:unit`: 672 en verde / 12 en rojo (las mías).
+- `offline.spec.ts` (iPhone): 10 en verde (9 del lote 2 y TC-128 (a)) / 5 en rojo (15).
+- Con la referencia: 56 de 56 y 15 de 15.
+- `npm run check`: en rojo solo por lo que escribe el coder (`TS2305` `NETWORK_WAIT_MS` y `TS2554` ×10 por el tercer parámetro). Con declaraciones temporales, `tsc` y `eslint` sin errores; import restaurado.
+- La E2E completa no la corrí (el paquete pide solo las del lote). Regresión: la CI (la verifica el Manager).
+- Evidencia: ninguna nueva en `evidence/`.
+
+## Fallos
+Ningún defecto de la app: los rojos son el rojo esperado.
+
+## Preguntas para el Manager
+1. **¿Una versión que cambia solo el manifiesto o el ícono, con la misma página?** Ni F-009 ni TC-128 lo dicen: hablan de "versión nueva", y en la prueba el manifiesto y el ícono son iguales en las dos versiones (§5.3). Por lo que fija el plan (nombre de la copia = huella del HTML; `saveCopy` no hace nada si ya tiene `/`; los demás archivos salen primero de la copia), el celular **seguiría con el manifiesto y el ícono viejos, incluso con internet**, hasta que cambie la página. En la pantalla de la app no se nota, y el ícono ya agregado a inicio conserva su nombre y dibujo (`VS-006.md` §3). Recomendación: no exigirlo en esta slice y anotarlo como borde que espera (o deuda) con disparador "cambiar el ícono o el manifiesto". Falta que lo decida el usuario. No escribí prueba.
+2. **¿R-5 (`ok`, `basic`, misma dirección) vale también para la primera copia?** F-009 no lo menciona (CA-72 solo pide archivos de la dirección de la app). El plan pone las tres condiciones solo al guardar después de abrir con la red (§2.4 y P-8); al instalarse dice "pide `/`… Si falla, no se instala", y `saveCopy` recibe solo el texto, así que nada del contrato impide guardar como `/` una página de error o de un portal que no nombre archivos. Recomendación: exigir las mismas condiciones al instalarse y escribirlo en §2.4; revisarlo en breaker-code (para probarlo en E2E haría falta un modo "responde con error" en el servidor de prueba, §5.3). No escribí prueba.
+3. **Borde sin definir que encontré: borrado interrumpido.** Si el iPhone detiene el ayudante entre poner el `/` nuevo y borrar la copia vieja, quedan dos; en la siguiente apertura `saveCopy` "no hace nada" porque la nueva ya tiene `/` (§5.2), y sin conexión podría abrir la vieja, contra CA-75. Recomendación: que, cuando la copia ya tiene `/`, no pida archivos pero **sí** borre las demás; se prueba con una unitaria. No la escribí porque cambia el contrato.
+4. La cota inferior de 2400 ms de TC-127 no está en el texto del caso. Recomendación: dejarla; sin ella nada comprueba cuánto espera el ayudante.
+5. TC-127 mide tiempo real (hay 1 s entre 2500 y 3500): mirarla en la CI (R-6, L-076).
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Un daño en una referencia de ayudante que depende de peticiones de la página queda mudo en la primera apertura (sin `clients.claim()` el ayudante aún no la controla): cada daño se ve en rojo antes de contarlo — el de "guardar sin abrir" pasó en verde la primera vez.
+- Una prueba de "abre en N s o menos" lleva también la cota inferior que fija el plan: la superior sola deja pasar un tiempo límite de cero.
+
+## Autorrevisión
+**Trabajo A — Rondas:** 2 · **Ronda 1:** 2 ❌ → (punto 15) mi daño "guarda sin haber abierto" no actuaba y TC-128 (a) pasaba: se corrigió la referencia y se vio el rojo; (punto 13) el `lint` no corría por los errores de tipo: se verificó con declaraciones temporales · **Ronda 2:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TC con su prueba | ✅ | TC-127: 12 unitarias y 2 E2E; TC-128: 5 unitarias y 4 E2E. C-010 y C-017 en TC-128; A-003 en TC-127 |
+| 2 | Solo el lote | ✅ | Nada de P-9 ni P-10; no hace falta `*-later`. `git status`: 3 archivos de pruebas y este reporte |
+| 3 | Aserciones sobre el contrato | ✅ | CA-74, CA-75, §2.4, §5.2, §5.3; lo adicional, en su tabla |
+| 4 | Textos exactos y escapes | ✅ | Las pruebas nuevas no usan textos ni caracteres especiales nuevos; los `\u{…}` anteriores siguen (búsqueda en `offline.spec.ts`) |
+| 5 | Rechazos | ✅ | No hay rechazos de entrada en el lote. "No cambia nada" (TC-128 (a)): texto, colores, conteos, marcas y mismo documento |
+| 6 | Bordes | ✅ | 99/100, 2499/2500/2501 ms; con y sin copia; `ok`, 500 y error, antes y después del límite; nombres parecidos a `contapp-`; ida y vuelta de versión. Sin resultado definido: preguntas 1 a 3. No reescribí pruebas viejas |
+| 7 | Rojo por la razón correcta | ✅ | Tabla "Cobertura"; aserciones leídas en las dos rondas; ningún error de importación |
+| 8 | Nada pasa antes del código sin justificación | ✅ | En verde: 5 unitarias y TC-128 (a), controles; cada uno con su daño en rojo |
+| 9 | Prueba de las pruebas | ✅ | No hay valores de pantalla; igual se hizo: referencia en verde y tabla de daños |
+| 10 | Medidas y transiciones | ✅ | Tiempo: borde exacto con reloj falso; en E2E, cotas 2400 y 3500. Transición de versión: marcas y nombres `v2-` |
+| 11 | Cada variante con su corrida | ✅ | TC-127: recargar y página nueva; TC-128: (a), (b)+(c), vuelta atrás, red callada |
+| 12 | Capturas | ✅ | El lote no cambia pantallas; D-059 aplicado, 12 `f009` corren |
+| 13 | `npm run check` | ✅ | Solo errores por el código que falta; con él declarado, limpio |
+| 14 | Prueba del coder | ✅ | Sí: la referencia se armó con §2.4 y §5.2 y dejó 56/56 y 15/15 |
+| 15 | Saboteador | ✅ | TC-127: ayudante que no pasa el límite, lo pone en 0 o en 4 s, o pide los archivos por la red → reloj falso, cotas, carga. TC-128: abre la copia primero → marcas; no borra o mezcla → cachés; recarga sola o guarda sin abrir → (a); borra antes de completar → orden y "queda la vieja"; borra cachés ajenas → nombres |
+
+STATUS: DONE

@@ -503,6 +503,9 @@ const OFFLINE_STATES: Array<{
     tc: "TC-122",
     slug: "f009-estado-1-sin-conexion-vacio",
     reach: async (app) => {
+      // The loading above leaves the field with focus; state 1 is just opened (D-059).
+      await app.field.blur();
+      await expect(app.field).not.toBeFocused();
       await expectScreen(app.page, "", "0/0/0/0");
       await expectNoNotice(app);
     },
