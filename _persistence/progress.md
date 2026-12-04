@@ -6,26 +6,24 @@
 ## Dónde estamos
 - **Proyecto cerrado el 2026-12-04** con el roadmap completo (Fase 0 ✓ · VS-001 a VS-006 ✓). Producción: `https://contapp-tawny.vercel.app` (v0.009.000). Página de avance: `https://claude.ai/artifact/GkYgfLAmdVDan5trEmSDhE` (D-019).
 - **Informes de cierre (D-062):**
-  - Patrocinador (solo la app, sin método ni horas): `_project/stakeholder-report.html` → `https://claude.ai/artifact/6iyQrq43SG8JBRrGpiU165` (slug `2e59f3de-21d0-4750-ae08-ef3ad6ac3b8e`).
-  - Empresa (completo): `_project/final-report.html` → `https://claude.ai/artifact/H9oAAGbTwFhgwTbyBvxUFo` (slug `82cc9d53-6092-4fc7-80cf-b5045d7d864e`).
+  - Patrocinador: `_project/stakeholder-report.html` → `https://claude.ai/artifact/6iyQrq43SG8JBRrGpiU165` (slug `2e59f3de-21d0-4750-ae08-ef3ad6ac3b8e`).
+  - Empresa: `_project/final-report.html` → `https://claude.ai/artifact/H9oAAGbTwFhgwTbyBvxUFo` (slug `82cc9d53-6092-4fc7-80cf-b5045d7d864e`).
+- **Lo aprendido ya está en VEGU** (T-004 cerrada, D-063): VEGU 2.005.000, etiquetas `v2.001.000` a `v2.005.000`, según `para-vegu.md` (raíz de Contapp). Verificado el 2026-12-04: guardas de VEGU 6/6, búsquedas de nombres propios vacías.
 - Sin ramas ni carpetas de slice abiertas.
 
 ## Última sesión
-- **2026-12-04 (32.ª):** cierre del proyecto:
-  - tabla de tiempos con los commits, aprobada por el usuario: ≈ 31 h, 14 bloques, 9 días con trabajo; Fase 0 "sin medida";
-  - informe final, después separado por audiencia (decisiones del usuario: sin horas para el patrocinador, fechas sí, limitaciones en lenguaje sencillo, una línea de calidad, sin "lo aprendido");
-  - skill `project-close-report` (regla de separación, fuentes, `hours.py`, lista de terminado), llamada desde `AGENTS.md` §4 y `orchestrator-playbook` §9 paso 9; marcada para VEGU en T-004 (D-062, L-145).
-- L-145 a L-147.
+- **2026-12-04 (33.ª):** lista de traslado `para-vegu.md` (108 lecciones y 15 decisiones, cada una con evidencia, veredicto, destino y texto genérico; cobertura y genericidad comprobadas con un script). El usuario la aplicó en VEGU (lotes 1, 2a, 2b, 3 y 4) y decidió dejar en espera, con disparador: plantillas HTML (1.6), lista de 10 puntos del debugger (2.9; queda autorrevisión de ronda única), tope de tiempo E2E (4.7) y sandbox con guardas del Manager. T-004 cerrada (D-063).
 
 ## En curso
 - Nada.
 
 ## Próximos pasos (desde tasks.md)
 1. **Revisión del usuario de los dos informes en su iPhone** (la captura de teléfono no se pudo verificar a 390 px, L-146); correcciones → republicar con el slug de arriba.
-2. Si se reabre el proyecto: (a) lote de mantenimiento: DT-029, DT-030, DT-032 (antes de publicar otra versión), deudas de pruebas DT-017/019/020/022, DT-001 y DT-025; (b) slice "Ver bien en otros tamaños"; (c) `1.000.000` cuando la app se use con los niños. Al volver a cerrar, repetir la skill `project-close-report`.
-3. **Pendientes del Manager:** análisis por punto de la autorrevisión con 3 slices (pregunta 2 de la retrospectiva); glosario de `project-context` (VS-003 a VS-006); `edge-cases` §3 y §5 con C-018; resumir los índices de `lessons.md` y `decisions.md`.
-4. **Para decidir con el usuario (con ficha):** `z-index` (propuesta: descartar); `test:e2e:fresh` y `.last-run.json` en `.gitignore` (L-070); `gitleaks-action@v2` con Node 20; F-004 §5.7 (L-071); `npx knip` en la guarda del coder (L-132).
-5. **Otras tareas:** T-004 (incluye L-112 a L-147 y D-062), T-008, T-010 y T-011 (VEGU).
+2. **Decidir T-010 y T-011:** su contenido ya quedó "en espera" en `VEGU/_vegu/progress.md` (D-063); propuesta: retirarlas de Contapp como `Suspended` con D-063.
+3. Si se reabre el proyecto: (a) lote de mantenimiento: DT-029, DT-030, DT-032 (antes de publicar otra versión), deudas de pruebas DT-017/019/020/022, DT-001 y DT-025; (b) slice "Ver bien en otros tamaños"; (c) `1.000.000` cuando la app se use con los niños. Al volver a cerrar, repetir la skill `project-close-report`.
+4. **Pendientes del Manager:** glosario de `project-context` (VS-003 a VS-006); `edge-cases` §3 y §5 con C-018; resumir los índices de `lessons.md` y `decisions.md`. (El análisis por punto de la autorrevisión pasa a la retrospectiva del próximo proyecto en VEGU.)
+5. **Para decidir con el usuario (con ficha):** `z-index` (propuesta: descartar); `test:e2e:fresh` y `.last-run.json` en `.gitignore` (L-070); `gitleaks-action@v2` con Node 20; F-004 §5.7 (L-071); `npx knip` en la guarda del coder (L-132).
+6. **Otra tarea:** T-008 (MANT-002).
 
 ## Bloqueos / pendientes del usuario
 - Fotos y grabaciones de P-10: siguen en el iPhone; copiarlas a `_project/slices/VS-006/evidence/iphone/` si el usuario las pasa.

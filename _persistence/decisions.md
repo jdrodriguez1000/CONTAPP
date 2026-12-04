@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-12-04
-**Último ID usado:** D-062
+**Último ID usado:** D-063
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -63,6 +63,7 @@
 - D-060 — Lote 3 de VS-006: solo manifiesto o ícono cambiado, R-5 al instalarse y corte entre guardar y borrar la copia quedan como bordes que esperan (`VS-006.md` §6); no se construyen en la slice
 - D-061 — VS-006 cierra en una ronda sin correcciones: los 4 hallazgos de los breakers esperan (DT-029 a DT-031, red siempre lenta en §6); reviewer y security a deuda (DT-032 y notas); P-10 con "Contapp 2" temporal; aceptada en `929fee9` (v0.009.000)
 - D-062 — Cierre del proyecto con la skill `project-close-report`: dos informes HTML, del patrocinador (solo la app, sin método, horas ni VEGU) y de la empresa (completo); horas medidas con los commits → VEGU
+- D-063 — Lo aprendido en Contapp quedó en VEGU 2.005.000 (lista `para-vegu.md`, lotes 1 a 4); en espera con disparador: plantillas HTML, lista de 10 puntos del debugger, tope de tiempo de las corridas E2E, sandbox y guardas del Manager
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -499,3 +500,10 @@
 - **Alternativas descartadas:** un solo informe para todos (mezcla método y producto para quien no conoce el método); Word o PDF (el usuario eligió HTML); horas declaradas por el usuario (no había registro); poner un número a la Fase 0 (sería inventado).
 - **Estado:** Vigente
 - **Relacionada con:** D-019, `.claude/skills/project-close-report/`, T-004, L-145
+
+### D-063 — 2026-12-04 — Traslado a VEGU de lo aprendido en Contapp (cierra T-004)
+- **Decisión:** lo aprendido en Contapp (108 lecciones `→ VEGU`, D-019, D-030, D-036 a D-045, D-048, D-062 y las skills `change-triage` y `project-close-report`) se llevó a VEGU según la lista `para-vegu.md` (punto por punto: origen, evidencia, veredicto, destino, texto genérico, líneas), en VEGU 2.001.000 a 2.005.000 (lotes 1, 2a, 2b, 3 y 4). Quedan **en espera**, cada uno con su disparador en `VEGU/_vegu/progress.md`: plantillas HTML de la página de avance y de los informes (1.6), la lista de 10 puntos del debugger (2.9; queda una autorrevisión de ronda única contra su método), el tope de tiempo de las corridas E2E de los agentes (4.7) y el sandbox con las guardas del Manager (T-010, T-011, D-052). Los dos ejemplos que nombraban tecnologías quedaron genéricos.
+- **Razón:** regla de VEGU: solo entra lo que atrapó un error o ahorró tiempo, con su evidencia; lo que no la tiene espera su disparador.
+- **Alternativas descartadas:** copiar los archivos de `.claude/` de Contapp a VEGU (llevan el stack y el dominio); llevar todo sin evidencia (las listas crecen hasta volverse un trámite).
+- **Estado:** Vigente
+- **Relacionada con:** T-004, T-010, T-011, D-052, `para-vegu.md`, VEGU `v2.001.000` a `v2.005.000`
