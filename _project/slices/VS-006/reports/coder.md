@@ -74,3 +74,82 @@ No lleva código. Las pruebas abren la app por la dirección de inicio que decla
 | 15 | Prueba del usuario | ✅ | "Explicación para el usuario"; no hay funciones nuevas |
 
 STATUS: DONE
+
+# Lote 2 — VS-006
+**Fecha:** 2026-12-04 · **Rama:** feature/VS-006-instalar-sin-internet (sin subir)
+
+## Pasos construidos
+| Paso | Commits (test → feat → refactor) | Casos de prueba cubiertos | Razón del rojo |
+|---|---|---|---|
+| P-4 | `199db84` (tester) → `8939a0f` → sin refactor | TC-125 "con internet" y `/sw.js` sin `import`; TC-025; unitarias `appFilesIn` y `saveCopy` (27) | E2E TC-125 (3) y TC-025: `waitForOfflineCopy` recibe `no active service worker`. Unitarias, con un esqueleto vacío sin commit: 23 aserciones (p. ej. `expected [] to deeply equal [ '/manifest.webmanifest', …(3) ]`; `promise resolved "undefined" instead of rejecting`). 4 pasaban con el esqueleto porque esperan "nada" (3 listas vacías y "la copia ya tiene `/`") |
+| P-5 | `199db84` (tester) → `cb5094c` → sin refactor | TC-122 (3), TC-123, TC-125 sin conexión; unitarias `pickOpening` reglas 1 a 3 (12) | E2E, con la compilación de P-4: `page.reload` / `page.goto`: `Failure when receiving data from the peer` (6 en rojo, TC-124 incluida). Unitarias, con un esqueleto sin commit: 12/12 en la aserción (`opening.response` no es la respuesta esperada; `fromNetwork` falso en vez de verdadero) |
+| P-6 | `199db84` (tester) → sin código → — | TC-124, TC-126 | TC-124: la recarga sin conexión no abría (rojo de arriba). TC-126 es control: pasaba desde el rojo. Ambas en verde con P-5 |
+
+No escribí pruebas propias: el rojo es el commit del tester y cubre lo construido.
+
+## Explicación para el usuario
+### P-4 — La copia de la app en el celular
+Se agregó el **ayudante** (`src/serviceWorker.ts`), un programa pequeño que vive en el celular. La primera vez que la app abre con internet, el ayudante pide la página y guarda una copia de los archivos de la app. Esa lógica está en `src/offlineCopy.ts`: lee en la página qué archivos nombra y los guarda **todos o ninguno**. La página principal se guarda de última, así que una copia que la tiene está completa. En `src/main.ts` se le pide al navegador que instale el ayudante, y `vite.config.ts` hace que se publique como `/sw.js`. Lo que el niño escribe nunca pasa por ahí.
+
+### P-5 — Abrir sin internet
+Cuando se abre la app, el ayudante intenta primero internet. Si internet falla o responde mal, abre la copia. Si nunca hubo copia, deja que el iPhone muestre su propio error. Para los demás archivos (dibujos, código, colores) mira primero la copia y, si no están, los pide a internet. Todavía **no** hay límite de espera para un wifi que no contesta, ni se cambia la copia cuando hay versión nueva: eso es el lote 3.
+
+### P-6 — Usar todo sin internet
+No lleva código. Las pruebas comprueban que sin internet se cuenta, se pinta, se avisa y se borra igual, y que si la conexión se va o vuelve no aparece ningún mensaje ni sale lo escrito.
+
+## Estado de las pruebas
+- **Revisión estática** (`npm run check`): ok.
+- **Unitarias** (`npm run test:unit`): 667/667.
+- **E2E completa** (`npm run test:e2e -- --global-timeout=900000 --reporter=line --output=<scratchpad>/e2e-full`): 529 pruebas, 8 procesos: **502 en verde, 27 omitidas, 0 en rojo** (4,1 min). No hubo que repetir ninguna.
+- **E2E del lote:** `offline.spec.ts` 9/9 (sola, con 1 proceso: 21,6 s, y dentro de la completa); `typing.spec.ts` 7/7 con TC-025.
+- **Capturas** (`npx playwright test --project=captures --output=_project/slices/VS-006/evidence/capturas/lote-2 --global-timeout=900000 --reporter=line`): **152/152** (1,6 min), con las 12 `f009-…`. Miré dos (sin conexión vacía 390 × 797 claro; aviso sin conexión 320 × 548 oscuro): la app se ve completa, con sus dibujos.
+- **`dist/sw.js`:** existe (1,27 kB); la prueba "sin ningún `import`" está en verde.
+
+## Líneas de app
+`git diff --numstat 199db84..HEAD`: `src/offlineCopy.ts` +47, `src/serviceWorker.ts` +54, `src/main.ts` +7, `vite.config.ts` +14. **`src/`: 108** (estimación ~80, **+35 %**) · **total: 122** (estimación ~95, +28 %). Por debajo del tope de ~200. El desvío está sobre todo en `serviceWorker.ts` (54 contra ~30): tipos escritos a mano, comentarios y líneas en blanco.
+
+## Variables de entorno nuevas
+- Ninguna.
+
+## Desviaciones del plan
+- Ninguna en el código.
+- Detalle de P-4: al instalarse, "si falla, no se instala" incluye que `/` responda sin `ok` (p. ej. 500): en ese caso no se guarda nada.
+- Los commits `feat` **no llevan la línea `Co-Authored-By`**: la guarda bloquea `<` y `>` (L-046).
+
+## Pendientes para el Manager
+1. **`npx knip` NO se corrió:** mi guarda no lo permite. Falta comprobar que no marque `src/serviceWorker.ts` como archivo sin uso (P-4, R-8). Si lo marca, hay que consultar (sería un `knip.json`).
+2. **Subir la rama y mirar la CI:** el ayudante en WebKit sobre Linux solo se ha probado en Windows (Q-1). El tiempo local de la completa no sirve para comparar R-9 con la CI.
+3. **Observación para P-8 o breaker-code (no la cambié):** el manifiesto y el ícono no llevan código de contenido en el nombre y se sirven "primero la copia", y la copia se nombra solo por la huella del HTML. Una versión que cambie **solo** uno de esos dos archivos, con el mismo HTML, seguiría entregando el viejo. Sale de leer el código y §5.2; no lo probé.
+4. **Observación (R-5):** al instalarse solo compruebo que `/` responda `ok`; R-5 habla además de "tipo `basic` y misma dirección", que el plan ubica al guardar después de abrir con la red (P-8). Conviene decidir si el `install` también debe exigirlo.
+5. **Sin verificar en lo publicado:** las E2E usan el servidor de prueba sobre `dist/`. El camino sin conexión contra Vercel (sus cabeceras) se prueba en P-9 o con el modo avión en la preview.
+6. Queda sin commit `_project/slices/VS-006/evidence/capturas/lote-2/` y este reporte.
+7. No pude revisar si quedó vivo algún servidor en el puerto 4173 (L-067). Las dos corridas de cierre terminaron solas y con resumen.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Permitir al coder `npx knip` en su guarda, o dejar escrito en el plan que lo corre el Manager — el plan pide consultarlo según su resultado y el coder no puede ejecutarlo.
+
+## Autorrevisión
+**Rondas:** 2 · **Ronda 1:** 0 ❌ → sin commits de refactor · **Ronda 2:** 0 ❌ · **Líneas en src/:** 108 (estimación del plan: ~80)
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TDD visible | ✅ | `git log --oneline`: `199db84 test(acceptance)` → `8939a0f feat(P-4)` → `cb5094c feat(P-5)`. P-6 sin código |
+| 2 | Rojo leído | ✅ | Columna "Razón del rojo", leída antes de cada `feat` |
+| 3 | Verde fresco | ✅ | `npm run build` antes de las corridas E2E; la completa y las capturas, con el código de `cb5094c`. `offline.spec.ts` sirve el `dist/` recién compilado desde su propio servidor |
+| 4 | Ninguna prueba ablandada | ✅ | `git diff 199db84..HEAD --stat`: ningún archivo de `tests/` |
+| 5 | Sin "solo esta" ni "saltar" | ✅ | Búsqueda de `.only(` y `test.skip(` en `tests/` y `src/`: 0 resultados. Las 27 omitidas son las mismas del lote 1 |
+| 6 | Alcance | ✅ | Solo `src/main.ts`, `src/offlineCopy.ts`, `src/serviceWorker.ts` y `vite.config.ts` (P-4 y P-5). Búsqueda en `src/` de `NETWORK_WAIT_MS`, `waitMs`, `clients.claim`, `postMessage`, `controllerchange`, `visibilitychange`: 0 resultados (nada de P-7 ni P-8) |
+| 7 | Configuración sin tocar | ✅ | Solo `vite.config.ts`, que pide P-4; `tsconfig.json`, `eslint.config.js`, `playwright.config.ts`, `package.json` y `stryker.config.json` sin diferencias |
+| 8 | Interfaces exactas | ✅ | `COPY_PREFIX`, `appFilesIn`, `saveCopy` y `pickOpening` (dos parámetros) y los tipos de §5.2; `vite.config.ts` y el registro de `main.ts` como en §2.4. Solo `serviceWorker.ts` importa `offlineCopy.ts` (búsqueda en `src/`) |
+| 9 | Caracteres especiales y banderas | ✅ | Sin escapes nuevos; la única expresión regular (`appFilesIn`) no usa la bandera `i` |
+| 10 | Pantalla (filas 1 a 7 de design-system) | ✅ | No aplica: sin pantalla, textos ni CSS nuevos (E2E completa y capturas) |
+| 11 | Refactor acotado | ✅ | No hubo refactor |
+| 12 | Sin restos | ✅ | Búsqueda de `console.log`, `TODO`, `FIXME` en `src/`: 0 resultados; los esqueletos del rojo quedaron reemplazados. `knip` pendiente (punto 1 de "Pendientes") |
+| 13 | Tamaño | ✅ | 108 en `src/` contra ~80 (+35 %); 122 en total contra ~95; bajo el tope de ~200 |
+| 14 | Saboteador | ✅ | P-4: sin `event.waitUntil(saveFirstCopy())` no hay copia y falla TC-125 con internet; sin el registro en `main.ts`, igual (`no active service worker`, visto en el rojo). P-5: sin `event.respondWith(...)` fallan TC-122 y TC-123 (visto en el rojo). P-6 (sin código propio): depende de "primero la copia" en `appFile`; sin ella TC-122 y TC-124 abren sin código ni estilos. Razonado sobre las aserciones y los rojos; no hice daños nuevos |
+| 15 | Prueba del usuario | ✅ | "Explicación para el usuario" |
+
+STATUS: DONE
