@@ -95,8 +95,8 @@ dl.gloss dd { margin: 0; min-width: 0; color: var(--muted); }
     <h2 id="here-h">📍 Dónde estás ahora</h2>
     <div class="row"><span class="label">Proyecto</span><span>Fase 0 ✓ · VS-001 ✓ · VS-002 ✓ · VS-003 ✓ · VS-004 ✓ · VS-005 ✓ · VS-006 ▸ · 5 de 6 slices terminadas</span></div>
     <div class="row"><span class="label">En producción</span><span>Contapp v0.008.000 en contapp-tawny.vercel.app: botón “Borrar” que deja todo vacío y el cursor listo para la siguiente palabra</span></div>
-    <div class="row"><span class="label">Ahora</span><span>VS-006 “Instalar y usar sin internet”: lotes 1 y 2 de 4 terminados. La app ya guarda una copia de sí misma (nunca lo escrito) y abre sin internet, comprobado en las pruebas automáticas y en la CI el 2026-12-04</span></div>
-    <div class="row"><span class="label">Sigue</span><span>Lote 3: wifi conectado pero sin internet (abre la copia en 2,5 s) y versión nueva (abre siempre la última, nunca una mezcla). El destello blanco en oscuro quedó como borde que espera (decidido por ti)</span></div>
+    <div class="row"><span class="label">Ahora</span><span>VS-006 “Instalar y usar sin internet”: lotes 1, 2 y 3 de 4 terminados. Con un wifi que no contesta, la app abre su copia en 2,5 s; al publicar una versión nueva, abre siempre la última completa, nunca una mezcla (pruebas y CI en verde el 2026-12-04)</span></div>
+    <div class="row"><span class="label">Sigue</span><span>Lote 4: prueba contra la versión publicada y tu lista en el iPhone (30 min, con modo avión). Después, la revisión de cierre. Tres casos raros de la copia quedaron como bordes que esperan (decidido por ti)</span></div>
   </section>
 
   <section aria-labelledby="slices-h">
@@ -110,7 +110,7 @@ dl.gloss dd { margin: 0; min-width: 0; color: var(--muted); }
       <li><span class="id">VS-003</span><span class="name">Ver cada letra en su grupo<small>Cada carácter con el color de su grupo, en el propio campo · en producción 2026-11-30, v0.006.000</small></span><span class="pill done">✓ Terminada</span></li>
       <li><span class="id">VS-004</span><span class="name">Aviso amable<small>Mensaje para el niño ante una letra de otro idioma: se borra todo y el aviso se va solo a los 5 segundos · en producción 2026-12-01, v0.007.000</small></span><span class="pill done">✓ Terminada</span></li>
       <li><span class="id">VS-005</span><span class="name">Borrar y empezar de nuevo<small>Botón “Borrar” con un borrador, en la fila del título · en producción 2026-12-03, v0.008.000</small></span><span class="pill done">✓ Terminada</span></li>
-      <li class="now"><span class="id">VS-006</span><span class="name">Instalar y usar sin internet<small>Ícono en la pantalla de inicio y sin conexión · lotes 1 y 2 de 4 terminados 2026-12-04</small></span><span class="pill now">▸ En curso</span></li>
+      <li class="now"><span class="id">VS-006</span><span class="name">Instalar y usar sin internet<small>Ícono en la pantalla de inicio y sin conexión · lotes 1, 2 y 3 de 4 terminados 2026-12-04</small></span><span class="pill now">▸ En curso</span></li>
     </ol>
   </section>
 
@@ -120,7 +120,7 @@ dl.gloss dd { margin: 0; min-width: 0; color: var(--muted); }
       <li class="done"><span class="dot">✓</span><span class="txt">Definir la slice<small>architect · 10 pasos aprobados por ti · nombre “Contapp”, sin avisos de conexión, con internet siempre la última versión, espera de 3 s a un wifi que no responde</small></span></li>
       <li class="done"><span class="dot">✓</span><span class="txt">Diseñar la pantalla<small>designer · elegiste el ícono C «a b 1» de colores · la pantalla no cambia, ocupa todo el celular</small></span></li>
       <li class="done"><span class="dot">✓</span><span class="txt">Planear el trabajo<small>planner · 10 pasos en 4 lotes, sin librerías nuevas · un “ayudante” guarda la copia de la app para abrir sin internet</small></span></li>
-      <li class="now"><span class="dot">▸</span><span class="txt">Construir por lotes<small>Cada lote: el tester escribe las pruebas, el coder las pone en verde · lotes 1 y 2 ✓ (2026-12-04) · sigue el lote 3 de 4</small></span></li>
+      <li class="now"><span class="dot">▸</span><span class="txt">Construir por lotes<small>Cada lote: el tester escribe las pruebas, el coder las pone en verde · lotes 1, 2 y 3 ✓ (2026-12-04) · sigue el lote 4 de 4</small></span></li>
       <li><span class="dot">○</span><span class="txt">Intentar romperla y corregir<small>breakers (riesgo Alto: la app guarda su copia en el celular)</small></span></li>
       <li><span class="dot">○</span><span class="txt">Revisar calidad y seguridad<small>reviewer · security</small></span></li>
       <li><span class="dot">○</span><span class="txt">Verificación del Manager</span></li>

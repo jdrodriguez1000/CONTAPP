@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-12-04
-**Último ID usado:** D-059
+**Último ID usado:** D-060
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -60,6 +60,7 @@
 - D-057 — Plan de VS-006 aprobado (10 pasos, 4 lotes): ayudante (service worker) propio sin dependencias, `NETWORK_WAIT_MS` = 2500, `offlineCopy.ts` a la mutación (amplía D-020), versión de prueba `Contapp 2` temporal; WebKit corre el ayudante en Windows, Linux se comprueba en el lote 2
 - D-058 — El destello blanco al abrir desde el ícono en modo oscuro (visto en el iPhone) queda como borde que espera: sin imágenes de arranque hasta que haya documentación vigente o moleste a los niños
 - D-059 — Lote 2 de VS-006: comprobaciones de lo escrito de P-5/P-6 ajustadas (copia idéntica byte por byte y lista cerrada de peticiones, por `solid` y `Safari`); el `blur()` de las capturas F-009 estado 1 va con el tester del lote 3
+- D-060 — Lote 3 de VS-006: solo manifiesto o ícono cambiado, R-5 al instalarse y corte entre guardar y borrar la copia quedan como bordes que esperan (`VS-006.md` §6); no se construyen en la slice
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -475,3 +476,10 @@
 - **Alternativas descartadas:** dejar el plan como estaba (pruebas imposibles); corregir el `blur()` en un mini-lote aparte.
 - **Estado:** Vigente
 - **Relacionada con:** `VS-006/plan.md` P-5 y P-6 (commit 0b76757), `VS-006/reports/tester.md` (Lote 2, preguntas 1 y 2), `VS-006/reports/designer.md` (Revisión visual lote 2, hallazgo 1)
+
+### D-060 — 2026-12-04 — Preguntas del tester del lote 3 de VS-006 como bordes que esperan
+- **Decisión:** las tres preguntas del tester A del lote 3 quedan como bordes que esperan en `VS-006.md` §6, sin construirse en VS-006: (1) una versión que cambia solo el manifiesto o el ícono con la misma página sigue entregando los viejos (disparador: cambiar el ícono o el nombre); (2) la primera copia, al instalarse el ayudante, solo exige `ok` y no `basic` ni misma dirección (R-5); (3) si el iPhone corta al ayudante entre guardar la copia nueva y borrar la vieja, quedan dos y sin internet podría abrir la anterior.
+- **Razón:** fichas de evaluación con impacto Bajo o Medio y probabilidad Baja; la 3 salía barata con P-8, pero el usuario prefirió no ampliar el contrato del plan aprobado.
+- **Alternativas descartadas:** construir la 3 junto con P-8 (recomendación del Manager: "Ahora, solo si sale con P-8").
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/reports/tester.md` (Lote 3, preguntas 1 a 3), `VS-006.md` §6 (commit 1a62d8a), D-057

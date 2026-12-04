@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-04
-**Último ID usado:** L-133
+**Último ID usado:** L-135
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -34,6 +34,8 @@
 ### Herramienta
 - L-131 — Antes de exigir que un texto corto **no** aparezca en archivos o peticiones, comprobar que la propia app no lo contiene ("sol" en `solid`, "sa" en `Safari`); si no, igualdad byte por byte o lista cerrada → VEGU
 - L-133 — Una captura que debe verse "igual que el estado X" deja el foco explícito, como en X: una preparación compartida que enfoca el campo produce diferencias que no son de la app → VEGU
+- L-134 — Un daño en la referencia de un ayudante (service worker) puede quedar mudo en la primera apertura: cada daño se ve en rojo antes de contarlo como detectado → VEGU
+- L-135 — Una prueba de "abre en N s o menos" lleva también la cota inferior que fija el plan: la superior sola deja pasar un tiempo límite de cero → VEGU
 - L-086 — Un script inyectado antes de la app (un `input` en fase de captura) sirve al tester de implementación de referencia también para comportamiento: ve sus pruebas en verde sin leer `src/` y detecta contradicciones del plan → VEGU
 - L-087 — La herramienta de edición convierte `\uXXXX` en el carácter real; `\u{…}` se conserva: usar siempre `\u{…}` y buscar invisibles después de editar → VEGU
 - L-088 — Si la CI falla al instalar WebKit por red de Ubuntu (`apt`, "Resource temporarily unavailable"), es del entorno: se repite una vez con `gh run rerun <id> --failed`, sin tocar el código
@@ -1461,3 +1463,23 @@
 - **Cómo aplicarla:** el tester, al reutilizar una preparación para capturas, termina cada `reach` con `focus()` o `blur()` según el estado del diseño.
 - **Estado:** Vigente
 - **Relacionada con:** D-059, `VS-006/reports/designer.md` (Revisión visual lote 2) → VEGU
+
+### L-134 — 2026-12-04 — Un daño de prueba que no actúa
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 3 de VS-006, el tester probó sus pruebas con una referencia temporal del ayudante. El daño "guarda la versión nueva sin haberla abierto" pasó en verde la primera vez: sin `clients.claim()`, el ayudante todavía no controlaba la página en su primera apertura y el daño no llegaba a actuar.
+- **Lección:** un daño cuenta como detectado solo si se vio en rojo; si pasa en verde, primero se confirma que el daño de verdad actúa.
+- **Por qué importa:** un daño mudo da una falsa confianza en la prueba de las pruebas.
+- **Cómo aplicarla:** el tester, en su tabla de daños, anota el rojo observado de cada uno; un daño en verde se revisa (¿actúa?) antes de concluir que la prueba no lo atrapa.
+- **Estado:** Vigente
+- **Relacionada con:** L-094, `VS-006/reports/tester.md` (Lote 3, autorrevisión ronda 1) → VEGU
+
+### L-135 — 2026-12-04 — Cota inferior en las pruebas de tiempo
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** TC-127 pide que la app abra en 3 s o menos con una red que no responde. El tester agregó que no abra antes de 2,4 s: sin esa cota, un ayudante que no espera nada a la red también pasaría. Su daño "espera 0" lo confirmó (118 ms, rojo solo por la cota inferior).
+- **Lección:** una prueba de "en N s o menos" también comprueba la espera mínima que fija el plan.
+- **Por qué importa:** la cota superior sola no distingue "espera lo debido" de "no espera".
+- **Cómo aplicarla:** el architect y el tester, en todo caso con tiempo límite, escriben las dos cotas (mínima del plan y máxima del criterio).
+- **Estado:** Vigente
+- **Relacionada con:** TC-127, A-003, `VS-006/reports/tester.md` (Lote 3, pregunta 4) → VEGU
