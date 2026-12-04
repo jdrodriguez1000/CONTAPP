@@ -1,7 +1,7 @@
 // The service worker, published as /sw.js: the helper that lives in the phone and keeps the
 // copy of the app (F-009). It imports only offlineCopy.ts, and nothing else imports that file:
 // a shared module would put an `import` in /sw.js and it would not run.
-import { pickOpening, saveCopy } from "./offlineCopy";
+import { NETWORK_WAIT_MS, pickOpening, saveCopy } from "./offlineCopy";
 
 // The few things used here, typed by hand: the "WebWorker" library clashes with "DOM".
 type WorkerEvent = Event & { waitUntil(promise: Promise<unknown>): void };
@@ -32,10 +32,10 @@ worker.addEventListener("install", (event) => {
   void worker.skipWaiting();
 });
 
-// Opening the app: the network, and if it does not give it, the copy. With neither, the phone
-// shows its own error.
+// Opening the app: the network, and if it does not give it in time, the copy. With neither, the
+// phone shows its own error.
 function openApp(request: Request): Promise<Response> {
-  return pickOpening(fetch(request), () => caches.match("/"))
+  return pickOpening(fetch(request), () => caches.match("/"), NETWORK_WAIT_MS)
     .then((opening) => opening.response)
     .catch(() => Response.error());
 }

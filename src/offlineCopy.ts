@@ -17,13 +17,26 @@ async function copyNameOf(html: string): Promise<string> {
   return COPY_PREFIX + hex.join("").slice(0, 16);
 }
 
-// With what the app opens: the network if it answers well; if not, the copy; without a copy,
-// whatever the network gives, even its failure.
+// How long a network that does not answer is waited for when opening: A-003 (3 s) less 0.5 s
+// to read the copy and draw the screen.
+export const NETWORK_WAIT_MS = 2500;
+
+// What the network gives, or nothing if it fails or has not answered after `waitMs`.
+function answerInTime(network: Promise<Response>, waitMs?: number) {
+  const answer = network.catch(() => undefined);
+  if (waitMs === undefined) return answer;
+  const limit = new Promise<undefined>((giveUp) => setTimeout(giveUp, waitMs));
+  return Promise.race([answer, limit]);
+}
+
+// With what the app opens: the network if it answers well and in time; if not, the copy;
+// without a copy, whatever the network gives, even its failure.
 export async function pickOpening(
   network: Promise<Response>,
   readCopy: () => Promise<Response | undefined>,
+  waitMs?: number,
 ): Promise<{ response: Response; fromNetwork: boolean }> {
-  const answer = await network.catch(() => undefined);
+  const answer = await answerInTime(network, waitMs);
   if (answer?.ok) return { response: answer, fromNetwork: true };
   const copy = await readCopy();
   if (copy) return { response: copy, fromNetwork: false };
