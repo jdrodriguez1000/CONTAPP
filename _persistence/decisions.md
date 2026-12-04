@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-12-04
-**Último ID usado:** D-061
+**Último ID usado:** D-062
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -62,6 +62,7 @@
 - D-059 — Lote 2 de VS-006: comprobaciones de lo escrito de P-5/P-6 ajustadas (copia idéntica byte por byte y lista cerrada de peticiones, por `solid` y `Safari`); el `blur()` de las capturas F-009 estado 1 va con el tester del lote 3
 - D-060 — Lote 3 de VS-006: solo manifiesto o ícono cambiado, R-5 al instalarse y corte entre guardar y borrar la copia quedan como bordes que esperan (`VS-006.md` §6); no se construyen en la slice
 - D-061 — VS-006 cierra en una ronda sin correcciones: los 4 hallazgos de los breakers esperan (DT-029 a DT-031, red siempre lenta en §6); reviewer y security a deuda (DT-032 y notas); P-10 con "Contapp 2" temporal; aceptada en `929fee9` (v0.009.000)
+- D-062 — Cierre del proyecto con la skill `project-close-report`: dos informes HTML, del patrocinador (solo la app, sin método, horas ni VEGU) y de la empresa (completo); horas medidas con los commits → VEGU
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -491,3 +492,10 @@
 - **Alternativas descartadas:** corregir H1 y H2 en un mini-lote (una ronda más y repetir breakers); P-10 antes de la revisión (repetirla si cambiaba código); punto 13 sin cambio visible, o solo con TC-128 automática.
 - **Estado:** Vigente
 - **Relacionada con:** D-030, D-054, D-055, D-057, D-058, D-060, DT-029 a DT-032, `VS-006/reports/clasificacion-9c.md`
+
+### D-062 — 2026-12-04 — Cierre del proyecto con dos informes y la skill `project-close-report`
+- **Decisión:** (1) Al cerrar el proyecto se hacen dos informes HTML: `_project/stakeholder-report.html` para el patrocinador, que no conoce el método (solo la app: qué hace, limitaciones conocidas en lenguaje sencillo, lo que aún no cubre, sus decisiones pendientes y siguientes pasos; sin horas, sin método, sin VEGU, con una sola línea de respaldo de calidad y con fechas de entrega), y `_project/final-report.html` para la empresa (completo: lo realizado, horas por slice, calidad, deuda, bordes, lecciones y siguientes pasos). (2) Las horas se miden con los commits: bloques separados por más de 1 hora, el tramo va al trabajo que nombra el segundo commit; son un mínimo y la Fase 0 sale "sin medida". (3) La skill `project-close-report` del Manager lo repite en el próximo cierre, con la regla de separación, las fuentes, `hours.py` y la lista de terminado; el `orchestrator-playbook` (§9, paso 9) la propone al terminar la última slice y `AGENTS.md` §4 la ejecuta antes del cierre de sesión. (4) Se lleva a VEGU (T-004).
+- **Razón:** el usuario pidió el informe final y luego separarlo por audiencia; sin una regla escrita, la separación se volvería a discutir en cada proyecto. Las horas no estaban medidas igual en todas las slices (VS-001 y VS-002 en horas, VS-003 a VS-006 en días).
+- **Alternativas descartadas:** un solo informe para todos (mezcla método y producto para quien no conoce el método); Word o PDF (el usuario eligió HTML); horas declaradas por el usuario (no había registro); poner un número a la Fase 0 (sería inventado).
+- **Estado:** Vigente
+- **Relacionada con:** D-019, `.claude/skills/project-close-report/`, T-004, L-145

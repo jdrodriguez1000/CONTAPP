@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-04
-**Último ID usado:** L-144
+**Último ID usado:** L-147
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -32,6 +32,7 @@
 - L-117 — Mantener el foco con `mousedown` + `preventDefault` también mantiene viva una composición → VEGU
 
 ### Herramienta
+- L-146 — `msedge --headless` no dibuja más angosto que ≈ 500 px: una captura "de teléfono" a 390 sale recortada; para el ancho del iPhone, `npx playwright screenshot --browser webkit` (L-043) o el celular real → VEGU
 - L-131 — Antes de exigir que un texto corto **no** aparezca en archivos o peticiones, comprobar que la propia app no lo contiene ("sol" en `solid`, "sa" en `Safari`); si no, igualdad byte por byte o lista cerrada → VEGU
 - L-133 — Una captura que debe verse "igual que el estado X" deja el foco explícito, como en X: una preparación compartida que enfoca el campo produce diferencias que no son de la app → VEGU
 - L-134 — Un daño en la referencia de un ayudante (service worker) puede quedar mudo en la primera apertura: cada daño se ve en rojo antes de contarlo como detectado → VEGU
@@ -92,6 +93,8 @@
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-147 — Las cifras de un informe salen de un script que se pueda repetir, no de leer a mano una salida larga: así se escaparon "8 días" (eran 9) y "4 bloques" (eran 5) → VEGU
+- L-145 — Un informe de cierre se separa por audiencia antes de escribirlo: quien no conoce el método recibe solo el producto; la medida de tiempo se define el primer día y no al final → VEGU
 - L-132 — Si el plan pide consultar según el resultado de una herramienta que la guarda del agente no permite (`npx knip` al coder), el plan dice que la corre el Manager, o se ajusta la guarda (amplía L-070) → VEGU
 - L-094 — Un control de "sigue igual N s después" necesita un daño que produzca el evento en esa ventana
 - L-091 — Una frase del contrato con varios verbos ("escribir, borrar o deshacer no cambian el tiempo") lleva un caso por verbo: faltaba deshacer y lo encontró la autorrevisión del tester → VEGU
@@ -1582,3 +1585,33 @@
 - **Cómo aplicarla:** Orden en el cierre: fusionar → producción → `test:published` → limpieza.
 - **Estado:** Vigente
 - **Relacionada con:** `orchestrator-playbook` §8 → VEGU
+
+### L-145 — 2026-12-04 — El informe de cierre se separa por audiencia y el tiempo se mide desde el primer día
+- **Categoría:** Proceso y memoria
+- **Etapa:** Operación
+- **Qué pasó:** El primer informe final mezclaba el producto con el método y las horas; el usuario lo separó en dos (patrocinador y empresa). Las horas tuvieron que reconstruirse con los commits porque cada slice registró su duración distinto (horas de reloj en VS-001 y VS-002, días y sesiones en VS-003 a VS-006), y la Fase 0 quedó sin medida.
+- **Lección:** Antes de escribir un informe, definir para quién es y qué no debe ver; y fijar la medida de tiempo desde la Fase 0, no reconstruirla al cierre.
+- **Por qué importa:** Un patrocinador que no conoce el método se pierde en rondas y agentes; un tiempo reconstruido es solo un mínimo.
+- **Cómo aplicarla:** Usar la regla de separación de la skill `project-close-report` §3. En VEGU, evaluar que las métricas de cada slice registren las horas con la misma regla de `hours.py` desde la primera slice, y que la Fase 0 deje commits durante su trabajo.
+- **Estado:** Vigente
+- **Relacionada con:** D-062, `.claude/skills/project-close-report/` → VEGU
+
+### L-146 — 2026-12-04 — Edge sin ventana no simula el ancho de un iPhone
+- **Categoría:** Herramienta
+- **Etapa:** Operación
+- **Qué pasó:** La captura del informe final con `msedge --headless --window-size=390,2600` salió con el contenido dibujado a ≈ 500 px y recortado por la derecha (dos fichas por fila y textos cortados), aunque la página se adapta a 390.
+- **Lección:** Edge sin ventana tiene un ancho mínimo; no sirve para verificar el ancho de un teléfono.
+- **Por qué importa:** Una captura recortada parece un defecto de la página que no existe, o esconde uno real.
+- **Cómo aplicarla:** Para 390 px, `npx playwright screenshot --browser webkit --viewport-size=390,844` (L-043) o abrirla en el iPhone; Edge solo para escritorio.
+- **Estado:** Vigente
+- **Relacionada con:** L-004, L-043, skill `project-close-report` §5 paso 6 → VEGU
+
+### L-147 — 2026-12-04 — Las cifras de un informe salen de un script repetible
+- **Categoría:** Proceso y memoria
+- **Etapa:** Operación
+- **Qué pasó:** Al presentar la tabla de tiempos, el Manager dijo "8 días con trabajo" (eran 9) y "4 bloques" para VS-004 (eran 5), leyendo a mano la salida del cálculo; ambos se corrigieron al rehacer el cálculo con `hours.py`.
+- **Lección:** Cada cifra de un informe se toma de la salida de un script, copiada, no recontada a ojo.
+- **Por qué importa:** El informe es la evidencia de cierre ante el patrocinador y la empresa; una cifra mal copiada le quita confianza a todas.
+- **Cómo aplicarla:** Correr `hours.py` y los comandos de la skill `project-close-report` §4 y pasar sus números tal cual; revisar las cifras contra su fuente antes de publicar (lista de terminado §7).
+- **Estado:** Vigente
+- **Relacionada con:** D-062, L-145 → VEGU

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Informe final Contapp</title>
+<style>
+/* VOICE work: informe para el patrocinador; conclusión primero, cifras verificables, texto tranquilo
+   IDEA la pizarra con fichas de la propia app (design-system C2): cada cifra clave es una ficha
+   PICTURE barras de horas por slice, en fichas, con la Fase 0 punteada "sin medida"
+   COLOUR blanco y verde pizarra; de noche pizarra #142017 con tiza amarilla; los 4 colores de grupo solo en las fichas de cifras
+   TYPE la letra del sistema (la de la app, SF Pro en el iPhone)
+   LAYOUT encabezado con conclusión y fichas; barras de tiempo a todo el ancho; secciones en una columna de lectura; en el teléfono todo apilado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#142017);--surface:light-dark(#eef5ee,#1c2e20);--ink:light-dark(#112211,#f5f5ee);--muted:light-dark(#445544,#aabbaa);--primary:light-dark(#1f6b33,#ffdd55);--border:light-dark(#bbccbb,#3b5540);--vowel:light-dark(#c62828,#ff7b72);--consonant:light-dark(#1565c0,#82b1ff);--digit:light-dark(#a84b00,#ffb74d);--other:light-dark(#7b1fa2,#ce93d8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding-block:clamp(28px,4vw,56px) 28px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;color:var(--primary);text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;max-width:62ch}
+.meta{color:var(--muted);font-size:14px}
+a{color:var(--primary)}
+code{font-size:.92em;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px;margin-top:22px}
+.tile{background:var(--bg);border:2px solid var(--border);border-radius:16px;padding:12px 14px}
+.tile b{display:block;font-size:clamp(28px,4vw,36px);line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:14px;color:var(--muted)}
+.t1{border-color:var(--vowel)}.t1 b{color:var(--vowel)}
+.t2{border-color:var(--consonant)}.t2 b{color:var(--consonant)}
+.t3{border-color:var(--digit)}.t3 b{color:var(--digit)}
+.t4{border-color:var(--other)}.t4 b{color:var(--other)}
+nav{position:static;background:var(--bg);border-bottom:1px solid var(--border)}
+nav .wrap{display:flex;gap:6px 18px;overflow-x:auto;padding-block:10px;font-size:15px}
+nav a{flex:none;text-decoration:none;font-weight:600;padding:6px 0}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+section{padding-block:clamp(28px,4vw,48px);border-bottom:1px solid var(--border)}
+.bars{display:grid;gap:8px;margin:18px 0 8px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:12px;align-items:center}
+.bar .lbl{font-size:15px}
+.bar .lbl small{display:block;color:var(--muted);font-size:13px}
+.track{height:26px;border-radius:8px;background:var(--surface)}
+.fill{height:100%;border-radius:8px;background:var(--primary)}
+.fill.side{background:var(--muted);opacity:.55}
+.fill.none{background:none;border:2px dashed var(--border);width:100%}
+.bar .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 4em}.bar .track{grid-column:1/-1;grid-row:2}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 6px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:16px}
+.card{border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--bg)}
+.card h3{margin:0 0 4px}
+.card .meta{margin-bottom:8px}
+.card p{font-size:15px;margin:0}
+.pill{display:inline-block;font-size:13px;font-weight:700;border:1.5px solid currentColor;border-radius:999px;padding:1px 9px;color:var(--primary);white-space:nowrap}
+ul{margin:6px 0 12px;padding-left:1.2em;max-width:72ch}
+li{margin-bottom:6px}
+.note{background:var(--surface);border-radius:12px;padding:12px 16px;font-size:15px;max-width:72ch}
+.rec{border:2px solid var(--primary);border-radius:16px;padding:16px;margin-top:14px;max-width:72ch}
+footer{padding-block:24px 40px;color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--border)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+<p class="meta">Informe final para la empresa (completo, con método y tiempos) · 2026-12-04 · versión 0.009.000</p>
+<h1>Contapp está terminada: las 6 slices del roadmap están en producción</h1>
+<p class="lead">En 10 días de calendario y unas 31 horas de trabajo medidas, Contapp pasó de una idea a una app que se abre en el iPhone, funciona sin internet y muestra, con una imagen por grupo, cuántas vocales, consonantes, números y otros caracteres tiene lo que se escribe. Quedan 30 deudas técnicas abiertas, ninguna bloqueante; 3 de ellas conviene pagarlas antes de publicar otra versión.</p>
+<p class="meta">Dirección: <a href="https://contapp-tawny.vercel.app">contapp-tawny.vercel.app</a> · del 2026-11-25 al 2026-12-04</p>
+<div class="tiles">
+<div class="tile t1"><b>6 de 6</b><span>slices en producción</span></div>
+<div class="tile t2"><b>≈ 31 h</b><span>de trabajo medidas en commits</span></div>
+<div class="tile t3"><b>1.192</b><span>pruebas automáticas en verde</span></div>
+<div class="tile t4"><b>30</b><span>deudas técnicas abiertas</span></div>
+</div>
+</div>
+</header>
+
+<nav aria-label="Secciones"><div class="wrap">
+<a href="#resumen">Resumen</a><a href="#realizado">Lo realizado</a><a href="#tiempo">Tiempo</a><a href="#calidad">Calidad</a><a href="#pendiente">Pendiente</a><a href="#aprendido">Lo aprendido</a><a href="#siguiente">Siguientes pasos</a>
+</div></nav>
+
+<main>
+<section id="resumen"><div class="wrap">
+<h2>1. Resumen</h2>
+<p><b>Qué es.</b> Una app para el celular que ayuda al usuario a enseñar a leer a niños menores de 8 años. Se escribe una palabra o frase y la app cuenta sus vocales, consonantes, números y otros caracteres (sin contar espacios), con una imagen y un color por grupo.</p>
+<p><b>Cómo se construyó.</b> Primero un entendimiento del dominio (Fase 0), después 6 slices verticales, cada una con algo nuevo que se puede usar el mismo día. Cada slice pasó por definición, diseño, plan, pruebas escritas antes del código, construcción en lotes, revisión de cierre con agentes independientes, comprobación en el iPhone real y la aceptación del patrocinador.</p>
+<p><b>Estado.</b> Versión 0.009.000 en producción. La versión 1.000.000 queda reservada para cuando la app se use con los niños (regla del CHANGELOG).</p>
+<div class="scroll"><table>
+<thead><tr><th>Cifra</th><th class="n">Valor</th><th>Nota</th></tr></thead>
+<tbody>
+<tr><td>Versiones publicadas con etiqueta</td><td class="n">8</td><td>v0.002.000 a v0.009.000</td></tr>
+<tr><td>Pull requests fusionados</td><td class="n">7</td><td>6 slices y 1 mantenimiento (MANT-001)</td></tr>
+<tr><td>Commits</td><td class="n">288</td><td>cada uno con su suite en verde</td></tr>
+<tr><td>Código de la app</td><td class="n">894 líneas</td><td><code>src/</code> sin pruebas, estilos e <code>index.html</code></td></tr>
+<tr><td>Decisiones registradas</td><td class="n">61</td><td>D-001 a D-061</td></tr>
+<tr><td>Lecciones registradas</td><td class="n">144</td><td>L-001 a L-144</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section id="realizado"><div class="wrap">
+<h2>2. Lo realizado: qué puede hacer el usuario con cada slice</h2>
+<p class="meta">Una ficha por slice, en el orden en que llegaron a producción.</p>
+<div class="cards" id="sliceCards"></div>
+</div></section>
+
+<section id="tiempo"><div class="wrap">
+<h2>3. Tiempo invertido: cada slice tomó entre 4,3 y 5,3 horas</h2>
+<p>Horas de trabajo medidas con los commits: entre dos commits que estén a menos de 1 hora, el tiempo se suma a la slice que nombra el segundo commit. Así salieron 14 bloques de trabajo en 9 días con actividad.</p>
+<div class="bars" id="bars" role="list"></div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Trabajo</th><th class="n">Horas</th><th class="n">Bloques</th><th>Fechas</th><th>Versión</th></tr></thead>
+<tbody id="timeRows"></tbody>
+</table></div>
+<h3>Cómo leer estas horas</h3>
+<ul>
+<li><b>Son un mínimo.</b> No cuentan el tiempo antes del primer commit de cada bloque ni las pruebas del patrocinador en el iPhone fuera de esos momentos.</li>
+<li><b>La Fase 0 no se puede medir así:</b> todo su trabajo quedó en un solo commit. Por eso aparece "sin medida" y no con un número inventado.</li>
+<li><b>Hay unos minutos cruzados:</b> menos de 15 minutos quedaron en la fila vecina (por ejemplo, una decisión de la Fase 0 que nombraba VS-004). No cambia la lectura.</li>
+</ul>
+<p class="note"><b>Lectura.</b> Las slices fueron más difíciles a medida que avanzaba el proyecto (VS-006 tuvo 10 pasos y uso sin internet), pero la duración se mantuvo estable. Esto coincide con mejoras del método a mitad de camino: la ficha de evaluación de cambios (D-030) y la autorrevisión de los agentes (D-036 a D-045). Es una lectura de los datos, no una medición de causa.</p>
+</div></section>
+
+<section id="calidad"><div class="wrap">
+<h2>4. Calidad: desde VS-003, ninguna revisión de cierre encontró un bloqueante</h2>
+<p>Cada slice cerró con la CI en verde y revisiones independientes: breakers (intentan romper la app), reviewer (calidad del código) y security (seguridad). Los hallazgos se pesaron con la ficha de evaluación: se corrigen ahora, pasan a deuda o se descartan.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Slice</th><th class="n">Rondas</th><th>Breakers: corregidos · esperan · descartados</th><th class="n">Bloqueantes reviewer</th><th class="n">Crítica/Alta security</th><th>Mutación</th><th class="n">E2E al cierre</th></tr></thead>
+<tbody id="qualityRows"></tbody>
+</table></div>
+<p class="meta">La mutación mide si las pruebas detectan cambios hechos a propósito en el código; 100 % significa que todos se detectaron.</p>
+<h3>Suite al cierre del proyecto (CI de <code>main</code>, 2026-12-04)</h3>
+<ul>
+<li><b>684 pruebas unitarias</b> y <b>508 de punta a punta</b> en el navegador del iPhone simulado (WebKit), todas en verde, más 27 en espera marcadas a propósito (deuda DT-023).</li>
+<li>La suite de punta a punta tarda unos 4,2 minutos en la CI.</li>
+</ul>
+<h3>Estimación de líneas de código (desde VS-004, cuando se empezó a medir)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Slice</th><th class="n">Estimado</th><th class="n">Real</th><th class="n">Desvío</th></tr></thead>
+<tbody>
+<tr><td>VS-004 Avisos amables</td><td class="n">~85</td><td class="n">96</td><td class="n">+13 %</td></tr>
+<tr><td>VS-005 Borrar y empezar de nuevo</td><td class="n">~85</td><td class="n">79</td><td class="n">−7 %</td></tr>
+<tr><td>VS-006 Instalar y usar sin internet</td><td class="n">~145</td><td class="n">160</td><td class="n">+10 %</td></tr>
+</tbody></table></div>
+<p class="meta">Las estimaciones quedaron dentro de ±13 %, y ningún lote pasó del límite de ~200 líneas.</p>
+</div></section>
+
+<section id="pendiente"><div class="wrap">
+<h2>5. Lo que queda pendiente: 30 deudas, 51 bordes anotados y 4 tareas del método</h2>
+<h3>a) Deuda técnica: 30 abiertas de 32 (11 de severidad media, 19 baja)</h3>
+<p>Ninguna impide usar la app hoy. Agrupadas por tema:</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Tema</th><th>Deudas</th><th>Cuándo atenderlas</th></tr></thead>
+<tbody id="debtRows"></tbody>
+</table></div>
+<h3>b) Bordes que esperan: 51 anotados en las 6 slices</h3>
+<p>Un borde es un caso raro que se dejó fuera de una slice a propósito, con su motivo. Algunos de VS-001 ya se resolvieron en VS-002 y VS-006. Los que siguen abiertos se agrupan así:</p>
+<ul>
+<li><b>Ver bien en otros tamaños:</b> celular girado, letra del sistema agrandada, iPad, pantallas de 360 a 369 px y las 4 fichas a 320 px con el teclado abierto. Hay una slice propuesta con ese nombre.</li>
+<li><b>Lectura completa con VoiceOver:</b> hoy se prueban los nombres accesibles, no lo que VoiceOver dice en voz.</li>
+<li><b>Teclado y dictado:</b> teclados que siguen componiendo después de Borrar, dictado por voz, teclado físico.</li>
+<li><b>Uso sin internet en casos raros:</b> red siempre lenta, el iPhone borra la copia guardada, uso desde una pestaña de Safari, versión nueva que solo cambia el ícono.</li>
+<li><b>Otros:</b> Android, destello blanco al abrir en modo oscuro (D-058), ícono en modo oscuro o tintado.</li>
+</ul>
+<h3>c) Tareas abiertas del método</h3>
+<ul>
+<li><b>T-004</b> (media): llevar a VEGU el mapa de ubicación y las lecciones de método.</li>
+<li><b>T-008</b> (media): que el designer tome capturas de su propia maqueta (MANT-002).</li>
+<li><b>T-010 y T-011</b> (baja): sandbox y guardas mínimas, que se estudian en VEGU.</li>
+</ul>
+<h3>d) Pendientes del patrocinador</h3>
+<ul>
+<li>Copiar las fotos y grabaciones de la prueba P-10 del iPhone a la evidencia de VS-006.</li>
+<li>Tomar una foto en producción con el teclado cerrado y la frase de 100 caracteres, para revisar el supuesto A-001.</li>
+<li>Decidir cuando haga falta: la regla de los caracteres invisibles raros (DT-026), la letra con tono de piel suelto (DT-027) y dónde se comprueban a mano el teclado y el arrastrar y soltar.</li>
+</ul>
+</div></section>
+
+<section id="aprendido"><div class="wrap">
+<h2>6. Lo aprendido: el iPhone real y las pruebas independientes evitaron los errores más caros</h2>
+<ul>
+<li><b>El iPhone real ve lo que el simulador no.</b> La letra SF Pro ocupa unos 10 px más (L-010, L-040), el teclado tapaba la segunda fila de fichas (D-015) y hay un destello blanco al abrir en modo oscuro (D-058). Por eso cada slice cerró con una comprobación en el teléfono.</li>
+<li><b>Las pruebas las escribe alguien que no lee el código.</b> El tester diseña las pruebas desde la especificación, antes de que exista el código. Desde VS-003, el reviewer y el security no encontraron bloqueantes.</li>
+<li><b>No todo hallazgo se corrige.</b> La ficha de evaluación (D-030) pesa impacto, probabilidad, costo y urgencia. Con ella, las slices cerraron en una sola ronda y la deuda quedó registrada con su disparador.</li>
+<li><b>Una regla para el niño la confirma el experto.</b> Las reglas dichas en negativo ("nada de X") se confirmaron una por una (L-001). Así se decidió, por ejemplo, que una letra de otro idioma borra todo con un aviso amable (D-006, D-033).</li>
+<li><b>Una lección escrita no basta contra un error que se repite.</b> Cuando un error volvió, se convirtió en una guarda, una prueba o una regla. Así nacieron la autorrevisión de los agentes y la retrospectiva de cada slice (D-036 a D-045).</li>
+<li><b>Estimar por lote sirve.</b> Desde VS-004 se estima cada lote, y el desvío quedó dentro de ±13 %.</li>
+</ul>
+</div></section>
+
+<section id="siguiente"><div class="wrap">
+<h2>7. Siguientes pasos: primero un lote de mantenimiento</h2>
+<ul>
+<li><b>(a) Lote de mantenimiento:</b> DT-029, DT-030 y DT-032 antes de publicar otra versión. Después, las deudas de pruebas (DT-017, DT-019, DT-020, DT-022) y las de dependencias (DT-001, DT-025).</li>
+<li><b>(b) Slice "Ver bien en otros tamaños":</b> reúne la mayoría de los bordes que esperan.</li>
+<li><b>(c) Versión 1.000.000:</b> cuando la app se use con los niños.</li>
+<li><b>(d) Bordes sueltos</b> de VS-002 a VS-006, según los que el patrocinador vea en el uso real.</li>
+</ul>
+<div class="rec"><b>Recomendación:</b> empezar por (a). Protege la copia sin internet antes de cualquier versión nueva y es corto. Su contra principal es que el patrocinador no verá nada nuevo en la pantalla.</div>
+</div></section>
+</main>
+
+<footer><div class="wrap">El patrocinador recibe aparte su propio informe, sin método ni tiempos (<code>_project/stakeholder-report.html</code>). Fuentes: métricas de cada slice (<code>_project/slices/VS-XXX/reports/clasificacion-9c.md</code>), <code>CHANGELOG.md</code>, <code>_project/tech-debt.md</code>, la sección §6 de cada <code>VS-XXX.md</code>, <code>_persistence/</code> y el historial de git. Horas calculadas el 2026-12-04 con los 288 commits del repositorio.</div></footer>
+
+<script>
+{
+const slices=[
+{id:"VS-001",name:"Contar en el celular",f:"F-001",v:"0.004.000",d:"2026-11-26",what:"Abrir la app desde el celular, escribir o pegar una palabra y ver al instante los 4 conteos. Las letras de otros idiomas no entran, y el texto tiene un tope de 100 caracteres."},
+{id:"VS-002",name:"Imágenes y diseño para niños",f:"F-002, F-003",v:"0.005.000",d:"2026-11-27",what:"Cada grupo con su dibujo y su color (boca que canta, rompecabezas, mano que cuenta, carita feliz), en modo claro y oscuro; los 4 grupos se ven con el teclado abierto."},
+{id:"VS-003",name:"Ver cada letra en su grupo",f:"F-004",v:"0.006.000",d:"2026-11-30",what:"Mientras se escribe, cada carácter se pinta en el campo con el color de su grupo: se ve cuáles son vocales, consonantes, números u otros."},
+{id:"VS-004",name:"Avisos amables",f:"F-006",v:"0.007.000",d:"2026-12-01",what:"Una letra de otro idioma borra todo y muestra «¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊» durante 5 s; VoiceOver lo lee."},
+{id:"VS-005",name:"Borrar y empezar de nuevo",f:"F-007",v:"0.008.000",d:"2026-12-03",what:"Botón Borrar que vacía la palabra, sus colores y los conteos, y deja el teclado abierto para la siguiente palabra."},
+{id:"VS-006",name:"Instalar y usar sin internet",f:"F-008, F-009",v:"0.009.000",d:"2026-12-04",what:"Ícono «a b 1» en la pantalla de inicio del iPhone; abre sin la barra de Safari y funciona sin internet, sin guardar nunca lo escrito."}];
+const time=[
+{n:"Fase 0 — Entendimiento",h:null,b:1,dt:"2026-11-25",v:"0.002.000"},
+{n:"VS-001 Contar en el celular",h:5.3,b:3,dt:"2026-11-25 → 26",v:"0.004.000"},
+{n:"MANT-001 Guarda del tester",h:0.5,b:1,dt:"2026-11-26",v:"—",side:1},
+{n:"VS-002 Imágenes y diseño",h:4.3,b:2,dt:"2026-11-27",v:"0.005.000"},
+{n:"VS-003 Cada letra en su grupo",h:5.0,b:2,dt:"2026-11-29 → 30",v:"0.006.000"},
+{n:"Mejora del método",h:0.8,b:2,dt:"2026-11-30",v:"—",side:1},
+{n:"VS-004 Avisos amables",h:5.2,b:5,dt:"2026-11-30 → 12-02",v:"0.007.000"},
+{n:"VS-005 Borrar y empezar",h:4.7,b:2,dt:"2026-12-02 → 03",v:"0.008.000"},
+{n:"VS-006 Sin internet",h:5.3,b:3,dt:"2026-12-03 → 04",v:"0.009.000"}];
+const quality=[
+["VS-001",1,"7 · 2 · 0",0,"0","93,13 %",113],
+["VS-002",2,"1 · 1 · 2","1 (a deuda)","0","no aplica",180],
+["VS-003",1,"0 · 3 · 0",0,"0","96,3 % (131/136)",325],
+["VS-004",1,"0 · 2 · 4",0,"0","97,06 % y 93,55 %",415],
+["VS-005",1,"0 · 1 · 2",0,"0","igual a VS-004",469],
+["VS-006",1,"0 · 4 · 0",0,"0","offlineCopy 100 %",508]];
+const debt=[
+["Antes de publicar otra versión","DT-029, DT-030, DT-032 (y DT-031)","Copia sin internet: dos aperturas cruzadas o una red que se cae pueden dejar la app sin copia o sin conteo. Próximo lote de mantenimiento."],
+["Seguridad y dependencias","DT-001, DT-002, DT-004, DT-005, DT-006, DT-007, DT-025","Herramientas de desarrollo con avisos, encabezados de seguridad y la CI. La app publicada no lleva esos paquetes."],
+["Guardas de los agentes","DT-012, DT-013, DT-014, DT-015, DT-016, DT-018","Mantenimiento de la cadena de entrega."],
+["Pruebas","DT-010, DT-011, DT-017, DT-019, DT-020, DT-022, DT-024, DT-028","Pruebas copiadas o bordes sin prueba; el código funciona. Un lote de mantenimiento de pruebas."],
+["Comportamiento de la app","DT-003, DT-021, DT-023, DT-026, DT-027","Deshacer, colores corridos con guiones, invisibles raros. Cada una tiene un disparador: verla en el uso real."]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=h=>h==null?"sin medida":h.toFixed(1).replace(".",",")+" h";
+document.getElementById("sliceCards").innerHTML=slices.map(s=>`<article class="card"><h3>${esc(s.id)} · ${esc(s.name)}</h3><p class="meta"><span class="pill">v${esc(s.v)}</span> ${esc(s.d)} · ${esc(s.f)}</p><p>${esc(s.what)}</p></article>`).join("");
+const max=Math.max(...time.map(t=>t.h||0));
+document.getElementById("bars").innerHTML=time.map(t=>`<div class="bar" role="listitem"><div class="lbl">${esc(t.n)}<small>${t.b} ${t.b===1?"bloque":"bloques"}</small></div><div class="track"><div class="fill ${t.h==null?"none":t.side?"side":""}" style="width:${t.h==null?100:(t.h/max*100).toFixed(1)}%"></div></div><div class="v">${fmt(t.h)}</div></div>`).join("");
+const total=time.reduce((a,t)=>a+(t.h||0),0);
+document.getElementById("timeRows").innerHTML=time.map(t=>`<tr><td data-l="Trabajo">${esc(t.n)}</td><td class="n" data-l="Horas">${fmt(t.h)}</td><td class="n" data-l="Bloques">${t.b}</td><td data-l="Fechas">${esc(t.dt)}</td><td data-l="Versión">${esc(t.v)}</td></tr>`).join("")+`<tr><td data-l="Trabajo"><b>Total</b></td><td class="n" data-l="Horas"><b>≈ ${Math.round(total)} h</b></td><td class="n" data-l="Bloques"><b>14</b></td><td data-l="Fechas">10 días de calendario, 9 con trabajo</td><td data-l="Versión">0.009.000</td></tr>`;
+const qh=["Slice","Rondas","Breakers","Bloqueantes reviewer","Crítica/Alta security","Mutación","E2E al cierre"];
+document.getElementById("qualityRows").innerHTML=quality.map(r=>"<tr>"+r.map((c,i)=>`<td${[1,3,4,6].includes(i)?' class="n"':""} data-l="${qh[i]}">${esc(c)}</td>`).join("")+"</tr>").join("");
+const dh=["Tema","Deudas","Cuándo atenderlas"];
+document.getElementById("debtRows").innerHTML=debt.map(r=>"<tr>"+r.map((c,i)=>`<td data-l="${dh[i]}"${i===2?' style="text-align:left"':""}>${i===0?"<b>"+esc(c)+"</b>":esc(c)}</td>`).join("")+"</tr>").join("");
+}
+</script>
+</body>
+</html>

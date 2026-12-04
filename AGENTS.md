@@ -63,7 +63,7 @@ La memoria está dividida en tres niveles:
 
 > Si alguno de estos archivos todavía no existe, el agente lo informa y continúa; no lo inventa ni lo crea sin que haga falta.
 
-**Carpeta `_project/`** (definición del producto, se consulta por demanda): `catalog.md` → catálogo con IDs estables; `roadmap.md` → orden y reglas de tamaño y valor de las vertical slices; `templates/feature.md` → plantilla de feature; `slices/` y `features/` → definición, plan, reportes y evidencia de cada slice.
+**Carpeta `_project/`** (definición del producto, se consulta por demanda): `catalog.md` → catálogo con IDs estables; `roadmap.md` → orden y reglas de tamaño y valor de las vertical slices; `templates/feature.md` → plantilla de feature; `slices/` y `features/` → definición, plan, reportes y evidencia de cada slice. Al cerrar el proyecto: `stakeholder-report.html` (informe del patrocinador) y `final-report.html` (informe de la empresa).
 
 **Versión del producto:** `VERSION` y `CHANGELOG.md` en la raíz, formato `X.YYY.ZZZ` (mayor.menor.parche). Todo cambio al producto (catálogo, reglas o app) sube la versión: proponerla al usuario, actualizar ambos archivos y etiquetar `vX.YYY.ZZZ` en el commit de cierre. La memoria del agente no versiona.
 
@@ -97,6 +97,8 @@ La memoria fría **no se lee al inicio**. Se consulta cuando haya que tomar una 
 ---
 
 ## 4. Protocolo de CIERRE de sesión
+
+**Cierre del proyecto** (roadmap completo y el usuario lo da por terminado): **solo el Manager**, antes del paso 1, ejecuta la skill `project-close-report` (informe del patrocinador e informe de la empresa, D-062); el commit de este protocolo los incluye.
 
 Se ejecuta cuando el usuario indique que termina la sesión (p. ej. "cerremos", "terminamos por hoy", "cierre de sesión") o al completar un paso importante. El agente DEBE:
 

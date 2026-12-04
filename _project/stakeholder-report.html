@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Informe Contapp patrocinador</title>
+<style>
+/* VOICE work: informe de cierre para el patrocinador, sin método ni tiempos; conclusión primero, cifras verificables, texto tranquilo
+   IDEA la pizarra con fichas de la propia app (design-system C2): cada cifra clave es una ficha
+   PICTURE las fichas de cifras y una tarjeta por función entregada
+   COLOUR blanco y verde pizarra; de noche pizarra #142017 con tiza amarilla; los 4 colores de grupo solo en las fichas de cifras
+   TYPE la letra del sistema (la de la app, SF Pro en el iPhone)
+   LAYOUT encabezado con conclusión y fichas; barras de tiempo a todo el ancho; secciones en una columna de lectura; en el teléfono todo apilado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#142017);--surface:light-dark(#eef5ee,#1c2e20);--ink:light-dark(#112211,#f5f5ee);--muted:light-dark(#445544,#aabbaa);--primary:light-dark(#1f6b33,#ffdd55);--border:light-dark(#bbccbb,#3b5540);--vowel:light-dark(#c62828,#ff7b72);--consonant:light-dark(#1565c0,#82b1ff);--digit:light-dark(#a84b00,#ffb74d);--other:light-dark(#7b1fa2,#ce93d8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding-block:clamp(28px,4vw,56px) 28px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;color:var(--primary);text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;max-width:62ch}
+.meta{color:var(--muted);font-size:14px}
+a{color:var(--primary)}
+code{font-size:.92em;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px;margin-top:22px}
+.tile{background:var(--bg);border:2px solid var(--border);border-radius:16px;padding:12px 14px}
+.tile b{display:block;font-size:clamp(28px,4vw,36px);line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:14px;color:var(--muted)}
+.t1{border-color:var(--vowel)}.t1 b{color:var(--vowel)}
+.t2{border-color:var(--consonant)}.t2 b{color:var(--consonant)}
+.t3{border-color:var(--digit)}.t3 b{color:var(--digit)}
+.t4{border-color:var(--other)}.t4 b{color:var(--other)}
+nav{position:static;background:var(--bg);border-bottom:1px solid var(--border)}
+nav .wrap{display:flex;gap:6px 18px;overflow-x:auto;padding-block:10px;font-size:15px}
+nav a{flex:none;text-decoration:none;font-weight:600;padding:6px 0}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+section{padding-block:clamp(28px,4vw,48px);border-bottom:1px solid var(--border)}
+.bars{display:grid;gap:8px;margin:18px 0 8px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:12px;align-items:center}
+.bar .lbl{font-size:15px}
+.bar .lbl small{display:block;color:var(--muted);font-size:13px}
+.track{height:26px;border-radius:8px;background:var(--surface)}
+.fill{height:100%;border-radius:8px;background:var(--primary)}
+.fill.side{background:var(--muted);opacity:.55}
+.fill.none{background:none;border:2px dashed var(--border);width:100%}
+.bar .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 4em}.bar .track{grid-column:1/-1;grid-row:2}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 6px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:16px}
+.card{border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--bg)}
+.card h3{margin:0 0 4px}
+.card .meta{margin-bottom:8px}
+.card p{font-size:15px;margin:0}
+.pill{display:inline-block;font-size:13px;font-weight:700;border:1.5px solid currentColor;border-radius:999px;padding:1px 9px;color:var(--primary);white-space:nowrap}
+ul{margin:6px 0 12px;padding-left:1.2em;max-width:72ch}
+li{margin-bottom:6px}
+.note{background:var(--surface);border-radius:12px;padding:12px 16px;font-size:15px;max-width:72ch}
+.rec{border:2px solid var(--primary);border-radius:16px;padding:16px;margin-top:14px;max-width:72ch}
+footer{padding-block:24px 40px;color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--border)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+<p class="meta">Informe de cierre para el patrocinador · 2026-12-04 · versión 0.009.000</p>
+<h1>Contapp está lista para usarse en el iPhone, también sin internet</h1>
+<p class="lead">Se escribe una palabra o frase y la app muestra al instante cuántas vocales, consonantes, números y otros caracteres tiene, con un dibujo y un color por grupo, y pinta cada letra del color de su grupo. Se instala en la pantalla de inicio y funciona en un salón sin wifi. Se entregaron las 6 funciones del plan acordado; quedan algunas limitaciones conocidas y 3 decisiones suyas.</p>
+<p class="meta">Dirección: <a href="https://contapp-tawny.vercel.app">contapp-tawny.vercel.app</a> · proyecto del 2026-11-25 al 2026-12-04</p>
+<div class="tiles">
+<div class="tile t1"><b>6 de 6</b><span>funciones entregadas</span></div>
+<div class="tile t2"><b>4</b><span>grupos con su dibujo y su color</span></div>
+<div class="tile t3"><b>100</b><span>caracteres como máximo por frase</span></div>
+<div class="tile t4"><b>Sin wifi</b><span>funciona tras abrirla una vez</span></div>
+</div>
+</div>
+</header>
+
+<nav aria-label="Secciones"><div class="wrap">
+<a href="#resumen">Resumen</a><a href="#hace">Qué hace</a><a href="#limites">Limitaciones</a><a href="#aun-no">Aún no cubre</a><a href="#decisiones">Sus decisiones</a><a href="#siguiente">Siguientes pasos</a>
+</div></nav>
+
+<main>
+<section id="resumen"><div class="wrap">
+<h2>1. Resumen</h2>
+<p><b>Para qué sirve.</b> Acompaña a quien enseña a leer a niños menores de 8 años: el niño escribe y ve, sin necesidad de leer los nombres, cuántas letras de cada grupo tiene su palabra. Los espacios no se cuentan.</p>
+<p><b>Estado.</b> La versión 0.009.000 está publicada y en uso en el iPhone. La versión 1.000.000 se reserva para cuando la app se use con los niños.</p>
+<p><b>Respaldo.</b> Cada entrega se comprobó con 1.192 pruebas automáticas, todas en verde, y a mano en un iPhone real antes de su aceptación.</p>
+<h3>Cómo se usa</h3>
+<ul>
+<li>Abrir la dirección en Safari del iPhone y, con "Compartir → Agregar a inicio", dejar el ícono «a b 1» en la pantalla de inicio.</li>
+<li>Abrirla una vez con internet; desde ahí abre también sin conexión.</li>
+<li>Escribir o pegar una palabra o frase; tocar <b>Borrar</b> para empezar con la siguiente.</li>
+</ul>
+</div></section>
+
+<section id="hace"><div class="wrap">
+<h2>2. Qué hace la app: 6 funciones entregadas</h2>
+<p class="meta">En el orden en que llegaron al celular.</p>
+<div class="cards" id="cards"></div>
+<h3>Reglas que sigue la app</h3>
+<ul>
+<li>Cuenta las letras del español, con tildes, ü y ñ; las letras de otros idiomas no se aceptan.</li>
+<li>Si llega una letra o un acento de otro idioma (ç, è, ß…), borra todo y le pide al niño, con un mensaje amable, que escriba su palabra otra vez.</li>
+<li>Lo que no es letra ni número (signos, emojis) cuenta en "otros"; los números de otros alfabetos y los caracteres invisibles no entran, sin aviso.</li>
+<li>Acepta hasta 100 caracteres; lo que pasa de ahí no entra, sin aviso.</li>
+<li>Nunca guarda lo escrito: al cerrar la app o recargar, empieza vacía.</li>
+</ul>
+</div></section>
+
+<section id="limites"><div class="wrap">
+<h2>3. Limitaciones conocidas: ninguna impide el uso diario</h2>
+<p>Son situaciones poco probables que se vieron en las pruebas y se dejaron anotadas para resolverlas cuando haga falta.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Qué puede notar quien usa la app</th><th>Cuándo pasa</th><th>Cuándo se atiende</th></tr></thead>
+<tbody id="limits"></tbody>
+</table></div>
+</div></section>
+
+<section id="aun-no"><div class="wrap">
+<h2>4. Lo que la app aún no cubre</h2>
+<p>Quedó fuera a propósito para entregar primero lo esencial en el iPhone. Nada de esto se ha comprobado:</p>
+<ul>
+<li><b>Otros tamaños:</b> el celular girado, la letra del sistema agrandada y el iPad. En un iPhone pequeño (como el SE), con el teclado abierto se ven el botón Borrar y la línea que se escribe, pero no las 4 fichas a la vez.</li>
+<li><b>Android:</b> probablemente funciona, pero no se ha probado.</li>
+<li><b>VoiceOver:</b> el aviso y los nombres de los grupos se anuncian, pero no se ha escuchado la lectura completa de la pantalla.</li>
+<li><b>Otras formas de escribir:</b> el dictado por voz y un teclado externo por Bluetooth.</li>
+</ul>
+</div></section>
+
+<section id="decisiones"><div class="wrap">
+<h2>5. Decisiones que esperan al patrocinador</h2>
+<ul>
+<li><b>Letra con un carácter invisible raro pegado</b> (llega a veces al copiar texto de otra app): hoy borra todo con el aviso. ¿Debe entrar la letra en silencio, como con los demás invisibles?</li>
+<li><b>Letra con el cuadrito de tono de piel suelto</b> (🏽 sin el emoji): hoy borra todo con el aviso. ¿Qué debe quedar: la letra sola, o la letra y el tono como "otros"?</li>
+<li><b>Largo máximo de 100 caracteres:</b> falta confirmarlo con una foto en el iPhone, con el teclado cerrado y una frase de 100 caracteres.</li>
+<li><b>Versión 1.000.000:</b> se marca cuando la app empiece a usarse con los niños.</li>
+</ul>
+</div></section>
+
+<section id="siguiente"><div class="wrap">
+<h2>6. Siguientes pasos: proteger el uso sin internet antes de cualquier versión nueva</h2>
+<ul>
+<li><b>Primero:</b> corregir las dos limitaciones del uso sin internet al publicar una versión nueva, para que ninguna actualización deje el celular sin la app.</li>
+<li><b>Después:</b> una entrega "Ver bien en otros tamaños" (celular girado, letra grande, iPad y iPhone pequeño).</li>
+<li><b>Cuando se use con los niños:</b> versión 1.000.000 y revisar con ese uso real las limitaciones de la sección 3.</li>
+</ul>
+</div></section>
+</main>
+
+<footer><div class="wrap">Contapp · informe de cierre del proyecto · 2026-12-04.</div></footer>
+
+<script>
+{
+const items=[
+{n:"Contar en el celular",v:"0.004.000",d:"2026-11-26",t:"Escribir o pegar una palabra o frase y ver al instante cuántas vocales, consonantes, números y otros caracteres tiene."},
+{n:"Imágenes y diseño para niños",v:"0.005.000",d:"2026-11-27",t:"Cada grupo con su dibujo y su color (boca que canta, rompecabezas, mano que cuenta, carita feliz), en modo claro y oscuro. Los 4 grupos se ven con el teclado abierto."},
+{n:"Ver cada letra en su grupo",v:"0.006.000",d:"2026-11-30",t:"Mientras se escribe, cada carácter se pinta del color de su grupo: se ve cuáles son vocales, consonantes, números u otros, no solo cuántos."},
+{n:"Aviso amable",v:"0.007.000",d:"2026-12-01",t:"Con una letra de otro idioma, la app borra todo y muestra «¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊» durante 5 segundos; VoiceOver lo lee."},
+{n:"Borrar y empezar de nuevo",v:"0.008.000",d:"2026-12-03",t:"Botón Borrar que vacía la palabra, sus colores y los conteos, y deja el teclado abierto para la siguiente."},
+{n:"Instalar y usar sin internet",v:"0.009.000",d:"2026-12-04",t:"Ícono «a b 1» en la pantalla de inicio; abre como cualquier app, sin la barra de Safari, y funciona sin internet."}];
+const limits=[
+["Deshacer deja de funcionar","Después de que la app corrige el campo o de tocar Borrar, hasta recargar","Si se echa de menos en el uso real"],
+["Colores y cursor corridos al final de una línea","Con guiones junto a números (teléfonos, restas) o signos y emojis mezclados","Si aparece con un texto real de clase"],
+["Los conteos se atrasan un instante","Al componer una letra con tilde sobre un texto seleccionado","Si se nota en el iPhone"],
+["Borra todo y muestra el aviso sin que haya letra de otro idioma","Al pegar una letra con un invisible raro o con el tono de piel suelto","Según su decisión (sección 5)"],
+["El celular puede quedar sin la copia sin internet, o una apertura sin dibujos ni conteo","Solo al publicar una versión nueva y con un wifi que falla","Antes de publicar la próxima versión"],
+["Con una red siempre lenta, la versión nueva no llega","Wifi que tarda siempre más de 2,5 segundos","Antes de publicar la próxima versión"],
+["La copia sin internet de Safari se daña","Al abrir en Safari la dirección de un archivo interno de la app (no pasa desde el ícono)","Junto con las dos anteriores"],
+["Una letra podría volver después de Borrar","Con teclados que siguen componiendo (chino, japonés) o con el dictado","Si alguien los usa"],
+["Destello blanco muy corto al abrir","En modo oscuro, desde el ícono","Si molesta a los niños"]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("cards").innerHTML=items.map((s,i)=>`<article class="card"><h3>${i+1}. ${esc(s.n)}</h3><p class="meta"><span class="pill">v${esc(s.v)}</span> ${esc(s.d)}</p><p>${esc(s.t)}</p></article>`).join("");
+const h=["Qué puede notar","Cuándo pasa","Cuándo se atiende"];
+document.getElementById("limits").innerHTML=limits.map(r=>"<tr>"+r.map((c,i)=>`<td data-l="${h[i]}" style="text-align:left">${i===0?"<b>"+esc(c)+"</b>":esc(c)}</td>`).join("")+"</tr>").join("");
+}
+</script>
+</body>
+</html>
