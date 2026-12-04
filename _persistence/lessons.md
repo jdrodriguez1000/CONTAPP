@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-04
-**Último ID usado:** L-135
+**Último ID usado:** L-144
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -84,6 +84,10 @@
 - L-125 — Un contexto que la prueba crea dentro del proyecto `iphone` hereda `isMobile`: para pintar una imagen de tamaño exacto, `isMobile: false`
 - L-127 — La guarda del tester no deja escribir en el scratchpad: para cambiar de daño sin editar (L-114) sirve `--timeout=<n>` leído de `testInfo.timeout` → VEGU
 - L-130 — `gh run watch --exit-status` puede salir antes de que termine la corrida: esperar la CI con sondeo de `gh run view --json status,conclusion`
+- L-136 — El daño de una prueba de punta a punta sobre el ayudante se activa desde la primera carga: activado después de que el ayudante real se instaló, la prueba pasa en verde → VEGU
+- L-138 — Una copia guardada se ataca con aperturas que se cruzan y con un archivo que falla o tarda, no solo con toda la red cortada → VEGU
+- L-139 — Un service worker se revisa sin navegador cargándolo en Vitest con `self`, `caches` y `fetch` falsos → VEGU
+- L-144 — La comprobación de producción con `test:published` se corre antes de borrar la carpeta de la slice → VEGU
 
 ### Datos y supuestos
 
@@ -131,6 +135,11 @@
 - L-126 — Los puntos de muestra de un dibujo van también en sus partes curvas: con solo los 5 del plan, tres barras sueltas pasaban por el ícono «a b 1» → VEGU
 - L-128 — Tras el reporte de cada agente que corre E2E, el Manager busca y detiene sus procesos `playwright`/`vite` colgados (el agente no puede); un tiempo "cerca del límite" medido con una corrida colgada encima se vuelve a medir solo antes de tratarlo como lento → VEGU
 - L-129 — El paquete de un agente cita el plan, no lo resume con otras palabras: un resumen del Manager contradijo el plan (control de P-6 "pasa en rojo") y el tester tuvo que elegir → VEGU
+- L-137 — El paso que pide un rojo contra una versión publicada nombra quién lo corre según su guarda → VEGU
+- L-140 — Si un paso pide que la prueba publicada "haga lo mismo que" una local, el plan nombra el archivo de ayudas compartido → VEGU
+- L-141 — Una condición defensiva dejada a "revisión de código" se separa en lo alcanzable y lo que no: lo alcanzable lleva prueba en el mismo paso → VEGU
+- L-142 — Ante un defecto ya aceptado como deuda, preguntar quién más puede provocarlo → VEGU
+- L-143 — Una prueba manual de "versión nueva" necesita un cambio que se vea: republicar lo mismo no prueba nada → VEGU
 
 ## Registro completo
 
@@ -1483,3 +1492,93 @@
 - **Cómo aplicarla:** el architect y el tester, en todo caso con tiempo límite, escriben las dos cotas (mínima del plan y máxima del criterio).
 - **Estado:** Vigente
 - **Relacionada con:** TC-127, A-003, `VS-006/reports/tester.md` (Lote 3, pregunta 4) → VEGU
+
+### L-136 — 2026-12-04 — El daño de una prueba de punta a punta sobre el ayudante se activa desde la primera carga: activado después de que el ayudante real se instaló, la prueba pasa en verde
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** En el lote 4 de VS-006, el primer arnés de daños del tester ("sin ayudante, sin espera") se activó después de que el ayudante real ya estaba instalado y la prueba quedó en verde; corregido, se vio el rojo. Es la **segunda vez** del mismo tipo (L-134, lote 3).
+- **Lección:** El daño que simula "no hay ayudante" o "ayudante roto" está activo desde la primera petición de la prueba.
+- **Por qué importa:** Un daño mudo hace creer que la prueba muerde cuando no.
+- **Cómo aplicarla:** En la referencia del tester, servir el daño desde el arranque del servidor de prueba. **Repetición de L-134:** proponer en VEGU atajarlo en el origen (punto de la autorrevisión del tester: "cada daño de un ayudante, activo desde la primera carga").
+- **Estado:** Vigente
+- **Relacionada con:** L-134, `VS-006/reports/tester.md` (Lote 4, lecciones) → VEGU
+
+### L-137 — 2026-12-04 — El paso que pide un rojo contra una versión publicada nombra quién lo corre según su guarda
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** P-9 de VS-006 pedía el rojo de `published.spec.ts` contra la preview del lote 1; la guarda del tester no deja anteponer `E2E_BASE_URL`, así que lo corrió el Manager (rojo 22/1, verde 23/23).
+- **Lección:** El plan y el paquete dicen desde el inicio que el rojo y el verde publicados los corre el Manager, con el comando exacto.
+- **Por qué importa:** Evita una ronda de autorrevisión con ❌ que no dependen del agente.
+- **Cómo aplicarla:** El planner, en todo paso con `E2E_BASE_URL`, escribe "lo corre el Manager" y el comando.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/reports/tester.md` (Lote 4) → VEGU
+
+### L-138 — 2026-12-04 — Una copia guardada se ataca con aperturas que se cruzan y con un archivo que falla o tarda, no solo con toda la red cortada
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** Los breakers de VS-006 encontraron los 4 hallazgos (DT-029 a DT-031 y la red siempre lenta) con dos aperturas cruzadas, un intermediario que demora o falla un solo archivo y demoras distintas entre dos tareas; las pruebas de "toda la red cortada" del tester no los veían.
+- **Lección:** Para todo almacenamiento con versiones: probar dos aperturas a la vez (con demoras distintas) y una red a medias (un archivo que falla o tarda).
+- **Por qué importa:** Con demoras iguales o la red entera cortada, la misma reproducción pasa en verde.
+- **Cómo aplicarla:** El architect lo pone en los bordes con su peor resultado; el tester y los breakers lo usan como ataque.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/reports/breaker-user.md` y `breaker-code.md` (lecciones), `clasificacion-9c.md` → VEGU
+
+### L-139 — 2026-12-04 — Un service worker se revisa sin navegador cargándolo en Vitest con `self`, `caches` y `fetch` falsos
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** El breaker-code de VS-006 cargó `src/serviceWorker.ts` real con `vi.stubGlobal` + `vi.resetModules` + `import`, y `Response` falsas con `type` y `url` (`Object.defineProperty`): reprodujo carreras y rutas raras en milisegundos.
+- **Lección:** Para lógica del ayudante que la E2E no alcanza, una unitaria con el archivo real y el entorno falso.
+- **Por qué importa:** Prueba caminos imposibles de forzar en WebKit, rápido y sin puerto.
+- **Cómo aplicarla:** Es la vía para DT-032 (prueba de `isAppPage`).
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/reports/breaker-code.md`, `evidence/breaker-code/BRK-C.test.ts.txt` → VEGU
+
+### L-140 — 2026-12-04 — Si un paso pide que la prueba publicada "haga lo mismo que" una local, el plan nombra el archivo de ayudas compartido
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** P-9 de VS-006 decía "como en `home-screen.spec.ts`"; un `.spec.ts` no puede importar otro y el tester copió ≈ 90 líneas (nota en DT-020).
+- **Lección:** El plan nombra dónde viven las comprobaciones compartidas antes de pedir que se repitan.
+- **Por qué importa:** Sin ese archivo solo se puede copiar, y la copia es deuda (DT-020 otra vez).
+- **Cómo aplicarla:** El planner, en cada "como en X", nombra el archivo de ayudas.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/reports/reviewer.md` (hallazgo 1), DT-020 → VEGU
+
+### L-141 — 2026-12-04 — Una condición defensiva dejada a "revisión de código" se separa en lo alcanzable y lo que no: lo alcanzable lleva prueba en el mismo paso
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** `isAppPage` (VS-006, R-5 del plan) quedó sin prueba: su parte `!response.ok` sí se alcanza (sin copia, la red responde 500) y nada la vigila (DT-032).
+- **Lección:** Al dejar una condición a revisión, decir qué parte es alcanzable y probarla.
+- **Por qué importa:** Si no, borrarla por descuido no lo avisa nada.
+- **Cómo aplicarla:** El planner y el coder, en cada condición defensiva.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/reports/reviewer.md` (hallazgo 3), DT-032 → VEGU
+
+### L-142 — 2026-12-04 — Ante un defecto ya aceptado como deuda, preguntar quién más puede provocarlo
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** El security de VS-006 vio que DT-031 no solo pasa por error: un tercero puede provocarlo con un enlace. Cambió el texto de la deuda, no su severidad.
+- **Lección:** Revisar si un defecto funcional tiene una cara de seguridad (terceros, enlaces, wifi).
+- **Por qué importa:** El riesgo real depende de quién lo dispara, no solo de cómo.
+- **Cómo aplicarla:** El security, en cada hallazgo de los breakers ya decidido.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/reports/security.md` (hallazgo 1), DT-031 → VEGU
+
+### L-143 — 2026-12-04 — Una prueba manual de "versión nueva" necesita un cambio que se vea: republicar lo mismo no prueba nada
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** Para el punto 13 de P-10 el usuario preguntó por qué no republicar "Contapp". La copia se nombra por la página: igual nombre → no se guarda ni se borra nada, y en la foto no se distingue la vieja de la nueva. Se usó "Contapp 2" temporal (`84e363a` → revert `36e3890`), con la CI en rojo esperado por el título, y funcionó (acierto).
+- **Lección:** La versión de prueba cambia algo visible y se deshace con un commit; la CI en rojo de ese commit se anuncia antes.
+- **Por qué importa:** Una prueba que no puede fallar no comprueba nada.
+- **Cómo aplicarla:** Avisar al usuario de la CI en rojo y aceptar el commit de la vuelta (mismo árbol).
+- **Estado:** Vigente
+- **Relacionada con:** P-10 punto 13, CA-75, `VS-006/evidence/iphone-manual.md` → VEGU
+
+### L-144 — 2026-12-04 — La comprobación de producción con `test:published` se corre antes de borrar la carpeta de la slice
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** Al cerrar VS-006, la carpeta principal no tenía `node_modules` y `npm run test:published` falló (`unknown command 'test'`); se corrió desde la carpeta de la slice (23/23) antes de borrarla.
+- **Lección:** Primero `test:published` contra producción desde la carpeta de la slice; después se borra.
+- **Por qué importa:** Evita instalar dependencias en `main` solo para una corrida.
+- **Cómo aplicarla:** Orden en el cierre: fusionar → producción → `test:published` → limpieza.
+- **Estado:** Vigente
+- **Relacionada con:** `orchestrator-playbook` §8 → VEGU

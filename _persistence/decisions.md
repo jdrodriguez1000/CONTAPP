@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 **Última actualización:** 2026-12-04
-**Último ID usado:** D-060
+**Último ID usado:** D-061
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -61,6 +61,7 @@
 - D-058 — El destello blanco al abrir desde el ícono en modo oscuro (visto en el iPhone) queda como borde que espera: sin imágenes de arranque hasta que haya documentación vigente o moleste a los niños
 - D-059 — Lote 2 de VS-006: comprobaciones de lo escrito de P-5/P-6 ajustadas (copia idéntica byte por byte y lista cerrada de peticiones, por `solid` y `Safari`); el `blur()` de las capturas F-009 estado 1 va con el tester del lote 3
 - D-060 — Lote 3 de VS-006: solo manifiesto o ícono cambiado, R-5 al instalarse y corte entre guardar y borrar la copia quedan como bordes que esperan (`VS-006.md` §6); no se construyen en la slice
+- D-061 — VS-006 cierra en una ronda sin correcciones: los 4 hallazgos de los breakers esperan (DT-029 a DT-031, red siempre lenta en §6); reviewer y security a deuda (DT-032 y notas); P-10 con "Contapp 2" temporal; aceptada en `929fee9` (v0.009.000)
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -483,3 +484,10 @@
 - **Alternativas descartadas:** construir la 3 junto con P-8 (recomendación del Manager: "Ahora, solo si sale con P-8").
 - **Estado:** Vigente
 - **Relacionada con:** `VS-006/reports/tester.md` (Lote 3, preguntas 1 a 3), `VS-006.md` §6 (commit 1a62d8a), D-057
+
+### D-061 — 2026-12-04 — Cierre de VS-006 sin ronda 2
+- **Decisión:** (1) Nivel Alto para la revisión de cierre. (2) Primero la revisión de cierre y después P-10 sobre la versión final. (3) Los 4 hallazgos de los breakers (iguales en caja negra y blanca) esperan: H1 → DT-029 (dos aperturas cruzadas dejan el celular sin copia), H2 → DT-030 (versión nueva sin sus archivos), H3 → DT-031 (abrir un archivo de la app en Safari), H4 → borde que espera en `VS-006.md` §6 (red siempre lenta); disparador común: antes de publicar una versión nueva después de VS-006. (4) Reviewer y security: R1 y R2 como notas en DT-020 y DT-022, R3 → DT-032 (prueba de `isAppPage`), S1 y S2 como notas en DT-031 y DT-004. (5) Punto 13 de P-10 con la opción A: versión temporal "Contapp 2" (`84e363a`, CI en rojo esperado) y vuelta en `36e3890`. (6) Aceptada en `929fee9`, fusionada en `ef48994` (PR #7), v0.009.000.
+- **Razón:** fichas D-030: impacto Alto con probabilidad Baja y costo Medio (regla 4) o impacto Medio (regla 5); los hallazgos solo pasan al publicar una versión nueva, VS-006 es la última slice del roadmap y en producción ningún celular tenía copia vieja. El punto 13 con el mismo nombre no prueba nada (L-143).
+- **Alternativas descartadas:** corregir H1 y H2 en un mini-lote (una ronda más y repetir breakers); P-10 antes de la revisión (repetirla si cambiaba código); punto 13 sin cambio visible, o solo con TC-128 automática.
+- **Estado:** Vigente
+- **Relacionada con:** D-030, D-054, D-055, D-057, D-058, D-060, DT-029 a DT-032, `VS-006/reports/clasificacion-9c.md`
