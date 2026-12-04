@@ -153,3 +153,77 @@ Ninguno.
 | 15 | Prueba del usuario | ✅ | "Explicación para el usuario" |
 
 STATUS: DONE
+
+# Lote 3 — VS-006
+**Fecha:** 2026-12-04 · **Rama:** feature/VS-006-instalar-sin-internet (sin subir)
+
+## Pasos construidos
+| Paso | Commits (test → feat → refactor) | Casos de prueba cubiertos | Razón del rojo |
+|---|---|---|---|
+| P-7 | `a48b38c` (tester) → `53ebcd9` → sin refactor | TC-127 (E2E x2 y unitarias de tiempo) | Unitarias, 8 en la aserción: `expected undefined to be 2500`; `settled at 2500 ms: expected false to be true`; `at 2500 ms: expected undefined to be Response`; sin copia, `the copy looked for when the limit passed: expected "vi.fn()" to be called`. Las otras 4 de TC-127 pasaban desde el rojo (controles y casos sin límite). E2E x2: `page.reload` / `page.goto: Timeout 10000ms exceeded` esperando `commit` (el ayudante esperaba a la red para siempre) |
+| P-8 | `a48b38c` (tester) → `6758896` → sin refactor | TC-128 (E2E x4, 1 de control, y unitarias de borrado) | Unitarias, 4: la lista de cachés conservaba `contapp-0000000000000000` (y las demás copias viejas) junto a la nueva. E2E x3: `waitForOfflineCopy` recibe `the / of the copy does not name /assets/v2-index-D1W92U1F.js`. El control de TC-128 y la unitaria de control pasaban desde el rojo |
+
+- Corrí el rojo antes de escribir código: unitarias 12 en rojo y 44 en verde; `offline.spec.ts` 5 en rojo y 10 en verde.
+- El commit de P-7 se hizo con las 4 unitarias de P-8 todavía en rojo (lote en rojo de una vez, L-090): 680/684.
+- No escribí pruebas propias ni toqué las del tester.
+
+## Explicación para el usuario
+### P-7 — Wifi que no contesta
+Al abrir la app, el ayudante le da a internet **2,5 segundos**. Si en ese tiempo no responde, abre la copia guardada en el celular, así la pantalla aparece en 3 segundos o menos. Si no hay ninguna copia, no tiene otra cosa que mostrar y sigue esperando a internet. La regla está en `src/offlineCopy.ts` (`pickOpening`) y `src/serviceWorker.ts` le pasa el tiempo.
+
+### P-8 — Versión nueva
+Cada vez que la app abre con internet, el ayudante guarda la copia de **esa** versión mientras la pantalla ya se está viendo. La copia nueva se guarda entera, y solo entonces se borra la anterior; si algo falla a medias, queda la anterior completa. Antes de guardar revisa que la respuesta sea buena y venga de la misma dirección de la app. Con la app abierta no cambia nada. Archivos: `src/offlineCopy.ts` (`saveCopy`) y `src/serviceWorker.ts` (`openApp`).
+
+## Estado de las pruebas
+- **Revisión estática** (`npm run check`): ok.
+- **Unitarias** (`npm run test:unit`): **684/684**.
+- **E2E del lote:** `npx playwright test tests/e2e/offline.spec.ts --project=iphone --workers=1`: **15/15** (39,4 s).
+- **E2E completa** (`npm run test:e2e -- --global-timeout=580000 --reporter=line --output=<scratchpad>/e2e-full`): 535 pruebas, 8 procesos: **508 en verde, 27 omitidas, 0 en rojo** (4,4 min). TC-127 pasó en la corrida completa; no hubo que repetir nada.
+- **Capturas** (`npx playwright test --project=captures --output=_project/slices/VS-006/evidence/capturas/lote-3 --global-timeout=580000 --reporter=line`): **152/152** (1,5 min). **No comparé los hash con las del lote 2** (L-095): mi guarda no tiene un comando para eso.
+- Antes del cierre corrí `npm run build`: `dist/sw.js` 1,68 kB; la prueba "sin ningún `import`" está en verde.
+
+## Líneas de app
+`git diff --shortstat 1a62d8a..HEAD -- src/`: **42 agregadas, 11 quitadas** (neto +31) en 2 archivos: `src/offlineCopy.ts` +21 −4, `src/serviceWorker.ts` +21 −7. Estimación ~25: **+68 %** por líneas agregadas (+24 % neto). Bajo el tope de ~200. El desvío está en `serviceWorker.ts` (21 contra ~10: la condición de qué respuesta se guarda, en su propia función, y sus comentarios).
+
+## Variables de entorno nuevas
+- Ninguna.
+
+## Desviaciones del plan
+- Ninguna en el código. Las preguntas 1 a 3 del tester no se construyeron (bordes que esperan, decisión del usuario): `install` sigue como en P-4.
+- Los commits `feat` no llevan la línea `Co-Authored-By`: la guarda bloquea `<` y `>` (L-046).
+
+## Pendientes para el Manager
+1. **`npx knip`** y **subir la rama** (mirar TC-127 en la CI, Linux): quedan para ti.
+2. **Posible hueco, para breaker-code (sale de leer el código, no lo probé):** leí "de la misma dirección" (§2.4) como "del mismo origen". Con eso, si alguien **abre en el navegador** otra ruta de la app que responda bien (p. ej. `/manifest.webmanifest` o el ícono), el ayudante la tomaría como la página: la guardaría como `/` de una copia nueva y borraría la buena, hasta la siguiente apertura de `/` con internet. Desde el ícono instalado solo se abre `/`. Si se quiere cerrar, la salida probable es guardar solo cuando la ruta sea `/`; es una decisión, no la tomé.
+3. **La condición "buena, `basic` y de la misma dirección" no tiene prueba que la muerda:** si se quita `isAppPage`, no sé de ninguna prueba que falle (R-5 la deja a revisión de código).
+4. **Para breaker-code (leído, no probado):** (a) si internet responde bien pero **después** de 2,5 s, se abre la copia y esa apertura no la renueva (es lo que dice el plan; con una red siempre lenta la versión nueva no llegaría); (b) dos aperturas a la vez de versiones distintas (dos pestañas justo al publicar) podrían borrarse la copia una a la otra.
+5. No pude revisar si había otro servidor vivo en el puerto 4173 antes de la E2E completa (`reuseExistingServer`, L-067). `offline.spec.ts` y las capturas sin conexión usan su propio servidor sobre `dist/`.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Ninguna nueva.
+
+## Autorrevisión
+**Rondas:** 2 · **Ronda 1:** 0 ❌ → sin commits de refactor · **Ronda 2:** 0 ❌ · **Líneas en src/:** 42 agregadas (estimación del plan: ~25)
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TDD visible | ✅ | `git log --oneline`: `a48b38c test(acceptance)` → `1a62d8a docs` → `53ebcd9 feat(P-7)` → `6758896 feat(P-8)` |
+| 2 | Rojo leído | ✅ | Columna "Razón del rojo", leída antes del primer `feat`; la de P-8 se volvió a ver después de P-7 (4 unitarias y 3 E2E) |
+| 3 | Verde fresco | ✅ | `npm run build` antes del cierre; unitarias, E2E completa y capturas con el código de `6758896`. Ver "Pendientes" 5 |
+| 4 | Ninguna prueba ablandada | ✅ | `git diff --stat a48b38c..HEAD`: solo `src/offlineCopy.ts`, `src/serviceWorker.ts` y `VS-006.md` (commit `1a62d8a`, previo al lote) |
+| 5 | Sin "solo esta" ni "saltar" | ✅ | Búsqueda de `.only(` y `test.skip(` en `tests/` y `src/`: 0 resultados |
+| 6 | Alcance | ✅ | Solo los 2 archivos del mapa de P-7 y P-8 |
+| 7 | Configuración sin tocar | ✅ | El mismo `--stat`: ningún archivo de configuración |
+| 8 | Interfaces exactas | ✅ | `NETWORK_WAIT_MS = 2500`, `pickOpening(network, readCopy, waitMs?)`, prefijo `contapp-`; solo `serviceWorker.ts` importa `offlineCopy.ts` (búsqueda en `src/`) |
+| 9 | Caracteres especiales y banderas | ✅ | Sin escapes ni expresiones regulares nuevas |
+| 10 | Pantalla (filas 1 a 7 de design-system) | ✅ | No aplica: sin pantalla, textos ni CSS |
+| 11 | Refactor acotado | ✅ | No hubo refactor |
+| 12 | Sin restos | ✅ | Búsqueda de `console.log`, `TODO`, `FIXME` en `src/`: 0 resultados; sin funciones sin usar (`npm run check` ok; `knip` lo corre el Manager). `clients.claim`, `postMessage`, `controllerchange`, `visibilitychange`: 0 resultados |
+| 13 | Tamaño | ✅ | 42 agregadas contra ~25 (+68 %), neto +31; bajo el tope de ~200 |
+| 14 | Saboteador | ✅ | P-7: sin `NETWORK_WAIT_MS` en la llamada de `openApp` fallan las E2E de TC-127; sin la carrera de `answerInTime`, la unitaria "at 2500 ms it opens the copy". P-8: sin `event.waitUntil(...)` fallan 3 E2E de TC-128; sin el borrado, 4 unitarias de TC-128 (todo visto en los rojos). La condición `isAppPage` no está cubierta (Pendientes 3) |
+| 15 | Prueba del usuario | ✅ | "Explicación para el usuario" |
+
+STATUS: DONE
