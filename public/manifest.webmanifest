@@ -1,5 +1,8 @@
 {
   "name": "Contapp",
   "short_name": "Contapp",
-  "lang": "es-CO"
+  "lang": "es-CO",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone"
 }
