@@ -1,6 +1,6 @@
 # Lecciones aprendidas
-**Última actualización:** 2026-12-03
-**Último ID usado:** L-123
+**Última actualización:** 2026-12-04
+**Último ID usado:** L-130
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -76,6 +76,10 @@
 - L-118 — Antes de borrar una carpeta de trabajo, cerrar el pane que vive en ella → VEGU
 - L-121 — Playwright documenta service workers solo en Chromium y `route`/`setOffline` no ven al ayudante: antes de planear pruebas sin conexión en WebKit, prueba de humo con control sin ayudante, y la red se corta con un servidor de prueba propio → VEGU
 - L-123 — Para una prueba de humo con la carpeta principal sin `node_modules`, se instala la misma versión de la herramienta en el scratchpad, fuera del proyecto
+- L-124 — `context.request.get` no pasa por `page.route`/`context.route`: una referencia inyectada que deba verse también por esa vía se envuelve aparte
+- L-125 — Un contexto que la prueba crea dentro del proyecto `iphone` hereda `isMobile`: para pintar una imagen de tamaño exacto, `isMobile: false`
+- L-127 — La guarda del tester no deja escribir en el scratchpad: para cambiar de daño sin editar (L-114) sirve `--timeout=<n>` leído de `testInfo.timeout` → VEGU
+- L-130 — `gh run watch --exit-status` puede salir antes de que termine la corrida: esperar la CI con sondeo de `gh run view --json status,conclusion`
 
 ### Datos y supuestos
 
@@ -119,6 +123,9 @@
 - L-113 — Una prueba de disposición no vigila cada regla CSS del contrato → VEGU
 - L-119 — Guardar la salida completa de una corrida que se verifica → VEGU
 - L-122 — Lo que la documentación vigente no confirma del dispositivo (color de la zona de la hora, pantalla al abrir) se lleva a una comprobación temprana en el iPhone al cerrar el primer lote, antes de construir lo que depende de ello → VEGU
+- L-126 — Los puntos de muestra de un dibujo van también en sus partes curvas: con solo los 5 del plan, tres barras sueltas pasaban por el ícono «a b 1» → VEGU
+- L-128 — Tras el reporte de cada agente que corre E2E, el Manager busca y detiene sus procesos `playwright`/`vite` colgados (el agente no puede); un tiempo "cerca del límite" medido con una corrida colgada encima se vuelve a medir solo antes de tratarlo como lento → VEGU
+- L-129 — El paquete de un agente cita el plan, no lo resume con otras palabras: un resumen del Manager contradijo el plan (control de P-6 "pasa en rojo") y el tester tuvo que elegir → VEGU
 
 ## Registro completo
 
@@ -1351,3 +1358,73 @@
 - **Cómo aplicarla:** `npm i <herramienta>@<versión del lockfile>` en una carpeta del scratchpad.
 - **Estado:** Vigente
 - **Relacionada con:** L-106
+
+### L-124 — 2026-12-04 — `context.request.get` no ve las rutas inyectadas
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 1 de VS-006, el tester inyectó un manifiesto y un PNG de referencia con `route` para validar TC-115; la prueba los pide con `context.request.get`, que no pasa por `route`, y la referencia no se veía.
+- **Lección:** Una referencia inyectada que la prueba pide también por `context.request` se envuelve aparte; el plan P-1 la describía solo con `page.route`.
+- **Por qué importa:** sin eso, la "prueba de la prueba" (L-086) parece fallar por la prueba y no por la referencia.
+- **Cómo aplicarla:** al planear una referencia inyectada, listar por qué vías pide la prueba cada archivo.
+- **Estado:** Vigente
+- **Relacionada con:** L-086, L-109, `VS-006/reports/tester.md` (Lote 1)
+
+### L-125 — 2026-12-04 — Un contexto nuevo hereda `isMobile`
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** el primer PNG de referencia de 180 × 180 que pintó el tester en WebKit salió casi vacío: el contexto creado dentro de la prueba heredó `isMobile` del proyecto `iphone`.
+- **Lección:** Para pintar una imagen de tamaño exacto en una página aparte, el contexto lleva `isMobile: false`.
+- **Por qué importa:** con `isMobile` la ventana se escala y la imagen no mide lo que se pidió.
+- **Cómo aplicarla:** `browser.newContext({ viewport, isMobile: false })` al generar o decodificar imágenes en pruebas.
+- **Estado:** Vigente
+- **Relacionada con:** L-049, `VS-006/reports/tester.md` (Lote 1)
+
+### L-126 — 2026-12-04 — Puntos de muestra también en las curvas (acierto)
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** con los 5 puntos de muestra del plan para el ícono «a b 1», un dibujo de tres barras sueltas pasaba TC-115; el tester sumó 7 puntos en los círculos de la «a» y la «b», su interior y la rayita del «1», y el daño quedó atrapado.
+- **Lección:** Al probar un dibujo por puntos de muestra, se eligen también en sus partes curvas y en los huecos, no solo en los trazos rectos.
+- **Por qué importa:** los puntos solo en barras no distinguen el dibujo aprobado de uno parecido.
+- **Cómo aplicarla:** el planner o el tester elige muestras por cada forma distinta del dibujo y las valida con un daño "parecido pero otro".
+- **Estado:** Vigente
+- **Relacionada con:** L-049, L-094 → VEGU
+
+### L-127 — 2026-12-04 — Cambiar de daño con `--timeout` cuando el scratchpad está cerrado
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** la guarda del tester no le deja escribir en el scratchpad ni pasar variables de entorno; para elegir el daño de cada corrida sin editar el archivo (L-114), usó `--timeout=<número>` y lo leyó en la prueba con `testInfo.timeout`.
+- **Lección:** `--timeout` sirve como selector de variante de una prueba temporal cuando no hay otra vía permitida.
+- **Por qué importa:** evita editar entre corridas, que es donde se cuelan daños olvidados.
+- **Cómo aplicarla:** solo en el bloque temporal de referencia o daños; se borra antes de entregar (el Manager busca `testInfo.timeout` en `tests/`).
+- **Estado:** Vigente
+- **Relacionada con:** L-114 → VEGU
+
+### L-128 — 2026-12-04 — Corridas colgadas de un agente y tiempos medidos bajo carga
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** en el lote 1 de VS-006, una corrida E2E del coder quedó colgada más de 20 min (con su `vite preview` en el 4173) y el coder no pudo detenerla; con ella encima, TC-119 "atrás y adelante" tardó 28,5 s y falló 2 de 4 por tiempo. El Manager detuvo los procesos (`Get-CimInstance Win32_Process` filtrando `playwright|vite`) y la prueba sola tardó 1,9 s.
+- **Lección:** Tras el reporte de cada agente que corre E2E, el Manager busca y detiene sus procesos colgados; un tiempo "cerca del límite" medido con otra corrida viva se vuelve a medir sola antes de tratarlo como prueba lenta.
+- **Por qué importa:** una corrida colgada carga la máquina, ocupa el 4173 (L-067) y produce rojos por tiempo que no son de la app.
+- **Cómo aplicarla:** al leer el reporte del coder o del tester, revisar procesos `node` de `playwright`/`vite` y su hora de inicio. Para VEGU: dar a los agentes un tope (`--global-timeout`) en sus corridas E2E.
+- **Estado:** Vigente
+- **Relacionada con:** L-067, L-076, L-111 → VEGU
+
+### L-129 — 2026-12-04 — El paquete cita el plan, no lo resume
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** el paquete del tester del lote 1 de VS-006 decía que el control de P-6 (TC-119) "pasa en el rojo"; el plan P-3 dice que todas las TC-118 a TC-120 fallan en el rojo porque leen la `start_url`. El tester siguió el plan y lo preguntó.
+- **Lección:** Lo que el paquete dice de un paso se copia o se cita del plan con su sección; el Manager no lo reescribe con otras palabras.
+- **Por qué importa:** un paquete que contradice el plan obliga al agente a elegir y puede darle por buena una prueba que no muerde.
+- **Cómo aplicarla:** en el paquete, "ver plan P-X" en vez de resumir qué pasa en el rojo.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/reports/tester.md` (Lote 1) → VEGU
+
+### L-130 — 2026-12-04 — `gh run watch` sale antes de tiempo
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** `gh run watch <id> --exit-status` salió con código 1 a los ~6 min, con el trabajo `checks` todavía corriendo; la CI terminó en verde después.
+- **Lección:** La espera de la CI se hace con un sondeo de `gh run view <id> --json status,conclusion` cada 60 s hasta `completed`.
+- **Por qué importa:** una salida temprana con código 1 parece un rojo de la CI.
+- **Cómo aplicarla:** bucle de sondeo en segundo plano, máx. 40 min.
+- **Estado:** Vigente
+- **Relacionada con:** playbook §2 (cierre de un lote)
