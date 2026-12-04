@@ -145,3 +145,104 @@ Ninguno. Los 53 rojos de pruebas viejas con 8 procesos pasaron todos con 1 proce
 | 15 | Saboteador | ✅ | TC-115: letra gris, dibujo A o barras → puntos de muestra; 179 px o transparencia → tamaño y alfa. TC-116: `browser` o `start_url` a otra página → `display`, `start page`. TC-117: hora blanca fija → falta de `status-bar-style`; página bajo la hora → 55/28 px; algo que baje las fichas → ≤ 439. TC-118: aviso de 5,4 s → 5000 ms; 101 que entra → `expectRejected`. TC-119: texto guardado → conteos al abrir; vaciar al volver de otra app → control. TC-120: pedir un permiso, guardar o enviar → contadores, `expectNothingStored`, `expectOnlyTheApp` |
 
 STATUS: DONE
+
+# Lote 2 - trabajo A — VS-006
+**Fecha:** 2026-12-04
+
+## Resumen
+Escritas las pruebas del lote 2 (P-4 a P-6) completas: `app-server.ts`, `waitForOfflineCopy`, `expectNothingStored` con la regla de D-055, TC-025, 39 unitarias, 9 E2E (TC-122 a TC-126) y 12 capturas de F-009. Antes del código todo lo nuevo está en rojo, salvo TC-126 (control). Dos exigencias del plan no se pueden cumplir al pie de la letra (preguntas 1 y 2). No se escribió nada de TC-127, TC-128, tiempo ni borrado de copias.
+
+## Cobertura
+| Caso | Prueba (archivo) | Tipo | Restricción | Resultado (y razón del rojo) |
+|---|---|---|---|---|
+| TC-125 | `appFilesIn` (18) y `saveCopy` sin borrar (9) — `tests/unit/offline-copy.test.ts` | Unitaria | C-010 | Rojo: `Cannot find module '../../src/offlineCopy'`. Con sustitutos `undefined` (L-062): 27/27 `is not a function` o valor `undefined` |
+| TC-122 | `pickOpening` reglas 1 y 2, sin tiempo (8) — unitaria | Unitaria | — | Rojo: igual que arriba, 8/8 |
+| TC-123 | `pickOpening` regla 3, sin copia (4) — unitaria | Unitaria | — | Rojo: igual, 4/4 |
+| TC-125 | "con internet": una sola copia `contapp-<16 hex>`, entradas = `/` + archivos que nombra la página, sin "casa" — `offline.spec.ts` | E2E | C-009, C-010 | Rojo: `waitForOfflineCopy` recibe `no active service worker` |
+| TC-125 | `/sw.js` responde 200 y no tiene `import` (criterio de P-4) | E2E | C-010 | Rojo: misma razón |
+| TC-125 | "casa" · sin conexión "sol" · al volver "luna": copia idéntica byte por byte, nada más guardado, ninguna petición con lo escrito | E2E | C-009, C-010 | Rojo: misma razón |
+| TC-122 | Recargar sin conexión · página nueva sin conexión · segunda recarga (3 pruebas) | E2E | C-010, C-012, D-017 | 3 en rojo: misma razón |
+| TC-123 | Nunca abierta y sin conexión; una apertura y ya abre | E2E | C-012 | Rojo: misma razón, en la segunda parte. La primera (no aparece la app) pasa antes del código: es lo que hace hoy el navegador |
+| TC-124 | Todo el recorrido sin conexión, aviso a 4999 y 5000 ms | E2E | C-001, C-006, C-011, C-012, C-015, C-017, C-018, A-001, A-002, D-007 | Rojo: misma razón |
+| TC-126 | La conexión se va y vuelve mientras se escribe | E2E | C-010, C-017 | **Control**: pasa en el rojo (plan P-6). Muerde con los daños de abajo |
+| TC-025 | Prueba vieja: espera la copia antes de contar peticiones — `typing.spec.ts` | E2E | C-010 | Rojo: misma razón |
+
+### Ayudas
+- `field-helpers.ts`: `expectNothingStored` nueva (las 17 llamadas sin tocar), `readCopies`, `waitForOfflineCopy`.
+- `app-server.ts`: completo según §5.3 (`down`, `silent`, `publishVersion`, `upstream`, `requests`). `silent`, `publishVersion` y `upstream` aún no los usa ninguna prueba (son del lote 3 y de P-9); se comprobaron con una sonda temporal ya retirada.
+
+### Capturas (`captures.spec.ts`, 12 nuevas)
+`f009-estado-1-sin-conexion-vacio`, `f009-estado-5-sin-conexion-pinguino` y `f009-estado-5-sin-conexion-aviso`, a 390 × 797 y 320 × 548, en claro y oscuro. Hoy 12/12 en rojo (`no active service worker`). Sus pasos posteriores se comprobaron dejando la red encendida y saltando la espera de la copia: 12/12 corren. **No** se corrieron con un ayudante y la red cortada a la vez; ese camino lo prueban las E2E. Las capturas de los lotes anteriores no cambian.
+
+### Prueba de las pruebas (referencias temporales, ya retiradas)
+- **Unitarias:** implementación limpia 39/39; 17 daños, todos en rojo: expresión demasiado suelta, repetidos y `/`, orden cambiado, huella sin UTF-8, nombre fijo, `has` en vez de mirar `/`, cabecera sin `charset`, `/` antes que los archivos, error tragado, copia nueva sin borrar, borrar todas, copia primero, aceptar respuesta no `ok`, solo 200, espera de 2500 ms por defecto, `Response.error` sin copia, `fromNetwork` falso sin copia.
+- **E2E:** ayudante de referencia servido por `app-server.ts`: `offline.spec.ts` 9/9, TC-024 y TC-025 2/2.
+
+| Daño | Atrapado por | Aserción |
+|---|---|---|
+| Escribe "Sin conexión" al recibir `offline` (plan, daño 1) | TC-126 | texto visible, tras perder la conexión |
+| Manda el texto con `fetch` (plan, daño 2) | TC-126, TC-025 | peticiones con el texto / ninguna petición al escribir |
+| Mensaje tardío (600 ms) al volver la conexión | TC-126 | texto visible un segundo después |
+| Manda el texto en el cuerpo de un `POST` | TC-126 | peticiones |
+| Recarga la página al volver la conexión | TC-126 | texto y conteos |
+| Mensaje al abrir sin conexión | TC-122 | texto visible |
+| Ayudante sin `fetch` | TC-122 (3), TC-123, TC-124 | `reload`/`goto`: `Failure when receiving data from the peer` |
+| Copia solo con la página; copia sin la hoja de estilo | TC-122 | imágenes de las fichas |
+| Copia sin el ícono | TC-125 con internet | lista de entradas |
+| Guarda lo escrito como entrada nueva | TC-125 (2) | entrada 404 con internet; copia distinta sin conexión |
+| Sobrescribe el manifiesto con lo escrito | TC-125 (2) | misma razón |
+| Otra caché; entrada de otro sitio; `localStorage` | TC-125 con internet | las tres reglas de `expectNothingStored` |
+
+## Resultados de la ejecución
+- Pruebas anteriores: unitarias 628 en verde. `typing.spec.ts` + `home-screen.spec.ts`: 30 en verde y TC-025 en rojo. Las demás que llaman `expectNothingStored` (TC-055, TC-080, TC-098, TC-111, TC-113) en verde.
+- Pruebas nuevas: unitarias 39 en rojo · `offline.spec.ts` 8 en rojo y 1 control en verde · capturas 12 en rojo.
+- `npm run check`: un solo error, `TS2307: Cannot find module '../../src/offlineCopy'`. Como `typecheck` frena el `lint`, se sustituyó el import por declaraciones temporales: `tsc` y `eslint` sin errores; import restaurado.
+- Regresión: la CI (la verifica el Manager).
+- Evidencia: ninguna nueva en `evidence/`.
+
+## Fallos
+| # | Caso | Clasificación | Cómo reproducirlo | Evidencia |
+|---|---|---|---|---|
+| — | — | Ninguno (trabajo A) | — | — |
+
+## Preguntas para el usuario o el Manager
+1. **P-5 pide `typed: ["casa","sol"]` sin conexión: sería rojo para siempre.** La hoja de estilo construida contiene "sol" (`solid`). Quedó `typed: ["casa"]` más igualdad byte por byte con la copia tomada **antes de escribir nada**, que es más estricta: nada escrito pudo entrar. Recomendación: aceptar y corregir el plan.
+2. **P-6 pide `server.requests` sin "ca" ni "sa": imposible.** Toda petición lleva `Safari` en `User-Agent`, así que "sa" siempre aparece. Quedó: ninguna petición con "casa" ni "sol", y además cada petición que llega al servidor es un `GET` sin cuerpo de `/`, `/sw.js` o un archivo que la página nombra (atrapa cualquier envío de "ca" o "sa"). Recomendación: aceptar y corregir el plan.
+3. `expectNothingStored` busca `typed` también en la **dirección** de cada entrada, no solo en el cuerpo (§5.3). Es un poco más estricta. Recomendación: dejarla y anotarlo en §5.3.
+4. Cortar el servidor no dispara nada en la página: las pruebas simulan `navigator.onLine` y los eventos `online`/`offline`. El modo avión real queda para TC-129 (iPhone).
+5. Prueba añadida sobre el criterio "Terminado cuando" de P-4: `/sw.js` servido y sin `import`.
+6. §5.2 no dice si un atributo como `data-src="/x"` cuenta en `appFilesIn`: no se probó. La página construida no depende de eso; recomendación: no definirlo.
+7. Contra un ayudante de referencia solo se corrieron las llamadas viejas de TC-024 y TC-025. Las demás llamadas de `expectNothingStored` se verán con el código real (P-4, "Terminado cuando").
+8. El ayudante en WebKit sobre Linux solo se comprueba en la CI: conviene mirarla en el primer envío del lote 2.
+
+## Fallo sin explicar
+Ninguno.
+
+## Lecciones propuestas
+- Antes de exigir que un texto **no** aparezca en archivos o peticiones, comprobar que la propia app no lo contiene; si es corto, usar igualdad byte por byte o una lista cerrada de peticiones — "sol" está en `solid` y "sa" en `Safari`.
+- Un ayudante (service worker) de referencia se prueba sirviéndolo desde el servidor de prueba, no con `page.route` — así las pruebas y sus daños corren contra el mismo camino de red.
+- En Vitest, la variante dañada se escoge con `--testTimeout=<número>` leído de la tarea, sin variables de entorno ni archivos nuevos (extiende la propuesta del lote 1 para Playwright).
+- Una captura nueva que reutiliza comprobaciones de tamaño se corre antes de entregarla (saltando solo lo que aún no existe): a 320 px las imágenes miden 32, no 44, y el rojo de "sin copia" lo tapaba.
+
+## Autorrevisión
+**Trabajo A — Rondas:** 2 · **Ronda 1:** 2 ❌ → (punto 12) las capturas a 320 pedían imágenes de 44 px: 6 de 12 habrían quedado en rojo con el código correcto; ahora comprueban imagen y color sin tamaño; (punto 13) el `lint` no llegaba a correr y quedaba un tipo exportado sin uso: se verificó con declaraciones temporales y se quitó el `export` · **Ronda 2:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | TC con su prueba | ✅ | TC-122 a TC-126 en el nombre (tabla "Cobertura"); C-009 y C-010 en TC-125 |
+| 2 | Solo el lote | ✅ | Búsqueda de `TC-127/128/129`: solo un comentario sobre las marcas del servidor. Sin pruebas de tiempo ni de borrado; no hace falta `*-later` |
+| 3 | Aserciones sobre el contrato | ✅ | Plan P-4 a P-6, §5.2, §5.3; CA-70 a CA-73. Lo adicional o distinto: preguntas 1, 2, 3 y 5 |
+| 4 | Textos exactos y escapes | ✅ | `\u{00FC}`, `\u{00E7}`, `\u{0663}`, `\u{200B}` en `offline.spec.ts`; aviso con `NOTICE_TEXT` sin cambios |
+| 5 | Rechazos | ✅ | "ç": `expectCleared` (texto exacto y conteos en 0). 101 y "٣": `expectRejected` (texto y conteos iguales, sin aviso). Invisible: "a", `1/0/0/0` |
+| 6 | Bordes | ✅ | Estados 200, 204, 299, 300, 404, 500; 59 999 y 60 000 ms; copia sin `/` y con `/`; fallo con y sin copia vieja; 100 y 101; 4999 y 5000 ms. TC-025: solo se agregó la espera; sigue exigiendo cero peticiones al escribir y ninguna con "casa". `expectNothingStored`: lo de antes sigue vacío, y la única excepción es una copia idéntica a lo servido |
+| 7 | Rojo por la razón correcta | ✅ | E2E y capturas: `no active service worker`. Unitarias: módulo inexistente y, con sustitutos, 39/39 por separado (los 2 rechazos sin manejar de esa corrida son de los sustitutos) |
+| 8 | Nada pasa antes del código sin justificación | ✅ | Única en verde: TC-126 (control, con daños). Las viejas en verde protegen lo que ya existe |
+| 9 | Prueba de las pruebas | ✅ | Referencia en verde y tablas de daños |
+| 10 | Medidas y transiciones | ✅ | No hay medidas nuevas. Aviso con reloj simulado; TC-126 mira cada momento y un segundo después |
+| 11 | Cada variante con su corrida | ✅ | TC-122: 3 pruebas; TC-125: 3; capturas: 12 |
+| 12 | Capturas de los estados | ✅ | Estados 1 y 5 (plan §4 fila 2), 12 archivos; salvedad en "Capturas" |
+| 13 | `npm run check` | ✅ | Solo el `TS2307` del módulo que escribe el coder; con él sustituido, `tsc` y `eslint` limpios |
+| 14 | Prueba del coder | ✅ | Sí: la referencia se armó con §2.4 y §5.2 y puso 9/9 y 39/39 en verde. Excepciones del plan resueltas en las preguntas 1 y 2 |
+| 15 | Saboteador | ✅ | TC-122: copia incompleta o aviso de "sin conexión" → imágenes y texto visible. TC-123: ayudante que no abre la copia tras una sola apertura → recarga sin conexión. TC-124: app que sin conexión abre sin su código, o aviso con otro tiempo → conteos y 4999/5000. TC-125: guardar lo escrito, en la copia o fuera → byte por byte y reglas de guardado. TC-126: mensaje, recarga o envío al volver → texto visible, mismo documento, peticiones. TC-025: envío al escribir → cero peticiones |
+
+STATUS: DONE

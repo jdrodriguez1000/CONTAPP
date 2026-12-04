@@ -22,8 +22,12 @@ import {
   selectionOf,
   tapClearButton,
   type,
+  waitForOfflineCopy,
+  withPausedClock,
   type App,
 } from "./field-helpers";
+import { startAppServer, type AppServer } from "./app-server";
+import { COLORS, imageStyle, KEYS } from "./group-helpers";
 import { CARD_MIN_HEIGHTS, readMinHeights } from "./notice-helpers";
 
 // Screenshots for the designer's visual review: the states of F-004
@@ -36,6 +40,7 @@ import { CARD_MIN_HEIGHTS, readMinHeights } from "./notice-helpers";
 // on screen) and 6 (after touching). Their files start with "f007-".
 // And the states of F-008 (F-008 §5.6, plan VS-006 §4, batch 1): 4, 5, 6, 7 and 9, in the
 // size of the full screen. Their files start with "f008-".
+// And the states 1 and 5 of F-009 without internet (plan VS-006 §4, batch 2), "f009-".
 // Run only with the `captures` project. Files go to the test output folder, so the
 // command's --output decides where they end up.
 
@@ -483,6 +488,96 @@ for (const { scheme, name } of SCHEMES) {
       await expectNoSidewaysScroll(page);
       await capture(page, testInfo, fileName);
     });
+  }
+}
+
+// F-009, batch 2 of VS-006: the app opened without internet (F-009 §5.1), states 1 (empty)
+// and 5 ("pingüino"; the notice, after a "ç"), at full screen, with the keyboard closed. Each
+// one has its own server, whose network is cut once the copy of the app is there.
+const OFFLINE_STATES: Array<{
+  tc: string;
+  slug: string;
+  reach: (app: App) => Promise<void>;
+}> = [
+  {
+    tc: "TC-122",
+    slug: "f009-estado-1-sin-conexion-vacio",
+    reach: async (app) => {
+      await expectScreen(app.page, "", "0/0/0/0");
+      await expectNoNotice(app);
+    },
+  },
+  {
+    tc: "TC-124",
+    slug: "f009-estado-5-sin-conexion-pinguino",
+    reach: async (app) => {
+      await type(app, "ping\u{00FC}ino");
+      await app.field.blur();
+      await expectScreen(app.page, "ping\u{00FC}ino", "4/4/0/0");
+      await expectNoNotice(app);
+    },
+  },
+  {
+    tc: "TC-124",
+    slug: "f009-estado-5-sin-conexion-aviso",
+    reach: async (app) => {
+      await type(app, "ping\u{00FC}ino");
+      await type(app, C_CEDILLA);
+      await expectCleared(app, "typing c with cedilla without internet");
+      await app.field.blur();
+      await expectNoticeShown(app);
+      await expectNoticeWithItsHeight(app.page);
+    },
+  },
+];
+
+// The 4 images are there, each in the color of its group. Their size changes with the width
+// of the screen, so it is not asked here.
+async function expectImagesOfTheGroups(page: Page, scheme: "light" | "dark") {
+  for (const key of KEYS) {
+    const image = await imageStyle(page, key);
+    expect(image.mask, `image of ${key}`).toContain("data:image/svg+xml");
+    expect(image.backgroundColor, `color of the image of ${key}`).toBe(COLORS[scheme][key]);
+  }
+}
+
+// Opens with internet, waits for the copy, cuts the network and loads again, with the clock
+// paused so the notice is still there in the screenshot.
+async function openWithoutInternet(page: Page, server: AppServer): Promise<App> {
+  const field = page.getByTestId("text-field");
+  await page.goto(server.url);
+  await expect(field).toBeVisible();
+  await waitForOfflineCopy(page);
+  server.setNetwork("down");
+  return withPausedClock(page, async () => {
+    await page.reload();
+    await expect(field).toBeVisible();
+    await expect.poll(() => readCounts(page)).toBe("0/0/0/0");
+    await field.focus();
+    return { page, field, dialogs: [] };
+  });
+}
+
+for (const { scheme, name } of SCHEMES) {
+  for (const size of FULL_SCREENS) {
+    for (const { tc, slug, reach } of OFFLINE_STATES) {
+      const fileName = `${slug}-${size.width}x${size.height}-${name}.png`;
+
+      test(`${tc} — captura ${fileName}`, async ({ page }, testInfo) => {
+        await page.setViewportSize(size);
+        await page.emulateMedia({ colorScheme: scheme });
+        const server = await startAppServer();
+        try {
+          const app = await openWithoutInternet(page, server);
+          await reach(app);
+          await expectImagesOfTheGroups(page, scheme);
+          await expectButtonInSight(page);
+          await capture(page, testInfo, fileName);
+        } finally {
+          await server.close();
+        }
+      });
+    }
   }
 }
 

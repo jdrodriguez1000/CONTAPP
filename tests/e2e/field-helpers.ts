@@ -64,23 +64,127 @@ export async function openApp(page: Page): Promise<App> {
   return { page, field, dialogs };
 }
 
-// Nothing typed is kept in the browser (C-010).
-export async function expectNothingStored(page: Page, context: BrowserContext): Promise<void> {
+// The name of every copy of the app starts like this (plan VS-006 §5.2).
+const COPY_NAME = /^contapp-/;
+
+type CopyEntry = { cache: string; url: string; body: string };
+
+// Every entry of every cache of the page, with its body in base64: some files of the app are
+// not text.
+export async function readCopies(page: Page): Promise<{ names: string[]; entries: CopyEntry[] }> {
+  return page.evaluate(async () => {
+    const names = "caches" in window ? await caches.keys() : [];
+    const entries: Array<{ cache: string; url: string; body: string }> = [];
+    for (const name of names) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) {
+        const response = await cache.match(request);
+        if (!response) continue;
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        let binary = "";
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        entries.push({ cache: name, url: request.url, body: btoa(binary) });
+      }
+    }
+    return { names, entries };
+  });
+}
+
+// The entries whose body is not, byte by byte, what the address serves for that path today.
+// `context.request` does not go through the service worker.
+async function notAsServed(context: BrowserContext, entries: CopyEntry[]): Promise<string[]> {
+  const different: string[] = [];
+  for (const entry of entries) {
+    const response = await context.request.get(entry.url);
+    const served = (await response.body()).toString("base64");
+    if (!response.ok() || served !== entry.body) {
+      different.push(`${entry.url} (status ${response.status()})`);
+    }
+  }
+  return different;
+}
+
+// The entries that carry any of the typed texts, in the address or in the body, as they are
+// or as an address writes them.
+function carrying(entries: CopyEntry[], typed: string[]): string[] {
+  const forms = typed.flatMap((text) => [text, encodeURIComponent(text)]);
+  return entries.flatMap((entry) => {
+    const content = `${entry.url}\n${Buffer.from(entry.body, "base64").toString("utf8")}`;
+    return forms
+      .filter((form) => content.toLowerCase().includes(form.toLowerCase()))
+      .map((form) => `${entry.url} has "${form}"`);
+  });
+}
+
+// Nothing typed is kept in the browser (C-010). The only thing the app keeps is a copy of its
+// own files, to open without internet (D-055, plan VS-006 §5.3). With internet each file of
+// the copy is compared with what the address serves; `offline` cannot ask for it, so it needs
+// the typed texts.
+export async function expectNothingStored(
+  page: Page,
+  context: BrowserContext,
+  options: { typed?: string[]; offline?: boolean } = {},
+): Promise<void> {
+  const { typed = [], offline = false } = options;
+  if (offline) expect(typed.length, "typed texts to look for, without internet").toBeGreaterThan(0);
   const stored = await page.evaluate(async () => ({
     local: JSON.stringify({ ...localStorage }),
     session: JSON.stringify({ ...sessionStorage }),
     cookies: document.cookie,
     databases: (await indexedDB.databases()).length,
-    caches: "caches" in window ? (await caches.keys()).length : 0,
   }));
   expect(stored, "stored in the page").toEqual({
     local: "{}",
     session: "{}",
     cookies: "",
     databases: 0,
-    caches: 0,
   });
   expect(await context.cookies(), "cookies of the browser").toEqual([]);
+  const { names, entries } = await readCopies(page);
+  expect(
+    names.filter((name) => !COPY_NAME.test(name)),
+    "caches that are not a copy of the app",
+  ).toEqual([]);
+  const origin = new URL(page.url()).origin;
+  expect(
+    entries.map((entry) => entry.url).filter((url) => new URL(url).origin !== origin),
+    "entries of the copy from another site",
+  ).toEqual([]);
+  if (!offline) {
+    expect(
+      await notAsServed(context, entries),
+      "entries of the copy that are not the file the address serves",
+    ).toEqual([]);
+  }
+  expect(carrying(entries, typed), "entries of the copy with the typed text").toEqual([]);
+}
+
+// What is missing for the copy of the version that is open to be complete; "complete" if
+// nothing is.
+function missingInTheCopy(page: Page) {
+  return page.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) return "the browser has no service workers here";
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration?.active) return "no active service worker";
+    const names = (await caches.keys()).filter((name) => name.startsWith("contapp-"));
+    if (names.length !== 1) return `copies of the app: ${names.length} (${names.join(", ")})`;
+    const root = await (await caches.open(names[0])).match("/");
+    if (!root) return "the copy has no / yet";
+    const script = document.querySelector('script[type="module"]')?.getAttribute("src");
+    if (!script) return "the open page has no module script";
+    const html = await root.text();
+    return html.includes(script) ? "complete" : `the / of the copy does not name ${script}`;
+  });
+}
+
+// Waits until the copy of the version that is open is complete (plan VS-006 §5.3).
+export async function waitForOfflineCopy(page: Page): Promise<void> {
+  await expect
+    .poll(() => missingInTheCopy(page), {
+      message: "the copy of the app to open without internet",
+      timeout: 10_000,
+    })
+    .toBe("complete");
 }
 
 // Where the number really sits inside its <dd>. The image is a ::before, with no box of

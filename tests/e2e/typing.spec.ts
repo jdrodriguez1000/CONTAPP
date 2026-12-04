@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectNoNotice, expectNothingStored } from "./field-helpers";
+import { expectNoNotice, expectNothingStored, waitForOfflineCopy } from "./field-helpers";
 
 // P-6 (plan VS-001 §3 and §5.1; F-001 CA-2, CA-3, CA-7, CA-8): counting while typing.
 // Counts are written as "vowel/consonant/digit/other".
@@ -163,6 +163,9 @@ test('TC-025 — al escribir "casa" no sale ninguna petición y ninguna lleva el
 
   const field = await openApp(page);
   await page.waitForLoadState("networkidle");
+  // The app also keeps a copy of itself after loading (F-009): only when it is complete,
+  // whatever goes out from here on comes from what is typed.
+  await waitForOfflineCopy(page);
   const requestsAfterLoad = requests.length;
   // Proves the listener works: loading the page itself was seen.
   expect(requestsAfterLoad).toBeGreaterThan(0);
