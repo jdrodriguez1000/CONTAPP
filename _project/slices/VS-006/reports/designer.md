@@ -124,3 +124,93 @@ Dejé solo lo que eligió el usuario:
 | 15 | El tester y el coder pueden trabajar sin preguntar | ✅ | El dibujo exacto está en 5.1 (punto 6, con su geometría) y en `mockup-icono-c.html`. Lo que se exige a 320 con el teclado está decidido (5.4) |
 
 STATUS: DONE
+
+# Revisión visual lote 1 — VS-006
+**Fecha:** 2026-12-04 · **Trabajo:** Revisión visual (lote 1: P-1 a P-3, F-008) · **Commit revisado:** 2bb32d2
+
+## Resumen
+El lote 1 coincide con el diseño aprobado de F-008. Revisé las 32 capturas `f008-…` (estados 4, 5, 6, 7 y 9; claro y oscuro; 390, 360 y 320) y no encontré **ningún bloqueante**. El ícono (`src/appIcon.svg` y `public/apple-touch-icon.png`) es igual, trazo por trazo, a la opción C de `mockup-icono-c.html:170-176`. Los dos `theme-color` de `index.html` son iguales a `--color-bg` de cada modo. Dejo **1 mejora futura**: es de mi propio texto, no del código. Lo que una captura no puede mostrar quedó en la lista para el iPhone.
+
+## Archivos revisados
+- 32 capturas en `_project/slices/VS-006/evidence/capturas/lote-1/*/f008-*.png`.
+- `src/appIcon.svg`, `public/apple-touch-icon.png`, `index.html` (`<head>`), `public/manifest.webmanifest`, `src/styles.css` (tokens y comentario de la línea 2).
+- Diseño aprobado: F-008 §5 (5.1 a 5.12) y `_project/design/F-008/mockup-icono-c.html:170-176`. Como referencia de "igual que en Safari", usé las capturas `f006-estado-4-aviso-y-sol-390x844-claro` y `estado-2b-frase-50-320x568-claro`.
+
+## Cómo revisar
+- Ícono: abra `public/apple-touch-icon.png`. Se ve «ab1» (a coral, b azul, 1 naranja) sobre la pizarra, de borde a borde y con las esquinas cuadradas.
+- Pantalla: las capturas muestran solo la **página**, porque la pantalla completa es simulada (plan §3, "Pantalla completa (simulada)"). La franja de la hora **no aparece** en ellas. El borde de arriba de cada captura es el borde de abajo de esa franja.
+
+## 1. El ícono (P-1, "Terminado cuando")
+| Qué se compara | Diseño (`mockup-icono-c.html:170-176`, F-008 §5.1) | Construido | Resultado |
+|---|---|---|---|
+| Cuadrícula | `viewBox 0 0 180 180` | `width/height 180`, `viewBox 0 0 180 180` | ✅ |
+| Pizarra a sangre | `rect` 180 × 180, `--color-bg` oscuro #142017 | `rect width=180 height=180 fill=#142017` | ✅ |
+| Trazo | 15, puntas y uniones redondas, `translate(4 -2)` | Igual | ✅ |
+| «a» | círculo (40, 112) r 20 + palo `M60 92v40`, `--color-vowel` #FF7B72 | Igual, `#ff7b72` | ✅ |
+| «b» | palo `M82 52v80` + círculo (102, 112) r 20, `--color-consonant` #82B1FF | Igual, `#82b1ff` | ✅ |
+| «1» | `M138 66 152 52v80`, `--color-digit` #FFB74D | Igual, `#ffb74d` | ✅ |
+| PNG | 180 × 180, sin transparencias, esquinas cuadradas, dibujo a ≥ 12 px de los bordes | La imagen se ve completa, con la pizarra hasta las 4 esquinas y el dibujo lejos de ellas. Las medidas y el alfa los mide TC-115, que está en verde | ✅ |
+| Colores nuevos | Ninguno | Los 4 colores son tokens del modo oscuro (`styles.css:39, 49-51`) | ✅ |
+
+## 2. La zona de la hora (`theme-color`, F-008 §5.3)
+| Modo | `--color-bg` (`styles.css`) | `theme-color` (`index.html`) | Resultado |
+|---|---|---|---|
+| Claro | `#ffffff` (l. 5) | `#ffffff`, `media="(prefers-color-scheme: light)"` (l. 8) | ✅ |
+| Oscuro | `#142017` (l. 39) | `#142017`, `media="(prefers-color-scheme: dark)"` (l. 9) | ✅ |
+- No hay `apple-mobile-web-app-status-bar-style` ni `viewport-fit`, así que la página empieza **debajo** de la hora, como pide §5.3 (no se usa el estilo de hora siempre blanca, que el diseño no acepta). `color-scheme: light dark` está presente. El comentario de `styles.css:2` avisa que `--color-bg` también vive en `index.html`.
+- El manifiesto no lleva `background_color` ni `theme_color`, que son de un solo color y podrían dar el destello que prohíbe §5.5. ✅
+
+## 3. Matriz de la revisión visual (design-system §9, filas 1 a 8)
+Capturas por estado (C = claro, O = oscuro):
+- **E4 recién abierta:** 390 × 797 C/O · 320 × 548 C/O (4)
+- **E5 con texto "casa":** 390 × 797 C/O · 320 × 548 C/O (4)
+- **E6 teclado abierto (vacío, "casa", frase de 50):** 390 × 449 C/O · 320 × 288 C/O (12)
+- **E7 aviso a la vista:** sin teclado 390 × 797 C/O y 320 × 548 C/O; con teclado 390 × 449 C/O y 320 × 288 C/O (8)
+- **E9 angosto ("casa"):** 320 × 548 C/O · 360 × 733 C/O (4)
+
+Total: 32 ✅
+
+| # | Fila | E4 | E5 | E6 | E7 | E9 |
+|---|---|---|---|---|---|---|
+| 1 | Estructura y orden | ✅ Título, `Borrar`, etiqueta, campo vacío, 2 × 2 fichas en 0 con su imagen y sin aviso, en los 4 | ✅ Igual, con "casa" | ✅ Mismo orden y campo con foco (doble borde) en los 12 | ✅ El aviso queda encima de la 1.ª fila de fichas (Números y Otros siguen debajo), igual que `f006-estado-4` | ✅ Igual que E5 |
+| 2 | Textos exactos | ✅ `Contapp`, `Borrar`, `Escribe una palabra o frase`, `Vocales`, `Consonantes`, `Números`, `Otros` | ✅ | ✅ | ✅ `¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊`, con ¡ ! y emoji. A 320 se parte en 3 líneas, igual que en Safari | ✅ |
+| 3 | Estados construidos | ✅ | ✅ | ✅ Vacío, "casa" y frase de 50 | ✅ Con y sin teclado | ✅ 320 y 360 |
+| 4 | Valores del dominio | ✅ "0" en las 4 | ✅ 2 / 2 / 0 / 0, con "c a s a" pintada consonante/vocal | ✅ 0/0/0/0 · 2/2/0/0 · frase 17 / 20 / 0 / 1 (los conté a mano: 17 vocales, 20 consonantes, el "." en Otros) | ✅ "sol" pintado; 0 / 0 en Números y Otros | ✅ 2 / 2 / 0 / 0 |
+| 5 | Solo tokens | ✅ Mismos colores que VS-005, en C y O | ✅ | ✅ Foco en `--color-primary` (C) y amarillo (O), como en F-007 | ✅ Borde del aviso como en `f006-estado-4` | ✅ |
+| 6 | Accesibilidad | ✅ `Borrar` con icono y texto, de ≈ 56 de alto. Etiqueta visible. Grupos con nombre, imagen y color | ✅ | ✅ Foco visible | ✅ Aviso con texto, no solo color | ✅ |
+| 7 | Anchos y sin desbordes | ✅ La fila del título empieza a 8 px de la página: 55 px de pantalla a 390 y 28 a 320. Nada se sale a la derecha | ✅ | ✅ **390:** `Borrar`, la línea y las 4 fichas completas; la 2.ª fila termina en ≈ 408, por debajo del límite de 439. **320:** `Borrar` y la línea completos. La frase de 50 ocupa 3 líneas y el campo termina en ≈ 212, por debajo de 278. La 1.ª fila de fichas queda cortada, como permite P-D2 a | ✅ **390:** todo a la vista. **320:** `Borrar`, la línea y el texto del aviso completos; el borde de abajo del aviso toca el final de la ventana, como permite P-D2 a | ✅ 320 y 360 sin desbordes; `Borrar` en la misma fila que el título |
+| 8 | Detalles finos | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+- **Capturas de slices anteriores:** el lote 1 solo cambió el `<head>` de `index.html`, el manifiesto y un comentario de `styles.css`. Comparé `f006-estado-4-aviso-y-sol-390x844-claro` con `f008-estado-7-aviso-teclado-390x449-claro`, y `estado-2b-frase-50-320x568-claro` con `f008-estado-6-teclado-frase-50-320x288-claro`: dibujan lo mismo. `color-scheme` no cambió ningún color visible, porque todos salen de tokens.
+- Nota: `f008-estado-7-aviso-390x797` (sin teclado) muestra el campo sin foco. Es la variante "teclado cerrado" de F-006 (estado 3) y es correcta.
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| 1 | F-008 §5.4 y §5.6, estado 6 (texto del diseño) | Mi texto habla de "la frase de 50 en 2 líneas" y de un campo que "termina en ≈ 197" a 320. A 320 la frase ocupa **3 líneas** y el campo termina en ≈ 212 (`f008-estado-6-teclado-frase-50-320x288-*`), igual que en Safari desde F-007 (`estado-2b-frase-50-320x568-claro`). Sigue dentro de lo exigido: `Borrar` y la línea completos, ≤ 278. No hay que tocar el código; conviene corregir el texto para que diga "2 líneas a 390; **puede** ser 3 a 320" (L-071) | Mejora futura |
+
+## Lo que la captura no puede mostrar (para la comprobación del usuario en su iPhone, plan §2.6 y F-008 §5.11)
+1. **La zona de la hora:** en claro, blanca con la hora **negra**; en oscuro, la pizarra (o negra, aceptable) con la hora **blanca**. La isla o la muesca no tapan el título ni `Borrar`. Que el iPhone pinte la zona con `theme-color` en modo app **no está verificado** en la documentación (plan §2.4).
+2. **Destello al abrir** en oscuro (grabación de pantalla). Si hay destello blanco, se consulta (R-3).
+3. **La barra ⌃ ⌄ Listo** con el teclado abierto: anotar si aparece. Con ella, la frase de 2 líneas y las 4 fichas deben verse a 390.
+4. **La letra real del iPhone:** que la fila del título siga en una línea y que el margen con el teclado (≈ 32 a 39 px) alcance.
+5. **"Agregar a inicio":** propone `Contapp` y el dibujo «a b 1». En la pantalla de inicio el nombre no se corta y el ícono se reconoce a 60 y 40 px.
+6. Sin barra de Safari con "Abrir como app web" encendido; con el interruptor apagado, abre en Safari.
+
+## Preguntas para el usuario
+- Ninguna para este lote.
+
+## Decisiones o lecciones propuestas
+- Ninguna nueva. El hallazgo 1 ya está cubierto por L-071, que pide escribir "puede" en lo que depende del ancho de la letra. Fue un descuido mío al aplicarla en §5.4.
+
+## Autorrevisión
+**Trabajo C — Rondas:** 1 · **Ronda 1:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Cada fila de §9 en cada estado y cada ancho, con la matriz completa | ✅ | La matriz de la sección 3: filas 1 a 8 × E4, E5, E6, E7, E9, con las 32 capturas listadas por ancho y modo |
+| 2 | Cada hallazgo cita la captura y lo que dice el diseño | ✅ | Hallazgo 1: `f008-estado-6-teclado-frase-50-320x288-*` contra F-008 §5.4 y §5.6 |
+| 3 | Ningún bloqueante sale de algo que no estaba en el diseño | ✅ | No hay bloqueantes. El único hallazgo es "Mejora futura" |
+| 4 | Lo que la captura no puede mostrar quedó listado para el iPhone | ✅ | La lista de 6 puntos (zona de la hora, destello, barra ⌃ ⌄ Listo, letra del iPhone, hoja y pantalla de inicio, interruptor) |
+
+STATUS: DONE
