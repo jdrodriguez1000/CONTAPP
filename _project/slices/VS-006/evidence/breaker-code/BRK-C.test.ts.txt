@@ -1,0 +1,239 @@
+// Reproductions of the breaker-code, VS-006 closing review, round 1. Each test FAILS on purpose:
+// it states what should happen and shows what the code does. They load the real helper
+// (src/serviceWorker.ts) with a fake `self`, `caches` and `fetch`.
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { saveCopy } from "../../src/offlineCopy";
+
+const ORIGIN = "https://contapp.example";
+
+const pathOf = (request: unknown): string => {
+  if (typeof request === "string") return new URL(request, ORIGIN).pathname;
+  if (request instanceof URL) return request.pathname;
+  return new URL((request as { url: string }).url).pathname;
+};
+
+// A network answer as the browser gives it: type "basic" and the address it came from.
+function served(path: string, body: string, status = 200): Response {
+  const response = new Response(body, { status });
+  Object.defineProperty(response, "type", { value: "basic" });
+  Object.defineProperty(response, "url", { value: ORIGIN + path });
+  return response;
+}
+
+type Route = { body: string; delayMs?: number; down?: boolean };
+
+class FakeNetwork {
+  routes = new Map<string, Route>();
+  down = false;
+
+  publish(files: Record<string, string>) {
+    for (const [path, body] of Object.entries(files)) this.routes.set(path, { body });
+  }
+
+  fetch = (request: unknown): Promise<Response> => {
+    const path = pathOf(request);
+    const route = this.routes.get(path);
+    if (this.down || route?.down) return Promise.reject(new TypeError("Load failed"));
+    if (!route) return Promise.resolve(served(path, "not found", 404));
+    const answer = () => served(path, route.body);
+    if (!route.delayMs) return Promise.resolve(answer());
+    return new Promise((resolve) => setTimeout(() => resolve(answer()), route.delayMs));
+  };
+}
+
+// A cache as the real one: addAll is all or nothing; a Cache object whose name was deleted
+// keeps working, but nobody can reach it again (it is not in the storage any more).
+class FakeCache {
+  entries = new Map<string, string>();
+  constructor(private network: FakeNetwork) {}
+
+  async match(request: unknown) {
+    const body = this.entries.get(pathOf(request));
+    return body === undefined ? undefined : new Response(body);
+  }
+
+  async addAll(requests: unknown[]) {
+    const got: Array<[string, string]> = [];
+    for (const request of requests) {
+      const response = await this.network.fetch(request);
+      if (!response.ok) throw new TypeError("a file did not answer ok");
+      got.push([pathOf(request), await response.text()]);
+    }
+    for (const [path, body] of got) this.entries.set(path, body);
+  }
+
+  async put(request: unknown, response: Response) {
+    this.entries.set(pathOf(request), await response.text());
+  }
+}
+
+class FakeStorage {
+  caches = new Map<string, FakeCache>();
+  constructor(private network: FakeNetwork) {}
+
+  async open(name: string) {
+    const cache = this.caches.get(name) ?? new FakeCache(this.network);
+    this.caches.set(name, cache);
+    return cache;
+  }
+
+  async delete(name: string) {
+    return this.caches.delete(name);
+  }
+
+  async keys() {
+    return [...this.caches.keys()];
+  }
+
+  async match(request: unknown) {
+    for (const cache of this.caches.values()) {
+      const found = await cache.match(request);
+      if (found) return found;
+    }
+    return undefined;
+  }
+}
+
+type Listener = (event: Record<string, unknown>) => void;
+
+async function startWorker(network: FakeNetwork, storage: FakeStorage) {
+  const listeners: Record<string, Listener> = {};
+  vi.stubGlobal("self", {
+    location: new URL(`${ORIGIN}/sw.js`),
+    skipWaiting: async () => undefined,
+    addEventListener: (type: string, listener: Listener) => {
+      listeners[type] = listener;
+    },
+  });
+  vi.stubGlobal("caches", storage);
+  vi.stubGlobal("fetch", network.fetch);
+  vi.resetModules();
+  await import("../../src/serviceWorker");
+
+  const waits: Promise<unknown>[] = [];
+  const install = async () => {
+    listeners.install({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
+    await Promise.all(waits.splice(0));
+  };
+  // Asks for a path as the phone does: "navigate" is opening the app, the rest are its files.
+  const ask = async (path: string, mode = "navigate") => {
+    let answer: Promise<Response> | undefined;
+    listeners.fetch({
+      request: { method: "GET", url: ORIGIN + path, mode },
+      respondWith: (p: Promise<Response>) => (answer = p),
+      waitUntil: (p: Promise<unknown>) => waits.push(p),
+    });
+    if (!answer) throw new Error(`the helper did not answer ${path}`);
+    return answer;
+  };
+  const settle = () => Promise.allSettled(waits.splice(0));
+  return { install, ask, settle };
+}
+
+const pageNaming = (...files: string[]) =>
+  `<!doctype html><html><head><title>Contapp</title>${files
+    .map((file) => (file.endsWith(".css") ? `<link rel="stylesheet" href="${file}">` : `<script type="module" src="${file}"></script>`))
+    .join("")}<link rel="manifest" href="/manifest.webmanifest"></head><body></body></html>`;
+
+const V1 = pageNaming("/assets/index-v1.js", "/assets/index-v1.css");
+const V2 = pageNaming("/assets/v2-index-v2.js", "/assets/v2-index-v2.css");
+const MANIFEST = '{"name":"Contapp","start_url":"/","display":"standalone"}';
+
+function versionOne(network: FakeNetwork) {
+  network.publish({
+    "/": V1,
+    "/assets/index-v1.js": "// js v1",
+    "/assets/index-v1.css": ":root{--v:1}",
+    "/manifest.webmanifest": MANIFEST,
+  });
+}
+
+function versionTwo(network: FakeNetwork) {
+  network.routes.clear();
+  network.publish({
+    "/": V2,
+    "/assets/v2-index-v2.js": "// js v2",
+    "/assets/v2-index-v2.css": ":root{--v:2}",
+    "/manifest.webmanifest": MANIFEST,
+  });
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("breaker-code VS-006", () => {
+  test("BRK-C-1 — opening another path of the app (the manifest) with internet replaces the good copy, and without internet the app opens as JSON text", async () => {
+    const network = new FakeNetwork();
+    const storage = new FakeStorage(network);
+    versionOne(network);
+    const worker = await startWorker(network, storage);
+    await worker.install();
+
+    await worker.ask("/manifest.webmanifest"); // opened in the browser, with internet
+    await worker.settle();
+
+    network.down = true; // airplane mode
+    const opened = await worker.ask("/");
+
+    expect(await opened.text()).toBe(V1);
+  });
+
+  test("BRK-C-2 — with a network that always answers after 2.5 s, the new version never reaches the copy", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const network = new FakeNetwork();
+    const storage = new FakeStorage(network);
+    versionOne(network);
+    const worker = await startWorker(network, storage);
+    await worker.install();
+
+    versionTwo(network);
+    network.routes.set("/", { body: V2, delayMs: 3000 }); // slow wifi: answers well, at 3 s
+
+    for (let opening = 1; opening <= 3; opening += 1) {
+      const answer = worker.ask("/");
+      await vi.advanceTimersByTimeAsync(4000); // the network answered too, at 3000 ms
+      await answer;
+      await worker.settle();
+    }
+
+    const copy = await storage.match("/");
+    expect(await copy?.text()).toBe(V2);
+  });
+
+  test("BRK-C-3 — with a copy saved, if the page of a new version arrives and then the connection drops, its style (the 4 images) does not load", async () => {
+    const network = new FakeNetwork();
+    const storage = new FakeStorage(network);
+    versionOne(network);
+    const worker = await startWorker(network, storage);
+    await worker.install();
+
+    versionTwo(network);
+    const opened = await worker.ask("/"); // the page of version 2 came from the network
+    expect(await opened.text()).toBe(V2);
+    network.down = true; // the connection drops right after the page
+
+    const style = await worker.ask("/assets/v2-index-v2.css", "no-cors").catch((error: Error) => error);
+    await worker.settle();
+
+    expect(style).toBeInstanceOf(Response);
+  });
+
+  test("BRK-C-4 — two copies of two versions saved at the same time leave the phone with no copy at all", async () => {
+    const network = new FakeNetwork();
+    const storage = new FakeStorage(network);
+    vi.stubGlobal("fetch", network.fetch);
+    // Both versions are being saved at once: version 1's files take 10 ms, version 2's 30 ms.
+    network.routes.set("/assets/index-v1.js", { body: "// js v1", delayMs: 10 });
+    network.routes.set("/assets/index-v1.css", { body: ":root{--v:1}", delayMs: 10 });
+    network.routes.set("/manifest.webmanifest", { body: MANIFEST });
+    network.routes.set("/assets/v2-index-v2.js", { body: "// js v2", delayMs: 30 });
+    network.routes.set("/assets/v2-index-v2.css", { body: ":root{--v:2}", delayMs: 30 });
+
+    await Promise.allSettled([saveCopy(V1, storage as unknown as CacheStorage), saveCopy(V2, storage as unknown as CacheStorage)]);
+
+    expect(await storage.keys()).toHaveLength(1);
+    expect(await storage.match("/")).toBeDefined();
+  });
+});

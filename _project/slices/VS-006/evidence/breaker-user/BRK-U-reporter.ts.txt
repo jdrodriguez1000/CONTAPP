@@ -1,0 +1,21 @@
+import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
+
+// Compact reporter of the breaker-user: one line per run, with the received values.
+class Compact implements Reporter {
+  onTestEnd(test: TestCase, result: TestResult) {
+    const why = result.errors
+      .map((error) => {
+        // eslint-disable-next-line no-control-regex
+        const lines = (error.message ?? "").replace(/\u001b\[[0-9;]*m/g, "").split("\n");
+        const received = lines.filter((line) => /^\s*(\+ |Received:)/.test(line)).map((l) => l.trim());
+        return `${lines[0]} ${received.join(" ")}`.slice(0, 330);
+      })
+      .join(" || ");
+    process.stdout.write(`${result.status} #${result.workerIndex}.${test.repeatEachIndex} ${test.title.slice(0, 95)}\n${why ? `      ${why}\n` : ""}`);
+  }
+  onEnd(result: { status: string }) {
+    process.stdout.write(`END ${result.status}\n`);
+  }
+}
+
+export default Compact;
