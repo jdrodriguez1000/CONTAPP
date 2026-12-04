@@ -26,3 +26,8 @@
 | H2 (BRK-C-3, BRK-U-2) | Deuda DT-030 | Solo en la primera apertura de una versión nueva con red a medias; al reabrir funciona | architect: el borde del corte a mitad suponía que con copia "solo puede pasar en la primera apertura" |
 | H3 (BRK-C-1, BRK-U-3) | Deuda DT-031 | Inalcanzable desde el ícono; Safari sin el ícono ya es borde que espera | ninguna: solo aparece atacando la app (el coder lo dejó como pista sin decidir) |
 | H4 (BRK-C-2, BRK-U-4) | Borde que espera (§6) | El código cumple el plan; el hueco es del contrato (CA-74 frente a CA-75) | planner: la regla 2 de §5.2 descarta la respuesta tardía sin decir qué pasa con una red siempre lenta |
+
+## Ronda 1 — reviewer y security (commit `bb23582`)
+- **reviewer:** 0 Bloqueantes. Mutación `offlineCopy.ts` 52/52 (100 %); `counting.ts` 97,06 % e `inputFilter.ts` 93,55 %, iguales a VS-005. knip sin nada nuevo. 3 sugerencias de estilo (pegas menores, sin ronda ni DT).
+- **security:** 0 Crítica, 0 Alta, 0 Media, 1 Baja (cara de seguridad de DT-031). gitleaks limpio; `npm audit` 13 = 13 en VS-005; producción 0.
+- **Decisión del usuario (2026-12-04, fichas D-030):** R1 → nota en DT-020; R2 → nota en DT-022; R3 → DT-032 (con DT-029); S1 → nota en DT-031; S2 → nota en DT-004; líneas de DT-019 y DT-022 actualizadas. Sin ronda 2.
