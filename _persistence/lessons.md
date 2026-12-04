@@ -1,6 +1,6 @@
 # Lecciones aprendidas
 **Última actualización:** 2026-12-04
-**Último ID usado:** L-130
+**Último ID usado:** L-133
 
 > **Reglas del archivo:**
 > - Dos capas: índice por categoría (una línea `L-XXX — lección` por vigente, máx. ~40 líneas) + registro completo (solo se agrega).
@@ -32,6 +32,8 @@
 - L-117 — Mantener el foco con `mousedown` + `preventDefault` también mantiene viva una composición → VEGU
 
 ### Herramienta
+- L-131 — Antes de exigir que un texto corto **no** aparezca en archivos o peticiones, comprobar que la propia app no lo contiene ("sol" en `solid`, "sa" en `Safari`); si no, igualdad byte por byte o lista cerrada → VEGU
+- L-133 — Una captura que debe verse "igual que el estado X" deja el foco explícito, como en X: una preparación compartida que enfoca el campo produce diferencias que no son de la app → VEGU
 - L-086 — Un script inyectado antes de la app (un `input` en fase de captura) sirve al tester de implementación de referencia también para comportamiento: ve sus pruebas en verde sin leer `src/` y detecta contradicciones del plan → VEGU
 - L-087 — La herramienta de edición convierte `\uXXXX` en el carácter real; `\u{…}` se conserva: usar siempre `\u{…}` y buscar invisibles después de editar → VEGU
 - L-088 — Si la CI falla al instalar WebKit por red de Ubuntu (`apt`, "Resource temporarily unavailable"), es del entorno: se repite una vez con `gh run rerun <id> --failed`, sin tocar el código
@@ -84,6 +86,7 @@
 ### Datos y supuestos
 
 ### Proceso y memoria
+- L-132 — Si el plan pide consultar según el resultado de una herramienta que la guarda del agente no permite (`npx knip` al coder), el plan dice que la corre el Manager, o se ajusta la guarda (amplía L-070) → VEGU
 - L-094 — Un control de "sigue igual N s después" necesita un daño que produzca el evento en esa ventana
 - L-091 — Una frase del contrato con varios verbos ("escribir, borrar o deshacer no cambian el tiempo") lleva un caso por verbo: faltaba deshacer y lo encontró la autorrevisión del tester → VEGU
 - L-085 — Con una lista de autorrevisión nueva, hacer una prueba en seco sobre un entregable ya aprobado antes de construir: el plan de VS-004 tenía 2 huecos y la corrección destapó un tercero (dos `contrast` distintas) → VEGU
@@ -1428,3 +1431,33 @@
 - **Cómo aplicarla:** bucle de sondeo en segundo plano, máx. 40 min.
 - **Estado:** Vigente
 - **Relacionada con:** playbook §2 (cierre de un lote)
+
+### L-131 — 2026-12-04 — Un texto corto puede estar ya en la app
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** el plan de VS-006 pedía que "sol" no apareciera en la copia guardada y que "sa" no apareciera en ninguna petición. La hoja de estilo construida contiene `solid` y toda petición lleva `Safari` en `User-Agent`: las dos pruebas serían rojas para siempre. El tester lo encontró en su trabajo A del lote 2.
+- **Lección:** antes de exigir que un texto corto no aparezca, comprobar que la propia app (o el navegador) no lo contiene; si lo contiene, usar igualdad byte por byte o una lista cerrada de lo permitido, que es más estricta.
+- **Por qué importa:** una prueba imposible se termina relajando o saltando.
+- **Cómo aplicarla:** el planner y el tester buscan el texto en `dist/` y en las cabeceras antes de usarlo como "lo escrito".
+- **Estado:** Vigente
+- **Relacionada con:** D-059, `VS-006/reports/tester.md` (Lote 2) → VEGU
+
+### L-132 — 2026-12-04 — Herramienta que el agente no puede correr
+- **Categoría:** Proceso y memoria
+- **Etapa:** Construcción
+- **Qué pasó:** el plan de VS-006 (P-4, R-8) pedía consultar si `npx knip` marcaba `src/serviceWorker.ts`; la guarda del coder no le permite `knip` y lo dejó pendiente. Lo corrió el Manager (sin hallazgos nuevos).
+- **Lección:** si el plan depende del resultado de una herramienta, nombra quién la corre según las guardas; si es el Manager, va en §2.3 del plan.
+- **Por qué importa:** un "Terminado cuando" que el agente no puede comprobar queda sin verificar o lo rodea.
+- **Cómo aplicarla:** el planner revisa la lista de comandos de la guarda de cada agente al escribir los criterios de cada paso; alternativa con ficha: permitir `npx knip` al coder.
+- **Estado:** Vigente
+- **Relacionada con:** L-070, `VS-006/reports/coder.md` (Lote 2) → VEGU
+
+### L-133 — 2026-12-04 — El foco en las capturas va explícito
+- **Categoría:** Herramienta
+- **Etapa:** Construcción
+- **Qué pasó:** las capturas `f009-estado-1-*` debían verse "igual que F-008 estado 4" (campo sin foco), pero la preparación compartida `openWithoutInternet` enfocaba el campo y el estado 1 no hacía `blur()`. El designer vio un doble borde que no era de la app.
+- **Lección:** una captura que copia otro estado deja el foco explícito, igual que en ese estado.
+- **Por qué importa:** cada diferencia que no es de la app cuesta una investigación en la revisión visual.
+- **Cómo aplicarla:** el tester, al reutilizar una preparación para capturas, termina cada `reach` con `focus()` o `blur()` según el estado del diseño.
+- **Estado:** Vigente
+- **Relacionada con:** D-059, `VS-006/reports/designer.md` (Revisión visual lote 2) → VEGU

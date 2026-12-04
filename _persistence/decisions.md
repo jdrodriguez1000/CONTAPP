@@ -1,6 +1,6 @@
 # Decisiones del proyecto
-**Última actualización:** 2026-12-03
-**Último ID usado:** D-057
+**Última actualización:** 2026-12-04
+**Último ID usado:** D-059
 
 > **Reglas del archivo:**
 > - Dos capas: (1) *Índice de decisiones vigentes*, una línea `D-XXX — decisión`, máx. ~30 líneas, se lee al inicio; (2) *Registro completo*, se consulta por demanda, siempre antes que el resto de la memoria fría.
@@ -58,6 +58,8 @@
 - D-055 — C-010 permite que el celular guarde una copia de la app para usarla sin internet; nunca lo escrito
 - D-056 — Diseño de VS-006: ícono «a b 1» de colores (opción C); pantalla igual a pantalla completa (título a 55 px en 390 y 28 en 320); pantalla lisa al abrir; a 320 con teclado basta `Borrar` y la línea (4 fichas a 320: borde que espera); TC-117 con límite 486
 - D-057 — Plan de VS-006 aprobado (10 pasos, 4 lotes): ayudante (service worker) propio sin dependencias, `NETWORK_WAIT_MS` = 2500, `offlineCopy.ts` a la mutación (amplía D-020), versión de prueba `Contapp 2` temporal; WebKit corre el ayudante en Windows, Linux se comprueba en el lote 2
+- D-058 — El destello blanco al abrir desde el ícono en modo oscuro (visto en el iPhone) queda como borde que espera: sin imágenes de arranque hasta que haya documentación vigente o moleste a los niños
+- D-059 — Lote 2 de VS-006: comprobaciones de lo escrito de P-5/P-6 ajustadas (copia idéntica byte por byte y lista cerrada de peticiones, por `solid` y `Safari`); el `blur()` de las capturas F-009 estado 1 va con el tester del lote 3
 
 ## Registro completo (memoria fría — consultar por demanda)
 
@@ -459,3 +461,17 @@
 - **Alternativas descartadas:** `vite-plugin-pwa`; imágenes de arranque sin documentación vigente (las decide la grabación del lote 1); `setOffline`/`route` de Playwright.
 - **Estado:** Vigente
 - **Relacionada con:** `VS-006/plan.md`, `VS-006/evidence/humo-service-worker.md`, D-020, A-003, commits 2814ab7 y 0dbf733
+
+### D-058 — 2026-12-04 — Destello blanco en oscuro como borde que espera
+- **Decisión:** el destello blanco que el usuario vio en su iPhone al abrir Contapp desde el ícono en modo oscuro (R-3, F-008 §5.5) no se corrige en VS-006: queda en "Bordes que esperan" (`VS-006.md` §6). Se hace cuando haya documentación vigente de Apple sobre las imágenes de arranque (`apple-touch-startup-image`) o si el usuario nota que molesta a los niños.
+- **Razón:** ficha D-030: impacto Bajo (< 1 s, no cambia conteos ni pierde nada), probabilidad Alta (cada apertura en oscuro), costo Medio-alto (una imagen por tamaño de iPhone y modo, sin documentación vigente, podría no servir), sin urgencia. La escala de la ficha no tiene fila exacta para "Bajo con probabilidad Alta": el veredicto fue criterio del Manager, dicho al usuario.
+- **Alternativas descartadas:** mini-lote de imágenes de arranque ahora.
+- **Estado:** Vigente
+- **Relacionada con:** D-056, F-008 §5.5, `VS-006/plan.md` R-3, `VS-006/evidence/comprobacion-iphone-lote1.md`, commit 3f07857
+
+### D-059 — 2026-12-04 — Ajustes del lote 2 de VS-006
+- **Decisión:** (1) P-5: TC-125 sin conexión usa `typed: ["casa"]` más la copia idéntica byte por byte a la tomada antes de escribir, en vez de `typed: ["casa", "sol"]`; (2) P-6: TC-126 exige ninguna petición con "casa" ni "sol" y que cada petición sea un `GET` sin cuerpo de `/`, `/sw.js` o un archivo que la página nombra, en vez de "sin ca ni sa"; (3) la mejora futura del designer (capturas `f009-estado-1-*` con el campo enfocado por la prueba) se corrige con `await app.field.blur()` en el trabajo A del tester del lote 3.
+- **Razón:** la hoja de estilo construida contiene "sol" (`solid`) y toda petición lleva `Safari` en `User-Agent`: las comprobaciones del plan serían rojas para siempre; las nuevas son más estrictas. El `blur()` sale gratis con el lote 3, que vuelve a tocar `captures.spec.ts`.
+- **Alternativas descartadas:** dejar el plan como estaba (pruebas imposibles); corregir el `blur()` en un mini-lote aparte.
+- **Estado:** Vigente
+- **Relacionada con:** `VS-006/plan.md` P-5 y P-6 (commit 0b76757), `VS-006/reports/tester.md` (Lote 2, preguntas 1 y 2), `VS-006/reports/designer.md` (Revisión visual lote 2, hallazgo 1)
