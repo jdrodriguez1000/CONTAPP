@@ -17,6 +17,19 @@ async function copyNameOf(html: string): Promise<string> {
   return COPY_PREFIX + hex.join("").slice(0, 16);
 }
 
+// With what the app opens: the network if it answers well; if not, the copy; without a copy,
+// whatever the network gives, even its failure.
+export async function pickOpening(
+  network: Promise<Response>,
+  readCopy: () => Promise<Response | undefined>,
+): Promise<{ response: Response; fromNetwork: boolean }> {
+  const answer = await network.catch(() => undefined);
+  if (answer?.ok) return { response: answer, fromNetwork: true };
+  const copy = await readCopy();
+  if (copy) return { response: copy, fromNetwork: false };
+  return { response: await network, fromNetwork: true };
+}
+
 // Keeps the copy of one version, whole or nothing: "/" goes in last, so a copy that has it is
 // complete.
 export async function saveCopy(html: string, storage: CacheStorage): Promise<void> {
