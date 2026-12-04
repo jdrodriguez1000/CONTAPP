@@ -214,3 +214,77 @@ Total: 32 ✅
 | 4 | Lo que la captura no puede mostrar quedó listado para el iPhone | ✅ | La lista de 6 puntos (zona de la hora, destello, barra ⌃ ⌄ Listo, letra del iPhone, hoja y pantalla de inicio, interruptor) |
 
 STATUS: DONE
+
+# Revisión visual lote 2 — VS-006
+**Fecha:** 2026-12-04 · **Trabajo:** Revisión visual (lote 2: P-4 y P-5, F-009 sin conexión) · **Commit revisado:** b7baacf (CI 47370141535 en verde)
+
+## Resumen
+Sin internet, la app **se ve igual que con internet**. Revisé las 12 capturas `f009-…`: estados 1 y 5, a 390 × 797 y 320 × 548, en claro y en oscuro. Las comparé una por una con sus pares de F-008 del lote 1 y **no hay bloqueantes**. Título, `Borrar`, etiqueta, campo, las 4 fichas con su imagen, los colores de cada modo, las letras pintadas y el aviso coinciden. No aparece ningún texto de conexión ni de versión nueva. Hay **una sola diferencia visible**: el doble borde de foco en el campo de las 4 capturas del estado 1. No viene de la app sino de la prueba que toma la captura, y la dejo como **mejora futura** (hallazgo 1).
+
+## Archivos revisados
+- 12 capturas en `_project/slices/VS-006/evidence/capturas/lote-2/*/f009-*.png`.
+- Pares del lote 1: `f008-estado-4-recien-abierta-*`, `f008-estado-5-con-texto-*` y `f008-estado-7-aviso-*`, a 390 × 797 y 320 × 548, en claro y en oscuro. Como referencia del foco aprobado, `f008-estado-6-teclado-vacio-390x449-claro`.
+- Diseño aprobado: F-009 §5.1 (estados 1 y 5), §5.2 y §5.3; F-008 §5; `design-system.md` §8 y §9 (por medio de la matriz del lote 1).
+- Para saber de dónde sale el foco: `tests/e2e/captures.spec.ts:497-579` (`OFFLINE_STATES` y `openWithoutInternet`) y `src/main.ts:109-118`.
+- **No verificado por mí:** que el lote 2 no cambió pantallas, textos ni CSS. No tengo acceso a `git diff`, así que me baso en lo que dijo el Manager. Las capturas son consistentes con eso: mismas medidas, mismas posiciones y mismos colores que las del lote 1.
+
+## Cómo revisar
+- Abra lado a lado `f009-estado-1-sin-conexion-vacio-390x797-claro.png` (lote 2) y `f008-estado-4-recien-abierta-390x797-claro.png` (lote 1). Solo cambia el borde del campo: doble y verde en la primera, simple y gris en la segunda.
+- Abra `f009-estado-5-sin-conexion-pinguino-390x797-claro.png` junto a `f008-estado-5-con-texto-390x797-claro.png`. Cambia solo la palabra ("pingüino" o "casa") y sus conteos.
+
+## 1. Comparación sin conexión ↔ con conexión (plan §4, fila 2)
+| Captura F-009 (sin conexión) | Par F-008 (con conexión, lote 1) | ¿Diferencia visible? |
+|---|---|---|
+| `estado-1-sin-conexion-vacio` 390 × 797 C/O, 320 × 548 C/O | `estado-4-recien-abierta`, mismos tamaños y modos | **Solo el campo:** en F-009 tiene el doble borde de foco (`--color-primary` en claro y amarillo en oscuro), y en F-008 el borde simple. Todo lo demás está en la misma posición y con el mismo color: título, `Borrar` de 56 de alto, etiqueta, fichas en 0 con su imagen, sin aviso. Ver hallazgo 1 |
+| `estado-5-sin-conexion-pinguino` 390 × 797 C/O, 320 × 548 C/O | `estado-5-con-texto` ("casa"), mismos tamaños y modos | **Ninguna** fuera del texto: misma estructura, campo sin foco, fichas en el mismo lugar. "pingüino" se pinta p·n·g·n en consonante e i·ü·i·o en vocal, con 4 / 4 / 0 / 0 |
+| `estado-5-sin-conexion-aviso` 390 × 797 C/O, 320 × 548 C/O | `estado-7-aviso`, mismos tamaños y modos | **Ninguna** en el aviso: misma caja, mismo borde por modo, mismo texto y mismo corte de línea (2 líneas a 390, 3 a 320). Solo cambia el campo: vacío en F-009 y con "sol" en F-008. Es así por la secuencia de la captura (la foto es justo después de la "ç", sin escribir "sol"), y el campo vacío con el aviso es el estado aprobado de F-006 (estado 3, teclado cerrado). No es una diferencia de la app |
+
+## 2. Matriz de la revisión visual (design-system §9, filas 1 a 8)
+Capturas (C = claro, O = oscuro):
+- **E1 abierta sin conexión (vacío):** 390 × 797 C/O · 320 × 548 C/O (4)
+- **E5a "pingüino" sin conexión:** 390 × 797 C/O · 320 × 548 C/O (4)
+- **E5b aviso tras "ç" sin conexión:** 390 × 797 C/O · 320 × 548 C/O (4)
+
+Total: 12 ✅ (E1 con la mejora futura del hallazgo 1)
+
+| # | Fila | E1 · 390 C/O | E1 · 320 C/O | E5a · 390 C/O | E5a · 320 C/O | E5b · 390 C/O | E5b · 320 C/O |
+|---|---|---|---|---|---|---|---|
+| 1 | Estructura y orden | ✅ Título, `Borrar`, etiqueta, campo vacío, 2 × 2 fichas en 0 con su imagen, sin aviso (F-009 §5.1 estado 1) | ✅ Igual | ✅ Igual que F-008 E5 | ✅ | ✅ El aviso queda encima de la 1.ª fila de fichas, y Números y Otros siguen debajo, como en F-008 E7 | ✅ |
+| 2 | Textos exactos | ✅ `Contapp`, `Borrar`, `Escribe una palabra o frase`, `Vocales`, `Consonantes`, `Números`, `Otros`. **Ningún** "Sin conexión", "Sin internet", "Hay una versión nueva" ni "Actualizar" (§5.2) | ✅ | ✅ | ✅ | ✅ `¡Uy! Esa letra es de otro idioma. Escribe tu palabra otra vez 😊`, con ¡ ! y emoji, sin texto de conexión | ✅ Partido en 3 líneas, igual que F-008 E7 a 320 |
+| 3 | Estados construidos | ✅ Estado 1 | ✅ | ✅ Estado 5 (escribir) | ✅ | ✅ Estado 5 (aviso) | ✅ |
+| 4 | Valores del dominio | ✅ "0" en las 4 | ✅ | ✅ 4 / 4 / 0 / 0, "pingüino" pintado vocal/consonante, con la ü como vocal | ✅ | ✅ Campo vacío y 0 / 0 en Números y Otros (la "ç" borró todo) | ✅ |
+| 5 | Solo tokens | ✅ Mismos colores que F-008 E4 en C y O. El foco es el token aprobado (igual que `f008-estado-6-teclado-vacio`) | ✅ | ✅ Mismos colores de letras que F-008 E5 | ✅ | ✅ Borde del aviso en verde (C) y amarillo (O), como F-008 E7 | ✅ |
+| 6 | Accesibilidad | ✅ `Borrar` con icono y texto, ≈ 56 de alto. Etiqueta visible. Grupos con nombre, imagen y color. Foco visible | ✅ | ✅ | ✅ | ✅ Aviso con texto, no solo color | ✅ |
+| 7 | Anchos y sin desbordes | ✅ Nada se sale a la derecha y `Borrar` está completo | ✅ `Borrar` en la fila del título; "Consonantes" cabe en su ficha | ✅ | ✅ | ✅ | ✅ El aviso completo, por encima de la 2.ª fila |
+| 8 | Detalles finos | ⚠️ Doble borde de foco (hallazgo 1) | ⚠️ Igual | ✅ | ✅ | ✅ | ✅ |
+
+## Hallazgos
+| # | Pantalla | Hallazgo | Severidad |
+|---|---|---|---|
+| 1 | F-009 estado 1, las 4 capturas `f009-estado-1-sin-conexion-vacio-*` | F-009 §5.1 dice "igual que F-008 estado 4", y ese estado tiene el campo **sin foco** (`f008-estado-4-recien-abierta-*`, borde simple). Las capturas muestran el campo **con foco** (doble borde). **La causa es la prueba, no la app.** `openWithoutInternet` hace `field.focus()` (`captures.spec.ts:556`) y el estado 1 no hace `blur()` (`:505-508`), mientras que el estado 5 sí lo hace (`:515` y `:527`). La app no pone el foco al abrir: el único `focus()` está en `clearAll` (`main.ts:117`). Además, el campo con foco es un estado aprobado (F-008 E6). Propuesta: agregar `await app.field.blur()` en el `reach` del estado 1, para que la evidencia muestre exactamente el estado aprobado. Es una línea de la prueba, no código de la app, y puede ir en el próximo lote o al cierre | Mejora futura |
+
+## Lo que la captura no puede mostrar (para TC-129 en el iPhone, F-009 §5.5)
+1. Con **modo avión de verdad**, que la app abra desde el ícono con la pantalla completa y las 4 imágenes, en claro y en oscuro. Las capturas simulan la red caída en un servidor de prueba, no el modo avión.
+2. **Mientras abre** sin internet: pantalla lisa, sin destello blanco en oscuro, y la app a la vista en 3 s o menos (grabación de pantalla).
+3. Con un **wifi sin internet**, si se puede: que abra en 3 s o menos.
+4. La **versión nueva** se ve en la primera apertura con internet después de publicarla.
+5. En ningún momento aparece un mensaje de conexión de la app. El avión ✈ de la zona de la hora lo pone el iPhone, no la app.
+6. Que el teclado real abra al tocar el campo sin conexión, igual que con conexión.
+
+## Preguntas para el usuario
+- Ninguna para este lote.
+
+## Decisiones o lecciones propuestas
+- **Lección (para el Manager):** cuando una captura debe mostrar "igual que el estado X", la prueba que la toma debe dejar el foco igual que en X: con foco o sin foco, pero siempre explícito. Si no, aparecen diferencias visibles que no son de la app y que hay que investigar. En este lote el foco quedó puesto por la preparación compartida (`openWithoutInternet`).
+
+## Autorrevisión
+**Trabajo C — Rondas:** 1 · **Ronda 1:** 0 ❌
+
+| # | Punto | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Cada fila de §9 en cada estado y cada ancho, con la matriz completa | ✅ | Matriz de la sección 2: filas 1 a 8 × E1, E5a y E5b, a 390 y 320, en claro y en oscuro (12 capturas). Además, la tabla de la sección 1 compara cada captura con su par de F-008 |
+| 2 | Cada hallazgo cita la captura y lo que dice el diseño | ✅ | Hallazgo 1: `f009-estado-1-sin-conexion-vacio-*` contra F-009 §5.1 ("igual que F-008 estado 4") y `f008-estado-4-recien-abierta-*`, con las líneas de la prueba y de `main.ts` |
+| 3 | Ningún bloqueante sale de algo que no estaba en el diseño | ✅ | No hay bloqueantes. El hallazgo 1 es "Mejora futura": no viene de la app, y el foco es un estado aprobado (fila 8, detalle que no cambia el uso) |
+| 4 | Lo que la captura no puede mostrar quedó listado para el iPhone | ✅ | La lista de 6 puntos (modo avión real, mientras abre, wifi sin internet, versión nueva, ningún mensaje, teclado real) |
+
+STATUS: DONE
