@@ -44,7 +44,7 @@ export async function pickOpening(
 }
 
 // Keeps the copy of one version, whole or nothing: "/" goes in last, so a copy that has it is
-// complete.
+// complete. Only then do the other copies go away.
 export async function saveCopy(html: string, storage: CacheStorage): Promise<void> {
   const name = await copyNameOf(html);
   const copy = await storage.open(name);
@@ -57,4 +57,8 @@ export async function saveCopy(html: string, storage: CacheStorage): Promise<voi
     await storage.delete(name);
     throw error;
   }
+  const others = (await storage.keys()).filter(
+    (key) => key.startsWith(COPY_PREFIX) && key !== name,
+  );
+  await Promise.all(others.map((other) => storage.delete(other)));
 }

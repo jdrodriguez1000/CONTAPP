@@ -32,11 +32,25 @@ worker.addEventListener("install", (event) => {
   void worker.skipWaiting();
 });
 
+// Only a good page of this same address replaces the copy: not a redirect, such as the one to
+// the sign-in page of a wifi.
+function isAppPage(response: Response): boolean {
+  if (!response.ok || response.type !== "basic") return false;
+  return new URL(response.url).origin === worker.location.origin;
+}
+
 // Opening the app: the network, and if it does not give it in time, the copy. With neither, the
-// phone shows its own error.
-function openApp(request: Request): Promise<Response> {
-  return pickOpening(fetch(request), () => caches.match("/"), NETWORK_WAIT_MS)
-    .then((opening) => opening.response)
+// phone shows its own error. A page that came from the network leaves the copy of its version,
+// kept behind the screen: the helper stays alive until it is done.
+function openApp(event: FetchWorkerEvent): Promise<Response> {
+  return pickOpening(fetch(event.request), () => caches.match("/"), NETWORK_WAIT_MS)
+    .then(({ response, fromNetwork }) => {
+      if (fromNetwork && isAppPage(response)) {
+        // The clone is taken now, before the screen reads the answer.
+        event.waitUntil(response.clone().text().then((html) => saveCopy(html, caches)));
+      }
+      return response;
+    })
     .catch(() => Response.error());
 }
 
@@ -50,5 +64,5 @@ async function appFile(request: Request): Promise<Response> {
 worker.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || new URL(request.url).origin !== worker.location.origin) return;
-  event.respondWith(request.mode === "navigate" ? openApp(request) : appFile(request));
+  event.respondWith(request.mode === "navigate" ? openApp(event) : appFile(request));
 });
